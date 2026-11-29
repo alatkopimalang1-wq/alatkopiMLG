@@ -154,4 +154,10 @@ class StockDocumentManagementTest extends TestCase
         $response->assertSee('Penitip Kopi Dampit');
         $response->assertSee('AKM-ARB-250');
     }
+
+    public function test_stock_documents_are_registered_in_navigation(): void
+    {
+        $this->assertTrue(\App\Filament\Resources\StockDocuments\StokMasukResource::shouldRegisterNavigation());
+        $this->assertTrue(\App\Filament\Resources\StockDocuments\StokKeluarResource::shouldRegisterNavigation());
+    }
 }
