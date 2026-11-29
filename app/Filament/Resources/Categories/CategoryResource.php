@@ -13,6 +13,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class CategoryResource extends Resource
 {
@@ -34,6 +35,18 @@ class CategoryResource extends Resource
     public static function table(Table $table): Table
     {
         return CategoriesTable::configure($table);
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()
+            ->with(['parent.parent'])
+            ->orderByRaw('
+                COALESCE((SELECT CASE WHEN p.parent_id IS NOT NULL THEN p.parent_id ELSE p.id END FROM categories p WHERE p.id = categories.parent_id), categories.id) ASC,
+                (CASE WHEN categories.parent_id IS NULL THEN 0 ELSE 1 END) ASC,
+                categories.sort_order ASC,
+                categories.id ASC
+            ');
     }
 
     public static function getRelations(): array
