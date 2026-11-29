@@ -292,7 +292,8 @@ class ManageHeroSlider extends Page
                                         ->required(fn ($get) => $get('link_type') === 'category'),
                                     Select::make('link_target_product')
                                         ->label('Pilih Produk Spesifik')
-                                        ->options(fn () => Product::active()->pluck('name', 'slug')->toArray())
+                                        ->options(fn () => \App\Filament\Support\ProductSelectOptions::make(Product::active(), keyBy: 'slug'))
+                                        ->allowHtml()
                                         ->searchable()
                                         ->visible(fn ($get) => $get('link_type') === 'product')
                                         ->required(fn ($get) => $get('link_type') === 'product'),

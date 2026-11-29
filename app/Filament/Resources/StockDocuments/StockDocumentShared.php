@@ -114,19 +114,13 @@ class StockDocumentShared
                                 Grid::make(12)->schema([
                                     Select::make('product_id')
                                         ->label('Produk Website')
+                                        ->options(fn (): array => \App\Filament\Support\ProductSelectOptions::make(
+                                            Product::query()->where('series', 'alat-kopi'),
+                                            withSku: true,
+                                        ))
+                                        ->allowHtml()
                                         ->searchable()
-                                        ->getSearchResultsUsing(function (string $search): array {
-                                            return Product::query()
-                                                ->where('series', 'alat-kopi')
-                                                ->where(function ($q) use ($search) {
-                                                    $q->where('name', 'like', "%{$search}%")
-                                                        ->orWhereHas('variants', fn ($vq) => $vq->where('sku', 'like', "%{$search}%")->orWhere('label', 'like', "%{$search}%"));
-                                                })
-                                                ->limit(30)
-                                                ->pluck('name', 'id')
-                                                ->toArray();
-                                        })
-                                        ->getOptionLabelUsing(fn ($value): ?string => Product::find($value)?->name)
+                                        ->preload()
                                         ->required()
                                         ->live()
                                         ->afterStateUpdated(function ($state, callable $set) {

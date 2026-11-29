@@ -208,8 +208,9 @@ class ManageNewRelease extends Page
                                                 $query->whereHas('categories', fn ($q) => $q->where('categories.id', $categoryId));
                                             }
 
-                                            return $query->pluck('name', 'id')->toArray();
+                                            return \App\Filament\Support\ProductSelectOptions::make($query);
                                         })
+                                        ->allowHtml()
                                         ->searchable()
                                         ->live()
                                         ->afterStateUpdated(function ($state, $set) {

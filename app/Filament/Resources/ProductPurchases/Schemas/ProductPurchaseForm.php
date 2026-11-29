@@ -137,52 +137,14 @@ class ProductPurchaseForm
                                 Grid::make(4)->schema([
                                     Select::make('product_id')
                                         ->label('Produk Alat Kopi')
-                                        ->options(fn (): array => Product::query()
-                                            ->where('series', 'alat-kopi')
-                                            ->where(fn ($q) => $q->where('is_preorder', false)->orWhereNull('is_preorder'))
-                                            ->with(['variants' => fn ($q) => $q->select('id', 'product_id', 'label', 'sku')])
-                                            ->orderBy('name')
-                                            ->get()
-                                            ->mapWithKeys(function (Product $p): array {
-                                                $skus = $p->variants->pluck('sku')->filter()->unique()->values();
-                                                $skuText = $skus->isNotEmpty() ? ' (SKU: ' . $skus->implode(', ') . ')' : '';
-
-                                                return [$p->id => "{$p->name}{$skuText}"];
-                                            })
-                                            ->all())
-                                        ->searchable()
-                                        ->getSearchResultsUsing(function (string $search): array {
-                                            return Product::query()
+                                        ->options(fn (): array => \App\Filament\Support\ProductSelectOptions::make(
+                                            Product::query()
                                                 ->where('series', 'alat-kopi')
-                                                ->where(fn ($q) => $q->where('is_preorder', false)->orWhereNull('is_preorder'))
-                                                ->where(function ($query) use ($search) {
-                                                    $query->where('name', 'like', "%{$search}%")
-                                                        ->orWhereHas('variants', function ($vq) use ($search) {
-                                                            $vq->where('sku', 'like', "%{$search}%")
-                                                                ->orWhere('label', 'like', "%{$search}%");
-                                                        });
-                                                })
-                                                ->with(['variants' => fn ($q) => $q->select('id', 'product_id', 'label', 'sku')])
-                                                ->limit(50)
-                                                ->get()
-                                                ->mapWithKeys(function (Product $p): array {
-                                                    $skus = $p->variants->pluck('sku')->filter()->unique()->values();
-                                                    $skuText = $skus->isNotEmpty() ? ' (SKU: ' . $skus->implode(', ') . ')' : '';
-
-                                                    return [$p->id => "{$p->name}{$skuText}"];
-                                                })
-                                                ->all();
-                                        })
-                                        ->getOptionLabelUsing(function ($value): ?string {
-                                            $p = Product::with(['variants' => fn ($q) => $q->select('id', 'product_id', 'label', 'sku')])->find($value);
-                                            if (! $p) {
-                                                return null;
-                                            }
-                                            $skus = $p->variants->pluck('sku')->filter()->unique()->values();
-                                            $skuText = $skus->isNotEmpty() ? ' (SKU: ' . $skus->implode(', ') . ')' : '';
-
-                                            return "{$p->name}{$skuText}";
-                                        })
+                                                ->where(fn ($q) => $q->where('is_preorder', false)->orWhereNull('is_preorder')),
+                                            withSku: true,
+                                        ))
+                                        ->allowHtml()
+                                        ->searchable()
                                         ->preload()
                                         ->live()
                                         ->afterStateUpdated(function ($state, callable $set) {

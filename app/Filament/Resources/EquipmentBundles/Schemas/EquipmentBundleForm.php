@@ -164,11 +164,8 @@ class EquipmentBundleForm
                                         Grid::make(3)->schema([
                                             Select::make('product_id')
                                                 ->label('Produk Alat Kopi')
-                                                ->options(fn (): array => Product::query()
-                                                    ->where('series', 'alat-kopi')
-                                                    ->orderBy('name')
-                                                    ->pluck('name', 'id')
-                                                    ->all())
+                                                ->options(fn (): array => \App\Filament\Support\ProductSelectOptions::make(Product::query()->where('series', 'alat-kopi'), withSku: true))
+                                                ->allowHtml()
                                                 ->searchable()
                                                 ->preload()
                                                 ->live()

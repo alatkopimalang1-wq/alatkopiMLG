@@ -85,7 +85,8 @@ class ManageRecommendedProducts extends Page
                                 ->multiple()
                                 ->searchable()
                                 ->preload()
-                                ->options(fn () => Product::active()->pluck('name', 'id')->toArray()),
+                                ->allowHtml()
+                                ->options(fn () => \App\Filament\Support\ProductSelectOptions::make(Product::active())),
                         ]),
                         Textarea::make('home_rec_subtitle')
                             ->label('Subjudul / Deskripsi Singkat')

@@ -104,11 +104,8 @@ class FixedBundleForm
                             Grid::make(3)->schema([
                                 Select::make('product_id')
                                     ->label('Produk')
-                                    ->options(fn (): array => Product::query()
-                                        ->active()
-                                        ->orderBy('name')
-                                        ->pluck('name', 'id')
-                                        ->all())
+                                    ->options(fn (): array => \App\Filament\Support\ProductSelectOptions::make(Product::query()->active(), withSku: true))
+                                    ->allowHtml()
                                     ->searchable()
                                     ->preload()
                                     ->required()
