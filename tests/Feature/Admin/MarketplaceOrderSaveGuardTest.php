@@ -101,6 +101,10 @@ test('penerimaan order mp blocks saveOrder when order has no connected product',
                 ],
             ],
             'total_amount' => 40602,
+            'subtotal' => 40602,
+            'seller_discount' => 0,
+            'buyer_message' => null,
+            'shipping_courier' => 'Standard shipping',
             'shipping_fee' => 0,
             'shipping_provider' => 'Standard shipping',
             'tracking_number' => 'JY2435283538',
@@ -208,6 +212,10 @@ test('penerimaan order mp allows saveOrder when product is connected', function 
                 ],
             ],
             'total_amount' => 40602,
+            'subtotal' => 40602,
+            'seller_discount' => 0,
+            'buyer_message' => null,
+            'shipping_courier' => 'Standard shipping',
             'shipping_fee' => 0,
             'shipping_provider' => 'Standard shipping',
             'tracking_number' => 'JY2435283538',
@@ -251,6 +259,13 @@ test('penerimaan order mp allows saveOrder when product is connected', function 
 
     Livewire::test(PenerimaanPesananTikTok::class)
         ->assertSuccessful()
+        // Tombol "Simpan" di daftar kini membuka pratinjau dulu, bukan langsung menyimpan
+        ->assertSeeHtml('wire:click="openDrawer(\'' . $connectedOrderId . '\')')
+        ->assertDontSeeHtml('wire:click="saveOrder(\'' . $connectedOrderId . '\')')
+        ->call('openDrawer', $connectedOrderId)
+        // Pratinjau menampilkan produk website yang terhubung + tombol simpan final
+        ->assertSee('Tercatat sebagai Produk Website')
+        ->assertSee('Tatakan Moka Pot Asli')
         ->assertSeeHtml('wire:click="saveOrder(\'' . $connectedOrderId . '\')')
         ->call('saveOrder', $connectedOrderId)
         ->assertNotified('Pesanan Berhasil Disimpan');

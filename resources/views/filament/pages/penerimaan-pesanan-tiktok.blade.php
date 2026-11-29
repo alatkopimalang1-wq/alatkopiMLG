@@ -330,9 +330,9 @@
                                             size="xs"
                                             color="warning"
                                             icon="heroicon-m-arrow-down-tray"
-                                            wire:click="saveOrder('{{ $order['id'] }}')"
+                                            wire:click="openDrawer('{{ $order['id'] }}')"
                                             wire:loading.attr="disabled"
-                                            wire:target="saveOrder('{{ $order['id'] }}')"
+                                            wire:target="openDrawer('{{ $order['id'] }}')"
                                         >
                                             Simpan
                                         </x-filament::button>
@@ -541,10 +541,10 @@
                                                     size="xs"
                                                     color="warning"
                                                     icon="heroicon-m-arrow-down-tray"
-                                                    wire:click="saveOrder('{{ $order['id'] }}')"
+                                                    wire:click="openDrawer('{{ $order['id'] }}')"
                                                     wire:loading.attr="disabled"
-                                                    wire:target="saveOrder('{{ $order['id'] }}')"
-                                                    title="Simpan pesanan ini ke pesanan website"
+                                                    wire:target="openDrawer('{{ $order['id'] }}')"
+                                                    title="Lihat pratinjau sebelum menyimpan ke pesanan website"
                                                 >
                                                     Simpan
                                                 </x-filament::button>
@@ -686,8 +686,8 @@
                                         <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
                                     </svg>
                                     <div>
-                                        <p class="text-xs font-bold text-amber-800 dark:text-amber-300">Belum Disimpan ke Website</p>
-                                        <p class="text-[11px] text-amber-700 dark:text-amber-400">Klik tombol "Simpan" di bawah untuk mencatat ke data pesanan website.</p>
+                                        <p class="text-xs font-bold text-amber-800 dark:text-amber-300">Pratinjau — Belum Disimpan ke Website</p>
+                                        <p class="text-[11px] text-amber-700 dark:text-amber-400">Periksa produk website yang terhubung di bawah. Jika sudah sesuai, klik "Simpan ke Pesanan Website".</p>
                                     </div>
                                 </div>
                             @endif
@@ -744,6 +744,48 @@
                                                 <div class="flex items-center justify-between mt-1 pt-1 border-t border-gray-200/50 dark:border-gray-700/50 text-xs">
                                                     <span class="text-gray-500">{{ $item['quantity'] }} × Rp {{ number_format($item['price'], 0, ',', '.') }}</span>
                                                     <span class="font-bold text-gray-900 dark:text-white">Rp {{ number_format($item['subtotal'], 0, ',', '.') }}</span>
+                                                </div>
+
+                                                {{-- Pratinjau: produk website yang akan tercatat --}}
+                                                @php $web = $item['website'] ?? null; @endphp
+                                                <div class="mt-2 rounded-lg border {{ $web ? 'border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/60 dark:bg-emerald-950/20' : 'border-rose-200 dark:border-rose-800/60 bg-rose-50/60 dark:bg-rose-950/20' }} p-2">
+                                                    <p class="text-[10px] font-bold uppercase tracking-wider {{ $web ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }} mb-1.5">
+                                                        {{ $web ? ($web['type'] === 'bundle' ? 'Tercatat sebagai Paket Bundling Website' : 'Tercatat sebagai Produk Website') : 'Belum terhubung ke produk website' }}
+                                                    </p>
+                                                    @if ($web && $web['type'] === 'bundle')
+                                                        <div class="flex items-center gap-2 mb-1.5">
+                                                            <img src="{{ $web['image'] }}" alt="" class="w-8 h-8 rounded-md object-cover border border-black/10 dark:border-white/10 bg-white shrink-0" />
+                                                            <div class="min-w-0">
+                                                                <p class="text-[11px] font-semibold text-gray-900 dark:text-white truncate">📦 {{ $web['name'] }}</p>
+                                                                <p class="text-[10px] text-gray-500">Stok paket website: {{ $web['stock'] }} paket</p>
+                                                            </div>
+                                                        </div>
+                                                        <div class="space-y-1 pl-1 border-l-2 border-emerald-200 dark:border-emerald-800 ml-3">
+                                                            @foreach ($web['components'] as $comp)
+                                                                <div class="flex items-center gap-2 pl-2">
+                                                                    <img src="{{ $comp['image'] }}" alt="" class="w-6 h-6 rounded object-cover border border-black/10 dark:border-white/10 bg-white shrink-0" />
+                                                                    <div class="min-w-0 flex-1">
+                                                                        <p class="text-[10px] font-medium text-gray-800 dark:text-gray-200 truncate">{{ $comp['name'] }}@if(! empty($comp['variant'])) — {{ $comp['variant'] }}@endif</p>
+                                                                        <p class="text-[10px] text-gray-500">{{ $comp['qty_per_bundle'] * (int) $item['quantity'] }} pcs @if(! empty($comp['sku'])) • SKU <span class="font-mono">{{ $comp['sku'] }}</span>@endif • Stok {{ $comp['stock'] }}</p>
+                                                                    </div>
+                                                                </div>
+                                                            @endforeach
+                                                        </div>
+                                                    @elseif ($web)
+                                                        <div class="flex items-center gap-2">
+                                                            <img src="{{ $web['image'] }}" alt="" class="w-9 h-9 rounded-md object-cover border border-black/10 dark:border-white/10 bg-white shrink-0" />
+                                                            <div class="min-w-0">
+                                                                <p class="text-[11px] font-semibold text-gray-900 dark:text-white truncate">{{ $web['name'] }}</p>
+                                                                <p class="text-[10px] text-gray-500">
+                                                                    @if (! empty($web['variant'])) Varian: {{ $web['variant'] }} • @endif
+                                                                    @if (! empty($web['sku'])) SKU <span class="font-mono">{{ $web['sku'] }}</span> • @endif
+                                                                    Stok website: {{ $web['stock'] }}
+                                                                </p>
+                                                            </div>
+                                                        </div>
+                                                    @else
+                                                        <p class="text-[10px] text-rose-600 dark:text-rose-400">Baris ini tetap tercatat di pesanan, tetapi tidak memotong stok dan tidak dihitung HPP. Hubungkan varian ini di Pemetaan Produk Marketplace terlebih dahulu.</p>
+                                                    @endif
                                                 </div>
                                             </div>
                                         </div>

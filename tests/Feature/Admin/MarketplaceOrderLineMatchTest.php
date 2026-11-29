@@ -41,6 +41,17 @@ it('does not borrow a sibling variant connection when only connected mappings ar
     expect(MarketplaceProductMapping::matchOrderLine($connected, 'PROD-1', 'SKU-100', '7RHZW4TP'))->toBeNull();
 });
 
+it('builds a website product preview only for connected listings', function () {
+    $preview = $this->m250->fresh()->websitePreview();
+
+    expect($preview['type'])->toBe('product')
+        ->and($preview['name'])->toBe('Gelas Ukur Kaca')
+        ->and($preview['variant'])->toBe('250 ml')
+        ->and($preview['sku'])->toBe('7RHZW5TP')
+        ->and($preview['stock'])->toBe(5)
+        ->and($this->m100->fresh()->websitePreview())->toBeNull();
+});
+
 it('still matches a listing without variants by product id', function () {
     $single = MarketplaceProductMapping::create([
         'platform' => 'shopee', 'marketplace_product_id' => 'ITEM-9', 'marketplace_sku_id' => 'ITEM-9',

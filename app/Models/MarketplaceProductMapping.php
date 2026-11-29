@@ -220,6 +220,63 @@ class MarketplaceProductMapping extends Model
         return null;
     }
 
+    /**
+     * Ringkasan produk / paket website yang terhubung, untuk pratinjau pesanan marketplace.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function websitePreview(): ?array
+    {
+        if (! $this->is_connected) {
+            return null;
+        }
+
+        $imgOf = function ($variant, $product): string {
+            $raw = trim((string) ($variant?->image ?? ''));
+            if ($raw !== '') {
+                return (str_starts_with($raw, 'http://') || str_starts_with($raw, 'https://'))
+                    ? $raw
+                    : asset('storage/' . ltrim(preg_replace('#^/?(?:(?:storage|public)/)+#', '', $raw), '/'));
+            }
+
+            return $product ? \App\Filament\Support\ProductSelectOptions::imageUrl($product) : asset('brand/logo-circle.png');
+        };
+
+        if ($this->is_bundle) {
+            $bundle = $this->fixedBundle;
+            if (! $bundle) {
+                return null;
+            }
+
+            return [
+                'type' => 'bundle',
+                'name' => $bundle->name,
+                'image' => $this->website_image_url ?: asset('brand/logo-circle.png'),
+                'stock' => $bundle->availableStock(),
+                'components' => $bundle->items->map(fn ($item) => [
+                    'name' => $item->product?->name ?? $item->variant?->product?->name ?? 'Produk',
+                    'variant' => \App\Support\VariantHelper::isStandard((string) $item->variant?->label) ? null : $item->variant?->label,
+                    'sku' => $item->variant?->sku,
+                    'stock' => (int) ($item->variant?->stock ?? 0),
+                    'qty_per_bundle' => max(1, (int) $item->quantity),
+                    'image' => $imgOf($item->variant, $item->product),
+                ])->values()->all(),
+            ];
+        }
+
+        $variant = $this->variant;
+        $product = $this->product;
+
+        return [
+            'type' => 'product',
+            'name' => $product?->name ?? 'Produk',
+            'variant' => $variant && ! \App\Support\VariantHelper::isStandard((string) $variant->label) ? $variant->label : null,
+            'sku' => $variant?->sku,
+            'stock' => (int) ($variant ? ($variant->stock ?? 0) : ($product?->stock ?? 0)),
+            'image' => $imgOf($variant, $product),
+        ];
+    }
+
     public static function syncAllMarketplaceStockToWebsite(?string $platform = null): array
     {
         $query = static::where('marketplace_status', 'ACTIVATE')

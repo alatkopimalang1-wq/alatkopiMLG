@@ -108,7 +108,9 @@ class PenerimaanPesananTikTok extends Page
         usort($orders, fn ($a, $b) => ($b['create_time'] ?? 0) <=> ($a['create_time'] ?? 0));
 
         // Preload active mappings with connected product_id for fast lookup
-        $activeMappings = MarketplaceProductMapping::connected()->get();
+        $activeMappings = MarketplaceProductMapping::connected()
+            ->with(['product.primaryImage', 'product.images', 'product.variants', 'variant', 'fixedBundle.items.product.primaryImage', 'fixedBundle.items.product.images', 'fixedBundle.items.product.variants', 'fixedBundle.items.variant'])
+            ->get();
 
         foreach ($orders as &$order) {
             $platform = $order['platform'] ?? 'tiktok';
@@ -119,6 +121,7 @@ class PenerimaanPesananTikTok extends Page
                 foreach ($order['items'] as &$it) {
                     // Selalu hitung ulang per varian (jangan percaya status lama dari cache inbox)
                     $isConnected = false;
+                    $m = null;
                     if (! empty($it['item'])) {
                         $rawItem = $it['item'] ?? [];
                         if ($platform === 'shopee') {
@@ -136,6 +139,7 @@ class PenerimaanPesananTikTok extends Page
                         }
                     }
                     $it['is_connected'] = (bool) $isConnected;
+                    $it['website'] = $isConnected ? $m?->websitePreview() : null;
                     if ($isConnected) {
                         $connectedCount++;
                     }
