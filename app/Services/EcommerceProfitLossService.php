@@ -14,11 +14,11 @@ class EcommerceProfitLossService
     /**
      * Persentase potongan otomatis biaya admin ecommerce dari penjualan.
      */
-    public const ECOMMERCE_ADMIN_FEE_PCT = 15.0;
+    public const ECOMMERCE_ADMIN_FEE_PCT = 10.0;
 
     /**
      * Hitung laporan laba rugi penjualan ecommerce berdasarkan standar produk website yang disinkronisasikan,
-     * dikurangi potongan otomatis biaya admin ecommerce 15% pada laba kotor.
+     * dikurangi potongan otomatis biaya admin ecommerce 10% pada laba kotor.
      *
      * @return array<string, mixed>
      */

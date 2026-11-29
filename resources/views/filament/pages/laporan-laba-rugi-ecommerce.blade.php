@@ -54,13 +54,13 @@
                 <div class="space-y-1.5">
                     <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-semibold uppercase tracking-wider border border-amber-500/30">
                         <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-                        Penjualan Ecommerce Berbasis Produk Website (Potongan Admin 15%)
+                        Penjualan Ecommerce Berbasis Produk Website (Potongan Admin {{ rtrim(rtrim(number_format(\App\Services\EcommerceProfitLossService::ECOMMERCE_ADMIN_FEE_PCT, 2, ',', ''), '0'), ',') }}%)
                     </div>
                     <h2 class="text-2xl font-black tracking-tight text-white">
                         Laporan Laba Rugi Penjualan Ecommerce
                     </h2>
                     <p class="text-xs md:text-sm text-amber-100/80 max-w-3xl leading-relaxed">
-                        Kalkulasi real-time omset dan HPP diambil dari <strong>standar produk website yang sudah disinkronisasikan</strong>, dengan <strong>potongan otomatis 15% sebagai biaya admin marketplace</strong> pada laba kotor.
+                        Kalkulasi real-time omset dan HPP diambil dari <strong>standar produk website yang sudah disinkronisasikan</strong>, dengan <strong>potongan otomatis {{ rtrim(rtrim(number_format(\App\Services\EcommerceProfitLossService::ECOMMERCE_ADMIN_FEE_PCT, 2, ',', ''), '0'), ',') }}% sebagai biaya admin marketplace</strong> pada laba kotor.
                     </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
@@ -209,10 +209,10 @@
                 </p>
             </div>
 
-            {{-- Card 3: Biaya Admin Ecommerce (15%) --}}
+            {{-- Card 3: Biaya Admin Ecommerce ({{ rtrim(rtrim(number_format(\App\Services\EcommerceProfitLossService::ECOMMERCE_ADMIN_FEE_PCT, 2, ',', ''), '0'), ',') }}%) --}}
             <div class="p-5 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs space-y-2">
                 <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-semibold uppercase">
-                    <span>Admin Ecommerce (15%)</span>
+                    <span>Admin Ecommerce ({{ rtrim(rtrim(number_format(\App\Services\EcommerceProfitLossService::ECOMMERCE_ADMIN_FEE_PCT, 2, ',', ''), '0'), ',') }}%)</span>
                     <span class="p-2 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
                     </span>
@@ -221,7 +221,7 @@
                     - Rp {{ number_format($summary['total_admin_fee'], 0, ',', '.') }}
                 </div>
                 <p class="text-[11px] text-gray-400">
-                    Potongan otomatis 15% biaya marketplace.
+                    Potongan otomatis {{ rtrim(rtrim(number_format(\App\Services\EcommerceProfitLossService::ECOMMERCE_ADMIN_FEE_PCT, 2, ',', ''), '0'), ',') }}% biaya marketplace.
                 </p>
             </div>
 
@@ -314,8 +314,8 @@
                         <p class="leading-relaxed text-amber-800/90 dark:text-amber-300/80">
                             • <strong>Omset Produk Website</strong> = Harga Jual Katalog Website × Kuantiti Terjual.<br>
                             • <strong>Laba Kotor</strong> = Omset Produk Website − Total HPP (Modal) Produk Website.<br>
-                            • <strong>Potongan Admin Ecommerce</strong> = 15% × Omset Penjualan Produk Website.<br>
-                            • <strong>Laba Bersih Akhir</strong> = Laba Kotor − Potongan Biaya Admin 15%.
+                            • <strong>Potongan Admin Ecommerce</strong> = {{ rtrim(rtrim(number_format(\App\Services\EcommerceProfitLossService::ECOMMERCE_ADMIN_FEE_PCT, 2, ',', ''), '0'), ',') }}% × Omset Penjualan Produk Website.<br>
+                            • <strong>Laba Bersih Akhir</strong> = Laba Kotor − Potongan Biaya Admin {{ rtrim(rtrim(number_format(\App\Services\EcommerceProfitLossService::ECOMMERCE_ADMIN_FEE_PCT, 2, ',', ''), '0'), ',') }}%.
                         </p>
                     </div>
                 </div>
@@ -338,7 +338,7 @@
                                     <th class="py-3 px-4 text-right">Omset Nilai Web</th>
                                     <th class="py-3 px-4 text-right">HPP Web (Modal)</th>
                                     <th class="py-3 px-4 text-right">Laba Kotor</th>
-                                    <th class="py-3 px-4 text-right">Admin (15%)</th>
+                                    <th class="py-3 px-4 text-right">Admin ({{ rtrim(rtrim(number_format(\App\Services\EcommerceProfitLossService::ECOMMERCE_ADMIN_FEE_PCT, 2, ',', ''), '0'), ',') }}%)</th>
                                     <th class="py-3 px-4 text-right">Laba Bersih Akhir</th>
                                     <th class="py-3 px-4 text-center">Margin</th>
                                 </tr>
@@ -407,7 +407,7 @@
                                         <th class="py-3 px-4 text-right">Omset Nilai Web</th>
                                         <th class="py-3 px-4 text-right">Total HPP Web</th>
                                         <th class="py-3 px-4 text-right">Laba Kotor</th>
-                                        <th class="py-3 px-4 text-right">Admin (15%)</th>
+                                        <th class="py-3 px-4 text-right">Admin ({{ rtrim(rtrim(number_format(\App\Services\EcommerceProfitLossService::ECOMMERCE_ADMIN_FEE_PCT, 2, ',', ''), '0'), ',') }}%)</th>
                                         <th class="py-3 px-4 text-right">Laba Bersih Akhir</th>
                                         <th class="py-3 px-4 text-center">Margin</th>
                                     </tr>
@@ -483,12 +483,12 @@
                                     <th class="py-3 px-4">Nama di Marketplace</th>
                                     <th class="py-3 px-4 text-right">Harga Web</th>
                                     <th class="py-3 px-4 text-right">HPP Web</th>
-                                    <th class="py-3 px-4 text-right">Admin (15%)</th>
+                                    <th class="py-3 px-4 text-right">Admin ({{ rtrim(rtrim(number_format(\App\Services\EcommerceProfitLossService::ECOMMERCE_ADMIN_FEE_PCT, 2, ',', ''), '0'), ',') }}%)</th>
                                     <th class="py-3 px-4 text-right">Laba Bersih/Unit</th>
                                     <th class="py-3 px-4 text-center">Terjual</th>
                                     <th class="py-3 px-4 text-right">Total Omset</th>
                                     <th class="py-3 px-4 text-right">Total HPP</th>
-                                    <th class="py-3 px-4 text-right">Total Admin 15%</th>
+                                    <th class="py-3 px-4 text-right">Total Admin {{ rtrim(rtrim(number_format(\App\Services\EcommerceProfitLossService::ECOMMERCE_ADMIN_FEE_PCT, 2, ',', ''), '0'), ',') }}%</th>
                                     <th class="py-3 px-4 text-right">Laba Bersih Akhir</th>
                                     <th class="py-3 px-4 text-center">Margin</th>
                                 </tr>
@@ -585,7 +585,7 @@
                                     <th class="py-3 px-4 text-right">Omset Nilai Web</th>
                                     <th class="py-3 px-4 text-right">HPP Web</th>
                                     <th class="py-3 px-4 text-right">Laba Kotor</th>
-                                    <th class="py-3 px-4 text-right">Admin (15%)</th>
+                                    <th class="py-3 px-4 text-right">Admin ({{ rtrim(rtrim(number_format(\App\Services\EcommerceProfitLossService::ECOMMERCE_ADMIN_FEE_PCT, 2, ',', ''), '0'), ',') }}%)</th>
                                     <th class="py-3 px-4 text-right">Laba Bersih</th>
                                     <th class="py-3 px-4 text-center">Status</th>
                                 </tr>
@@ -704,7 +704,7 @@
                                     <th class="py-3 px-4 text-right">Harga Web</th>
                                     <th class="py-3 px-4 text-right">HPP Web</th>
                                     <th class="py-3 px-4 text-right">Laba Kotor</th>
-                                    <th class="py-3 px-4 text-right">Admin (15%)</th>
+                                    <th class="py-3 px-4 text-right">Admin ({{ rtrim(rtrim(number_format(\App\Services\EcommerceProfitLossService::ECOMMERCE_ADMIN_FEE_PCT, 2, ',', ''), '0'), ',') }}%)</th>
                                     <th class="py-3 px-4 text-right">Est. Laba Bersih</th>
                                     <th class="py-3 px-4 text-center">Est. Margin</th>
                                 </tr>
