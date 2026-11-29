@@ -14,6 +14,12 @@ class RealtimeVisitorOverview extends BaseWidget
 
     protected static ?int $sort = 1;
 
+    /** Statistik pengunjung website hanya untuk Owner (dashboard staf lebih ringan). */
+    public static function canView(): bool
+    {
+        return ! \App\Support\StaffAccess::isRestricted();
+    }
+
     protected function getStats(): array
     {
         $data = Cache::remember('admin_widget_visitor_overview', 120, function () {

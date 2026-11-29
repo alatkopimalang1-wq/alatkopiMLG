@@ -41,7 +41,7 @@ class VisitorTrackingTest extends TestCase
 
     public function test_realtime_visitor_overview_widget_renders(): void
     {
-        $admin = User::factory()->create();
+        $admin = User::factory()->create(['role' => 'owner', 'pos_role' => 'owner']);
         $this->actingAs($admin);
 
         // Seed some visits
@@ -70,7 +70,7 @@ class VisitorTrackingTest extends TestCase
 
     public function test_visitor_traffic_chart_widget_renders(): void
     {
-        $admin = User::factory()->create();
+        $admin = User::factory()->create(['role' => 'owner', 'pos_role' => 'owner']);
         $this->actingAs($admin);
 
         Livewire::test(VisitorTrafficChart::class)
@@ -79,7 +79,7 @@ class VisitorTrackingTest extends TestCase
 
     public function test_active_pages_realtime_widget_renders(): void
     {
-        $admin = User::factory()->create();
+        $admin = User::factory()->create(['role' => 'owner', 'pos_role' => 'owner']);
         $this->actingAs($admin);
 
         WebsiteVisit::create([

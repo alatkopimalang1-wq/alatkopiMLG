@@ -6,8 +6,8 @@ use App\Models\Setting;
 use App\Models\User;
 use Livewire\Livewire;
 
-test('admin can access manage back in stock page', function () {
-    $user = User::factory()->create(['role' => 'admin']);
+test('owner can access manage back in stock page', function () {
+    $user = User::factory()->create(['role' => 'owner', 'pos_role' => 'owner']);
 
     $this->actingAs($user)
         ->get('/admin/manage-back-in-stock')

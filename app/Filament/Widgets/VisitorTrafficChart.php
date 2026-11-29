@@ -16,6 +16,12 @@ class VisitorTrafficChart extends ChartWidget
 
     protected static ?int $sort = 2;
 
+    /** Statistik pengunjung website hanya untuk Owner (dashboard staf lebih ringan). */
+    public static function canView(): bool
+    {
+        return ! \App\Support\StaffAccess::isRestricted();
+    }
+
     public ?string $filter = 'today';
 
     protected function getFilters(): ?array

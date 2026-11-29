@@ -17,7 +17,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Sidebar admin yang menyaring menu untuk akun staf (selain Owner)
+        $this->app->scoped(
+            \Filament\Navigation\NavigationManager::class,
+            fn () => new \App\Filament\Navigation\StaffAwareNavigationManager,
+        );
     }
 
     /**

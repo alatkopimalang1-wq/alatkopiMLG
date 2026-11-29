@@ -32,7 +32,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
-            ->spa()
+            ->spa(hasPrefetching: true)
             ->profile(isSimple: false)
             ->brandName('Alat Kopi Malang Admin')
             ->brandLogo(fn () => asset('brand/logo-circle.png'))
@@ -103,6 +103,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
+                \App\Http\Middleware\RestrictStaffPanelAccess::class,
             ]);
     }
 }
