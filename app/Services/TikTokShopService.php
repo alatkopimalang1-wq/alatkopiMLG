@@ -575,6 +575,9 @@ class TikTokShopService
             ? \Carbon\Carbon::createFromTimestamp($ttsOrder['create_time'])
             : now();
 
+        // Pertahankan penanda pemotongan stok agar sinkronisasi ulang tidak memotong stok dua kali
+        $prevStockDeductedAt = (Order::where('order_number', $orderNumber)->first()?->payment_details ?? [])['stock_deducted_at'] ?? null;
+
         $order = Order::updateOrCreate(
             ['order_number' => $orderNumber],
             [
@@ -602,6 +605,10 @@ class TikTokShopService
                 ],
             ]
         );
+
+        if ($prevStockDeductedAt) {
+            $order->updateQuietly(['payment_details' => array_merge($order->payment_details ?? [], ['stock_deducted_at' => $prevStockDeductedAt])]);
+        }
 
         foreach ($lineItems as $item) {
             $ttsProdId = (string) ($item['product_id'] ?? '');
@@ -652,6 +659,9 @@ class TikTokShopService
                 ]
             );
         }
+
+        // Potong stok produk website yang terhubung (atau kembalikan jika dibatalkan)
+        $order->syncMarketplaceStock();
 
         // Update cached order status if present
         $cached = Cache::get('tts_inbox_orders_list');

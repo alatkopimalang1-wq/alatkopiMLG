@@ -33,7 +33,8 @@ class Order extends Model
         });
 
         static::saved(function (Order $order) {
-            if ($order->is_ecommerce) {
+            // Pesanan marketplace ditangani oleh syncMarketplaceStock() setelah item tersimpan
+            if ($order->is_ecommerce || $order->isMarketplaceOrder()) {
                 return;
             }
 
@@ -49,6 +50,40 @@ class Order extends Model
         static::deleting(function (Order $order) {
             $order->restoreStockIfDeducted();
         });
+    }
+
+    public function isMarketplaceOrder(): bool
+    {
+        $no = (string) $this->order_number;
+
+        return str_starts_with($no, 'TTS-') || str_starts_with($no, 'SP-');
+    }
+
+    /**
+     * Sinkronkan stok website untuk pesanan marketplace (TikTok Shop / Shopee).
+     * Dipanggil SETELAH baris pesanan (OrderItem) tersimpan, karena hook `saved`
+     * berjalan sebelum item dibuat sehingga stok tidak pernah terpotong.
+     * Idempoten: aman dipanggil berulang (ditandai `stock_deducted_at`).
+     */
+    public function syncMarketplaceStock(): void
+    {
+        $this->refresh();
+
+        $isCancelled = in_array($this->status, ['cancelled', 'refunded'], true)
+            || in_array($this->payment_status, ['cancelled', 'refunded'], true);
+
+        if ($isCancelled) {
+            $details = is_array($this->payment_details) ? $this->payment_details : [];
+            if (! empty($details['stock_deducted_at'])) {
+                $this->restoreStockIfDeducted();
+            }
+
+            return;
+        }
+
+        if ($this->payment_status === 'paid') {
+            $this->deductStockIfNeeded();
+        }
     }
 
     /**
@@ -132,7 +167,9 @@ class Order extends Model
                 : [];
 
             $wasDeducted = ! empty($details['stock_deducted_at'])
-                || (($lockedOrder?->payment_status ?? $this->payment_status) === 'paid' && ! ($lockedOrder?->is_ecommerce ?? $this->is_ecommerce));
+                || (($lockedOrder?->payment_status ?? $this->payment_status) === 'paid'
+                    && ! ($lockedOrder?->is_ecommerce ?? $this->is_ecommerce)
+                    && ! $this->isMarketplaceOrder());
 
             if (! $wasDeducted) {
                 return;

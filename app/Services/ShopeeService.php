@@ -1123,6 +1123,9 @@ class ShopeeService
             ? \Carbon\Carbon::createFromTimestamp($shopeeOrder['create_time'])
             : now();
 
+        // Pertahankan penanda pemotongan stok agar sinkronisasi ulang tidak memotong stok dua kali
+        $prevStockDeductedAt = (Order::where('order_number', $orderNumber)->first()?->payment_details ?? [])['stock_deducted_at'] ?? null;
+
         $order = Order::updateOrCreate(
             ['order_number' => $orderNumber],
             [
@@ -1149,6 +1152,10 @@ class ShopeeService
                 ],
             ]
         );
+
+        if ($prevStockDeductedAt) {
+            $order->updateQuietly(['payment_details' => array_merge($order->payment_details ?? [], ['stock_deducted_at' => $prevStockDeductedAt])]);
+        }
 
         foreach ($itemList as $item) {
             $itemId = (string) ($item['item_id'] ?? '');
@@ -1199,6 +1206,9 @@ class ShopeeService
                 ]
             );
         }
+
+        // Potong stok produk website yang terhubung (atau kembalikan jika dibatalkan)
+        $order->syncMarketplaceStock();
 
         // Update cached order status if present
         $cached = Cache::get('shopee_inbox_orders_list');
