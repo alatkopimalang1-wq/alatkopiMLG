@@ -74,6 +74,7 @@ import {
     LayoutGrid,
     Columns,
     Lock,
+    Barcode,
 } from 'lucide-react';
 import { useAppearance } from '@/hooks/use-appearance';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -133,6 +134,7 @@ import { ReceiptModal } from '@/components/pos/modals/receipt-modal';
 import { CheckoutModal } from '@/components/pos/modals/checkout-modal';
 import { CybrModal } from '@/components/pos/modals/cybr-modal';
 import { MobileCartDrawer } from '@/components/pos/modals/mobile-cart-drawer';
+import { BarcodeScannerWidget } from '@/components/pos/barcode-scanner-widget';
 import { QueueTab } from '@/components/pos/tabs/queue-tab';
 import { TransactionsTab } from '@/components/pos/tabs/transactions-tab';
 import { InventoryTab } from '@/components/pos/tabs/inventory-tab';
@@ -1632,6 +1634,7 @@ function PosContent({
 
     // --- MANUAL / CUSTOM ORDER STATE ---
     const [isManualOrderModalOpen, setIsManualOrderModalOpen] = useState(false);
+    const [isBarcodeMenuOpen, setIsBarcodeMenuOpen] = useState(false);
     const [manualProductName, setManualProductName] = useState('');
     const [manualCostPrice, setManualCostPrice] = useState<string | number>('');
     const [manualPrice, setManualPrice] = useState<string | number>('');
@@ -2009,6 +2012,10 @@ function PosContent({
                 e.preventDefault();
                 setActiveTab('cashier');
                 openManualOrderModal();
+            } else if (e.key === 'F9') {
+                e.preventDefault();
+                setActiveTab('cashier');
+                setIsBarcodeMenuOpen((prev) => !prev);
             } else if (e.key === 'F4') {
                 if (cart.length > 0 && !isCheckoutModalOpen) {
                     e.preventDefault();
@@ -2051,6 +2058,8 @@ function PosContent({
                     setIsOfflineModalOpen(false);
                 } else if (isManualOrderModalOpen) {
                     setIsManualOrderModalOpen(false);
+                } else if (isBarcodeMenuOpen) {
+                    setIsBarcodeMenuOpen(false);
                 }
             }
         };
@@ -2545,7 +2554,7 @@ function PosContent({
     };
 
     // Add to Cart Logic
-    const addToCart = (product: Product, variant: ProductVariant) => {
+    const addToCart = (product: Product, variant: ProductVariant, quantityToAdd: number = 1) => {
         const isPre = Boolean(product.is_preorder || product.stock_status === 'pre_order');
         const vStock = (variant as any).stock !== undefined ? Number((variant as any).stock) : null;
 
@@ -2563,7 +2572,8 @@ function PosContent({
         const existingItem = cart.find((item) => item.id === cartItemId);
         const vLabel = formatVariantLabel(variant.label);
         const vSuffix = vLabel ? ` (${vLabel})` : '';
-        if (!isPre && vStock !== null && existingItem && existingItem.quantity >= vStock) {
+        const currentQty = existingItem ? existingItem.quantity : 0;
+        if (!isPre && vStock !== null && (currentQty + quantityToAdd) > vStock) {
             showToast(`Stok maksimal ${product.name}${vSuffix} hanya ${vStock} pcs`);
             return;
         }
@@ -2573,7 +2583,7 @@ function PosContent({
             if (existing) {
                 return prev.map((item) => {
                     if (item.id === cartItemId) {
-                        const newQty = item.quantity + 1;
+                        const newQty = item.quantity + quantityToAdd;
                         const newDisc = recalculateItemDiscount(item, newQty);
                         return {
                             ...item,
@@ -2593,13 +2603,14 @@ function PosContent({
                     variant_id: variant.id,
                     variant_label: variant.label,
                     price: variant.price,
-                    quantity: 1,
+                    quantity: quantityToAdd,
                     image: product.image,
                 },
             ];
         });
 
-        showToast(`${product.name}${vSuffix} ditambahkan`);
+        const qtySuffix = quantityToAdd > 1 ? ` x${quantityToAdd}` : '';
+        showToast(`${product.name}${vSuffix}${qtySuffix} ditambahkan`);
     };
 
     // Recalculate discount amount when item quantity changes
@@ -5256,26 +5267,45 @@ function PosContent({
                         )}
                     </button>
 
-                    {/* Quick Queue Button (Hanya tampil saat berada di menu kasir / produk) */}
+                    {/* Quick Barcode Otomatis Button & Quick Queue Button (Hanya tampil saat berada di menu kasir / produk) */}
                     {activeTab === 'cashier' && (
-                        <button
-                            type="button"
-                            onClick={() => setActiveTab('queue')}
-                            className={`flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold shadow-xs transition active:scale-95 ${
-                                heldOrdersList.length > 0
-                                    ? 'border border-amber-500/50 bg-amber-500/20 text-amber-300 hover:bg-amber-500/30'
-                                    : 'border border-brand-800 bg-brand-900 text-brand-300 hover:bg-brand-800'
-                            }`}
-                            title="Daftar Antrian Pesanan Kasir"
-                        >
-                            <Clock className="h-3.5 w-3.5" />
-                            <span>Antrian</span>
-                            {heldOrdersList.length > 0 && (
-                                <span className="py-0.2 rounded-full bg-amber-400 px-1.5 text-[10px] font-black text-stone-950">
-                                    {heldOrdersList.length}
+                        <>
+                            <button
+                                type="button"
+                                onClick={() => setIsBarcodeMenuOpen((prev) => !prev)}
+                                className={`flex cursor-pointer items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold shadow-xs transition active:scale-95 sm:px-3 ${
+                                    isBarcodeMenuOpen
+                                        ? 'border border-blue-400 bg-blue-600 text-white shadow-blue-500/20'
+                                        : 'border border-brand-800 bg-brand-900 text-brand-300 hover:bg-brand-800'
+                                }`}
+                                title="Menu Scan Barcode Otomatis (F9)"
+                            >
+                                <Barcode className="h-3.5 w-3.5" />
+                                <span className="hidden sm:inline">Barcode Otomatis</span>
+                                <span className="rounded bg-brand-950/60 px-1 py-0.2 text-[9px] font-mono text-brand-200">
+                                    F9
                                 </span>
-                            )}
-                        </button>
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() => setActiveTab('queue')}
+                                className={`flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold shadow-xs transition active:scale-95 ${
+                                    heldOrdersList.length > 0
+                                        ? 'border border-amber-500/50 bg-amber-500/20 text-amber-300 hover:bg-amber-500/30'
+                                        : 'border border-brand-800 bg-brand-900 text-brand-300 hover:bg-brand-800'
+                                }`}
+                                title="Daftar Antrian Pesanan Kasir"
+                            >
+                                <Clock className="h-3.5 w-3.5" />
+                                <span>Antrian</span>
+                                {heldOrdersList.length > 0 && (
+                                    <span className="py-0.2 rounded-full bg-amber-400 px-1.5 text-[10px] font-black text-stone-950">
+                                        {heldOrdersList.length}
+                                    </span>
+                                )}
+                            </button>
+                        </>
                     )}
 
                     {activeTab !== 'cashier' && (
@@ -5333,27 +5363,68 @@ function PosContent({
                     <main className="flex min-w-0 flex-1 flex-col bg-[#f4f6f6] md:min-h-0 md:overflow-hidden dark:bg-stone-950">
                         {/* Search & Category Filter Header */}
                         <div className="sticky top-16 z-20 shrink-0 space-y-3 border-b border-stone-200/80 bg-white p-3 shadow-2xs sm:p-4 md:static dark:border-stone-800 dark:bg-stone-900">
-                            {/* Search Input */}
-                            <div className="relative">
-                                <Search className="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-stone-400 dark:text-stone-500" />
-                                <input
-                                    ref={searchInputRef}
-                                    type="text"
-                                    value={searchQuery}
-                                    onChange={(e) =>
-                                        setSearchQuery(e.target.value)
-                                    }
-                                    placeholder="Cari kopi, SKU, atau kategori... (Tekan F2)"
-                                    className="w-full rounded-xl border border-stone-200 bg-stone-50 py-2.5 pr-10 pl-10 text-sm text-stone-900 placeholder-stone-400 transition focus:border-brand-600 focus:bg-white focus:ring-1 focus:ring-brand-600 focus:outline-none dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100 dark:placeholder-stone-500 dark:focus:bg-stone-800"
-                                />
-                                {searchQuery && (
+                            {/* Search & Quick Barcode Scanner Row */}
+                            <div className="flex items-center gap-2">
+                                <div className="relative flex-1">
+                                    <Search className="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-stone-400 dark:text-stone-500" />
+                                    <input
+                                        ref={searchInputRef}
+                                        type="text"
+                                        value={searchQuery}
+                                        onChange={(e) =>
+                                            setSearchQuery(e.target.value)
+                                        }
+                                        placeholder="Cari kopi, SKU, atau kategori... (Tekan F2)"
+                                        className="w-full rounded-xl border border-stone-200 bg-stone-50 py-2.5 pr-10 pl-10 text-sm text-stone-900 placeholder-stone-400 transition focus:border-brand-600 focus:bg-white focus:ring-1 focus:ring-brand-600 focus:outline-none dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100 dark:placeholder-stone-500 dark:focus:bg-stone-800"
+                                    />
+                                    {searchQuery && (
+                                        <button
+                                            onClick={() => setSearchQuery('')}
+                                            className="absolute top-1/2 right-3 -translate-y-1/2 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200"
+                                        >
+                                            <X className="h-4 w-4" />
+                                        </button>
+                                    )}
+                                </div>
+
+                                {/* Barcode Otomatis Button & Popover */}
+                                <div className="relative">
                                     <button
-                                        onClick={() => setSearchQuery('')}
-                                        className="absolute top-1/2 right-3 -translate-y-1/2 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200"
+                                        type="button"
+                                        onClick={() => setIsBarcodeMenuOpen((prev) => !prev)}
+                                        className={`flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-bold transition shadow-2xs active:scale-95 ${
+                                            isBarcodeMenuOpen
+                                                ? 'border-blue-500 bg-blue-600 text-white shadow-blue-500/20'
+                                                : 'border-stone-200 bg-stone-50 text-stone-700 hover:border-blue-400 hover:bg-white dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700'
+                                        }`}
+                                        title="Scan Barcode Otomatis Masuk Keranjang (F9)"
                                     >
-                                        <X className="h-4 w-4" />
+                                        <Barcode className="h-4 w-4" />
+                                        <span className="hidden sm:inline">Barcode Otomatis</span>
+                                        <span
+                                            className={`rounded px-1 py-0.2 text-[9px] font-mono ${
+                                                isBarcodeMenuOpen
+                                                    ? 'bg-blue-700 text-white'
+                                                    : 'bg-stone-200 text-stone-600 dark:bg-stone-700 dark:text-stone-300'
+                                            }`}
+                                        >
+                                            F9
+                                        </span>
                                     </button>
-                                )}
+
+                                    {/* Barcode Scanner Floating Card Popover */}
+                                    {isBarcodeMenuOpen && (
+                                        <div className="absolute top-full right-0 z-40 mt-2">
+                                            <BarcodeScannerWidget
+                                                isOpen={isBarcodeMenuOpen}
+                                                onClose={() => setIsBarcodeMenuOpen(false)}
+                                                products={products}
+                                                onAddToCart={addToCart}
+                                                showToast={showToast}
+                                            />
+                                        </div>
+                                    )}
+                                </div>
                             </div>
 
                             {/* Category Selector Pills & Quick Layout Controls */}
