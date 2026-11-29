@@ -68,11 +68,49 @@ class InventoriStok extends Page
         ];
     }
 
+    public string $adjustmentHighlight = '';
+
     public function mount(): void
     {
         $this->monthFilter = now()->format('Y-m');
         $this->startDate = now()->startOfMonth()->toDateString();
         $this->endDate = now()->endOfMonth()->toDateString();
+
+        $tab = (string) request()->query('tab', '');
+        if (in_array($tab, ['stok', 'pergerakan', 'riwayat'], true)) {
+            $this->activeTab = $tab;
+        }
+        $this->adjustmentHighlight = (string) request()->query('cari', '');
+    }
+
+    protected function safeUrl(callable $fn): ?string
+    {
+        try {
+            return $fn();
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    protected function stockDocumentUrl(StockDocument $doc): ?string
+    {
+        return $this->safeUrl(fn () => $doc->type === StockDocument::TYPE_IN
+            ? \App\Filament\Resources\StockDocuments\StokMasukResource::getUrl('view', ['record' => $doc])
+            : \App\Filament\Resources\StockDocuments\StokKeluarResource::getUrl('view', ['record' => $doc]));
+    }
+
+    protected function orderUrl($order, bool $isMarketplace, bool $isPos): ?string
+    {
+        return $this->safeUrl(function () use ($order, $isMarketplace, $isPos) {
+            if ($isMarketplace) {
+                return \App\Filament\Resources\EcommerceOrders\EcommerceOrderResource::getUrl('index', ['cari' => $order->order_number]);
+            }
+            if ($isPos) {
+                return \App\Filament\Resources\PosOrders\PosOrderResource::getUrl('index', ['cari' => $order->order_number]);
+            }
+
+            return \App\Filament\Resources\Orders\OrderResource::getUrl('edit', ['record' => $order]);
+        });
     }
 
     public function updatedMonthFilter(string $value): void
@@ -194,6 +232,7 @@ class InventoriStok extends Page
                     'timestamp' => $dt?->timestamp ?? 0,
                     'date' => $dt?->format('d M Y, H:i') ?? '—',
                     'ref' => $po?->purchase_number ?? 'PO',
+                    'url' => $po ? $this->safeUrl(fn () => \App\Filament\Resources\ProductPurchases\ProductPurchaseResource::getUrl('view', ['record' => $po])) : null,
                     'source' => 'purchase',
                     'source_label' => 'Pembelian (PO)',
                     'product_name' => $pi->product?->name ?? 'Produk',
@@ -307,6 +346,7 @@ class InventoriStok extends Page
                     'timestamp' => $dt?->timestamp ?? 0,
                     'date' => $dt?->format('d M Y, H:i') ?? '—',
                     'ref' => $order->order_number,
+                    'url' => $this->orderUrl($order, $isMarketplace, $isPos),
                     'source' => $src,
                     'source_label' => $srcLabel,
                     'product_name' => $oi->product_name ?: ($oi->product?->name ?? 'Produk'),
@@ -362,6 +402,7 @@ class InventoriStok extends Page
                     'timestamp' => $dt?->timestamp ?? 0,
                     'date' => $dt?->format('d M Y, H:i') ?? '—',
                     'ref' => $doc->document_number,
+                    'url' => $this->stockDocumentUrl($doc),
                     'source' => $isDocIn ? 'manual_in' : 'manual_out',
                     'source_label' => $isDocIn ? 'Stok Masuk' : 'Stok Keluar',
                     'product_name' => $sdi->product?->name ?? 'Produk',
@@ -415,14 +456,19 @@ class InventoriStok extends Page
                 };
 
                 $ref = $adj->adjustment_number;
+                $url = null;
                 if (preg_match('/Pembatalan Dokumen\s+([A-Za-z0-9_-]+)/i', (string) $adj->reason, $m)) {
                     $ref = $m[1] . ' - BATAL';
+                    $cancelledDoc = StockDocument::where('document_number', $m[1])->first();
+                    $url = $cancelledDoc ? $this->stockDocumentUrl($cancelledDoc) : null;
                 }
+                $url ??= static::getUrl(['tab' => 'riwayat', 'cari' => $adj->adjustment_number]);
 
                 $movements->push([
                     'timestamp' => $adj->created_at?->timestamp ?? 0,
                     'date' => $adj->created_at?->format('d M Y, H:i') ?? '—',
                     'ref' => $ref,
+                    'url' => $url,
                     'source' => $src,
                     'source_label' => $srcLabel,
                     'product_name' => $adj->product?->name ?? 'Produk',

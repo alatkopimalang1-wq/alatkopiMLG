@@ -15,6 +15,16 @@ class ListEcommerceOrders extends ListRecords
 {
     protected static string $resource = EcommerceOrderResource::class;
 
+    public function mount(): void
+    {
+        parent::mount();
+
+        $cari = trim((string) request()->query('cari', ''));
+        if ($cari !== '') {
+            $this->tableSearch = $cari;
+        }
+    }
+
     protected function getHeaderActions(): array
     {
         return [

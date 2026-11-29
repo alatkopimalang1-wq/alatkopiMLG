@@ -283,7 +283,18 @@
                             @forelse($movements as $mov)
                                 <tr class="hover:bg-gray-50/70 dark:hover:bg-gray-800/30">
                                     <td class="py-3 px-4 text-gray-600 dark:text-gray-300 whitespace-nowrap">{{ $mov['date'] }}</td>
-                                    <td class="py-3 px-4 font-mono font-semibold text-gray-900 dark:text-white whitespace-nowrap">{{ $mov['ref'] }}</td>
+                                    <td class="py-3 px-4 font-mono font-semibold whitespace-nowrap">
+                                        @if(!empty($mov['url']))
+                                            <a href="{{ $mov['url'] }}"
+                                               class="text-primary-600 dark:text-primary-400 hover:underline inline-flex items-center gap-1"
+                                               title="Buka referensi {{ $mov['ref'] }}">
+                                                {{ $mov['ref'] }}
+                                                <x-filament::icon icon="heroicon-m-arrow-top-right-on-square" class="h-3.5 w-3.5 opacity-70" />
+                                            </a>
+                                        @else
+                                            <span class="text-gray-900 dark:text-white">{{ $mov['ref'] }}</span>
+                                        @endif
+                                    </td>
                                     <td class="py-3 px-4 whitespace-nowrap">
                                         @if($mov['source'] === 'purchase')
                                             <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 text-xs font-semibold">{{ $mov['source_label'] }}</span>
@@ -349,7 +360,11 @@
                         </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                             @forelse($adjustments as $adj)
-                                <tr class="hover:bg-gray-50/70 dark:hover:bg-gray-800/30">
+                                <tr @class([
+                                        'hover:bg-gray-50/70 dark:hover:bg-gray-800/30',
+                                        'bg-amber-50 dark:bg-amber-950/30 ring-2 ring-inset ring-amber-400' => $adjustmentHighlight !== '' && $adj->adjustment_number === $adjustmentHighlight,
+                                    ])
+                                    @if($adjustmentHighlight !== '' && $adj->adjustment_number === $adjustmentHighlight) x-init="$el.scrollIntoView({ block: 'center' })" @endif>
                                     <td class="py-3 px-4 font-mono font-semibold text-gray-900 dark:text-white">
                                         {{ $adj->adjustment_number }}
                                     </td>

@@ -225,5 +225,12 @@ class StockDocumentManagementTest extends TestCase
         $this->assertSame(4, $found['qty_change']);
         $this->assertSame('Stok Masuk', $found['source_label']);
         $this->assertStringContainsString('Supplier Biji Kopi', $found['notes']);
+        $this->assertStringContainsString('/stok-masuk/' . $doc->id, (string) $found['url']);
+
+        $this->actingAs($this->admin);
+        \Livewire\Livewire::withQueryParams(['tab' => 'pergerakan'])
+            ->test(\App\Filament\Pages\InventoriStok::class)
+            ->assertSet('activeTab', 'pergerakan')
+            ->assertSeeHtml('href="' . e($found['url']) . '"');
     }
 }
