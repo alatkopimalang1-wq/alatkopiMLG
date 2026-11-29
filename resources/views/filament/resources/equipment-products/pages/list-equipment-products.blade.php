@@ -201,5 +201,11 @@
                 </div>
             @endforelse
         </div>
+
+        {{-- Muat bertahap (pengganti pilihan "per halaman") --}}
+        @include('filament.resources.equipment-products.load-more', [
+            'shown' => $this->getTableRecords()->count(),
+            'total' => $this->getTotalFilteredProducts(),
+        ])
     </div>
 </x-filament-panels::page>

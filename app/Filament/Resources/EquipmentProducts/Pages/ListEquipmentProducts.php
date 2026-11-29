@@ -12,6 +12,8 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -21,6 +23,46 @@ class ListEquipmentProducts extends ListRecords
     protected static string $resource = EquipmentProductResource::class;
 
     protected string $view = 'filament.resources.equipment-products.pages.list-equipment-products';
+
+    /** Jumlah produk yang dirender (muat bertahap, pengganti pilihan "per halaman"). */
+    public int $loadLimit = 30;
+
+    public function table(Table $table): Table
+    {
+        return parent::table($table)
+            ->paginated(false)
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->limit(max(1, $this->loadLimit)));
+    }
+
+    /**
+     * Total produk sesuai pencarian & filter aktif (tanpa batas muat bertahap).
+     */
+    public function getTotalFilteredProducts(): int
+    {
+        $query = $this->getFilteredTableQuery();
+
+        return $query
+            ? (int) $query->toBase()->cloneWithout(['limit', 'offset', 'orders'])->cloneWithoutBindings(['order'])->count()
+            : 0;
+    }
+
+    public function loadMoreProducts(): void
+    {
+        $this->loadLimit += 30;
+        $this->flushCachedTableRecords();
+    }
+
+    public function updatedTableSearch(): void
+    {
+        $this->loadLimit = 30;
+        parent::updatedTableSearch();
+    }
+
+    public function updatedTableFilters(): void
+    {
+        $this->loadLimit = 30;
+        parent::updatedTableFilters();
+    }
 
     public function updatedTableRecordsPerPage(): void
     {
