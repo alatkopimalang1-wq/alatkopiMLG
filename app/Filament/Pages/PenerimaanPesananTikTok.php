@@ -15,6 +15,20 @@ use Illuminate\Support\Facades\Cache;
 class PenerimaanPesananTikTok extends Page
 {
     public const INBOX_START_DATE = '2026-11-25 00:00:00';
+    public const ENRICHED_CACHE_KEY = 'tts_inbox_enriched_orders_v2';
+    public const ENRICHED_CACHE_TTL = 300; // 5 menit
+
+    protected ?array $memoizedOrders = null;
+    protected ?array $memoizedStats = null;
+    protected ?array $memoizedFilteredOrders = null;
+
+    public function clearInboxCache(): void
+    {
+        $this->memoizedOrders = null;
+        $this->memoizedStats = null;
+        $this->memoizedFilteredOrders = null;
+        Cache::forget(self::ENRICHED_CACHE_KEY);
+    }
 
     public static function getInboxStartTimestamp(): int
     {
@@ -75,6 +89,15 @@ class PenerimaanPesananTikTok extends Page
 
     public function getOrdersProperty(): array
     {
+        if ($this->memoizedOrders !== null) {
+            return $this->memoizedOrders;
+        }
+
+        $cached = Cache::get(self::ENRICHED_CACHE_KEY);
+        if (is_array($cached)) {
+            return $this->memoizedOrders = $cached;
+        }
+
         $orders = [];
         $errors = [];
         $minTimestamp = self::getInboxStartTimestamp();
@@ -156,16 +179,22 @@ class PenerimaanPesananTikTok extends Page
         }
         unset($order);
 
-        return $orders;
+        // Jangan cache hasil kosong/parsial akibat error API agar tidak "terkunci" 5 menit
+        if (empty($errors)) {
+            Cache::put(self::ENRICHED_CACHE_KEY, $orders, now()->addSeconds(self::ENRICHED_CACHE_TTL));
+        }
+
+        return $this->memoizedOrders = $orders;
     }
 
     public function getStatsProperty(): array
     {
-        $orders = $this->orders;
+        $allOrders = $this->orders;
+        $orders = $allOrders;
 
         // If platform filter is active, calculate stats for that platform
         if ($this->platformFilter !== 'all') {
-            $orders = array_filter($orders, fn ($o) => ($o['platform'] ?? 'tiktok') === $this->platformFilter);
+            $orders = array_filter($allOrders, fn ($o) => ($o['platform'] ?? 'tiktok') === $this->platformFilter);
         }
 
         $stats = [
@@ -176,9 +205,9 @@ class PenerimaanPesananTikTok extends Page
             'completed' => 0,
             'unpaid' => 0,
             'cancelled' => 0,
-            'count_all_platform' => count($this->orders),
-            'count_tiktok' => count(array_filter($this->orders, fn ($o) => ($o['platform'] ?? 'tiktok') === 'tiktok')),
-            'count_shopee' => count(array_filter($this->orders, fn ($o) => ($o['platform'] ?? 'tiktok') === 'shopee')),
+            'count_all_platform' => count($allOrders),
+            'count_tiktok' => count(array_filter($allOrders, fn ($o) => ($o['platform'] ?? 'tiktok') === 'tiktok')),
+            'count_shopee' => count(array_filter($allOrders, fn ($o) => ($o['platform'] ?? 'tiktok') === 'shopee')),
         ];
 
         foreach ($orders as $o) {
@@ -204,9 +233,13 @@ class PenerimaanPesananTikTok extends Page
 
     public function getFilteredOrdersProperty(): array
     {
+        if ($this->memoizedFilteredOrders !== null) {
+            return $this->memoizedFilteredOrders;
+        }
+
         $orders = $this->orders;
 
-        return array_filter($orders, function ($o) {
+        $filtered = array_filter($orders, function ($o) {
             // Platform filter
             if ($this->platformFilter !== 'all' && ($o['platform'] ?? 'tiktok') !== $this->platformFilter) {
                 return false;
@@ -250,6 +283,8 @@ class PenerimaanPesananTikTok extends Page
 
             return true;
         });
+
+        return $this->memoizedFilteredOrders = array_values($filtered);
     }
 
     /**
@@ -268,6 +303,7 @@ class PenerimaanPesananTikTok extends Page
     public function updatedSearch(): void
     {
         $this->perPage = 20;
+        $this->memoizedFilteredOrders = null;
     }
 
     public function getSelectedOrderProperty(): ?array
@@ -287,6 +323,8 @@ class PenerimaanPesananTikTok extends Page
 
     public function refreshOrders(): void
     {
+        $this->clearInboxCache();
+
         $messages = [];
         $errors = [];
         $minTimestamp = self::getInboxStartTimestamp();
@@ -335,12 +373,15 @@ class PenerimaanPesananTikTok extends Page
     {
         $this->perPage = 20;
         $this->activeTab = $tab;
+        $this->memoizedFilteredOrders = null;
     }
 
     public function setPlatformFilter(string $platform): void
     {
         $this->perPage = 20;
         $this->platformFilter = $platform;
+        $this->memoizedFilteredOrders = null;
+        $this->memoizedStats = null;
     }
 
     public function openDrawer(string $orderId): void
@@ -383,6 +424,8 @@ class PenerimaanPesananTikTok extends Page
                 $service->saveSingleTikTokOrder($orderId);
                 $label = "Pesanan TikTok #TTS-{$orderId}";
             }
+
+            $this->clearInboxCache();
 
             Notification::make()
                 ->title('Pesanan Berhasil Disimpan')
@@ -438,6 +481,8 @@ class PenerimaanPesananTikTok extends Page
                 // Continue saving others
             }
         }
+
+        $this->clearInboxCache();
 
         $bodyMessage = "Berhasil menyimpan {$savedCount} pesanan marketplace ke database website.";
         if ($skippedCount > 0) {
