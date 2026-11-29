@@ -346,18 +346,7 @@ class TikTokShopService
                 $ttsSkuId = (string) ($item['sku_id'] ?? '');
                 $sellerSku = $item['seller_sku'] ?? '';
 
-                $mapping = $activeMappings->first(function ($m) use ($ttsProdId, $ttsSkuId, $sellerSku) {
-                    if ($ttsSkuId && (string) $m->marketplace_sku_id === $ttsSkuId) {
-                        return true;
-                    }
-                    if ($ttsProdId && (string) $m->marketplace_product_id === $ttsProdId) {
-                        return true;
-                    }
-                    if ($sellerSku && $m->seller_sku === $sellerSku) {
-                        return true;
-                    }
-                    return false;
-                });
+                $mapping = MarketplaceProductMapping::matchOrderLine($activeMappings, $ttsProdId, $ttsSkuId, $sellerSku);
 
                 $itemQty = (int) ($item['quantity'] ?? 1);
                 $itemPrice = (float) ($item['sale_price'] ?? 0);
@@ -544,12 +533,7 @@ class TikTokShopService
             $ttsProdId = (string) ($item['product_id'] ?? '');
             $ttsSkuId = (string) ($item['sku_id'] ?? '');
             $sellerSku = $item['seller_sku'] ?? '';
-            $m = $activeMappings->first(function ($m) use ($ttsProdId, $ttsSkuId, $sellerSku) {
-                if ($ttsSkuId && (string) $m->marketplace_sku_id === $ttsSkuId) return true;
-                if ($ttsProdId && (string) $m->marketplace_product_id === $ttsProdId) return true;
-                if ($sellerSku && $m->seller_sku === $sellerSku) return true;
-                return false;
-            });
+            $m = MarketplaceProductMapping::matchOrderLine($activeMappings, $ttsProdId, $ttsSkuId, $sellerSku);
             if ($m && $m->is_connected) {
                 $hasAnyConnected = true;
                 break;
@@ -624,18 +608,7 @@ class TikTokShopService
             $ttsSkuId = (string) ($item['sku_id'] ?? '');
             $sellerSku = $item['seller_sku'] ?? '';
 
-            $mapping = $activeMappings->first(function ($m) use ($ttsProdId, $ttsSkuId, $sellerSku) {
-                if ($ttsSkuId && (string) $m->marketplace_sku_id === $ttsSkuId) {
-                    return true;
-                }
-                if ($ttsProdId && (string) $m->marketplace_product_id === $ttsProdId) {
-                    return true;
-                }
-                if ($sellerSku && $m->seller_sku === $sellerSku) {
-                    return true;
-                }
-                return false;
-            });
+            $mapping = MarketplaceProductMapping::matchOrderLine($activeMappings, $ttsProdId, $ttsSkuId, $sellerSku);
 
             $prodName = $item['product_name'] ?? ($mapping?->marketplace_product_name ?: 'Kopi Sanubari');
             $skuName = $item['sku_name'] ?? ($mapping?->marketplace_sku_name ?: 'Default');
@@ -651,46 +624,13 @@ class TikTokShopService
             $finalProductId = $mapping?->product_id;
             $finalVariantId = $mapping?->product_variant_id;
 
-            if (! $finalProductId || ! $finalVariantId) {
-                $rawName = strtolower($prodName);
-                $cleanName = preg_replace('/^sanubari\s+roastery\s*-\s*/i', '', $rawName);
-                $normClean = str_replace(
-                    ['fungky', 'co ferment', 'wash', 'full wash', 'smothie', 'straberry', 'rapshody', 'abisynnia', 'fermetation'],
-                    ['funky', 'co-ferment', 'fullwash', 'fullwash', 'smoothies', 'strawberry', 'rhapsody', 'abyssinia', 'fermentation'],
-                    $cleanName
-                );
-                
-                $weight = null;
-                if (preg_match('/(\d+)\s*(g|gr|gram)/i', strtolower($skuName), $matches)) {
-                    $weight = (int) $matches[1];
-                }
-
-                $products = Product::with('variants')->get();
-                $bestProduct = null;
-                $highestScore = 0;
-
-                foreach ($products as $p) {
-                    $normP = str_replace(
-                        ['fungky', 'co ferment', 'wash', 'full wash', 'smothie', 'straberry', 'rapshody', 'abisynnia', 'fermetation'],
-                        ['funky', 'co-ferment', 'fullwash', 'fullwash', 'smoothies', 'strawberry', 'rhapsody', 'abyssinia', 'fermentation'],
-                        strtolower($p->name)
-                    );
-                    $wordsM = array_filter(explode(' ', preg_replace('/[^a-z0-9]/', ' ', $normClean)));
-                    $wordsP = array_filter(explode(' ', preg_replace('/[^a-z0-9]/', ' ', $normP)));
-                    $score = count(array_intersect($wordsM, $wordsP));
-                    if ($score > $highestScore && $score >= 2) {
-                        $highestScore = $score;
-                        $bestProduct = $p;
-                    }
-                }
-
-                if ($bestProduct) {
-                    $finalProductId = $bestProduct->id;
-                    $matchedVar = $weight ? $bestProduct->variants->firstWhere('weight_grams', $weight) : $bestProduct->variants->first();
-                    $finalVariantId = $matchedVar?->id;
-                }
+            // Jangan menebak produk dari nama untuk listing yang belum terhubung:
+            // baris tetap disimpan tanpa tautan produk (stok & HPP tidak terpotong salah).
+            // Bila terhubung di level produk tanpa varian, pakai varian tunggalnya (jika hanya satu).
+            if ($finalProductId && ! $finalVariantId) {
+                $onlyVariants = ProductVariant::where('product_id', $finalProductId)->limit(2)->pluck('id');
+                $finalVariantId = $onlyVariants->count() === 1 ? $onlyVariants->first() : null;
             }
-
             $costPrice = null;
             if ($finalVariantId) {
                 $costPrice = ProductVariant::find($finalVariantId)?->cost_price;

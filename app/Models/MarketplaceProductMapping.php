@@ -175,6 +175,51 @@ class MarketplaceProductMapping extends Model
         return (int) $this->marketplace_stock !== (int) ($this->real_website_stock ?? 0);
     }
 
+    /**
+     * Cari mapping untuk 1 baris pesanan marketplace secara presisi per varian.
+     *
+     * Urutan: (1) ID SKU/model persis, (2) SKU penjual persis, (3) ID produk — HANYA untuk
+     * listing tanpa varian. Sengaja TIDAK mencocokkan berdasarkan ID produk bila listing punya
+     * beberapa varian, agar varian yang belum dipetakan (mis. 100 ml) tidak ikut terbaca
+     * "terhubung" karena varian saudaranya (mis. 250 ml) sudah terhubung.
+     *
+     * @param  \Illuminate\Support\Collection<int, self>  $mappings
+     */
+    public static function matchOrderLine($mappings, ?string $productId, ?string $skuId, ?string $sellerSku = null): ?self
+    {
+        $productId = trim((string) $productId);
+        $skuId = trim((string) $skuId);
+        $sellerSku = trim((string) $sellerSku);
+        $hasSkuId = $skuId !== '' && $skuId !== '0';
+
+        if ($hasSkuId) {
+            $exact = $mappings->first(fn ($m) => (string) $m->marketplace_sku_id === $skuId);
+            if ($exact) {
+                return $exact;
+            }
+        }
+
+        if ($sellerSku !== '') {
+            $bySellerSku = $mappings->first(fn ($m) => (string) $m->seller_sku === $sellerSku
+                && ($productId === '' || (string) $m->marketplace_product_id === $productId));
+            if ($bySellerSku) {
+                return $bySellerSku;
+            }
+        }
+
+        if ($productId !== '') {
+            return $mappings->first(function ($m) use ($productId, $hasSkuId) {
+                if ((string) $m->marketplace_product_id !== $productId) {
+                    return false;
+                }
+                // Listing tanpa varian: ID SKU disimpan sama dengan ID produk (Shopee) atau pesanan tidak membawa ID SKU
+                return ! $hasSkuId || (string) $m->marketplace_sku_id === $productId;
+            });
+        }
+
+        return null;
+    }
+
     public static function syncAllMarketplaceStockToWebsite(?string $platform = null): array
     {
         $query = static::where('marketplace_status', 'ACTIVATE')

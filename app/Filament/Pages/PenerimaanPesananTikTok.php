@@ -117,30 +117,21 @@ class PenerimaanPesananTikTok extends Page
 
             if (! empty($order['items'])) {
                 foreach ($order['items'] as &$it) {
-                    $isConnected = ! empty($it['product_id']) || ! empty($it['is_connected']);
-                    if (! $isConnected) {
+                    // Selalu hitung ulang per varian (jangan percaya status lama dari cache inbox)
+                    $isConnected = false;
+                    if (! empty($it['item'])) {
                         $rawItem = $it['item'] ?? [];
                         if ($platform === 'shopee') {
                             $itemId = (string) ($rawItem['item_id'] ?? '');
                             $modelId = (string) ($rawItem['model_id'] ?? '');
                             $itemSku = $rawItem['model_sku'] ?? $rawItem['item_sku'] ?? ($it['seller_sku'] ?? '');
-                            $m = $activeMappings->where('platform', 'shopee')->first(function ($map) use ($itemId, $modelId, $itemSku) {
-                                if ($modelId && (string) $map->marketplace_sku_id === $modelId) return true;
-                                if ($itemId && (string) $map->marketplace_product_id === $itemId) return true;
-                                if ($itemSku && $map->seller_sku === $itemSku) return true;
-                                return false;
-                            });
+                            $m = MarketplaceProductMapping::matchOrderLine($activeMappings->where('platform', 'shopee'), $itemId, $modelId, $itemSku);
                             $isConnected = $m && $m->is_connected;
                         } else {
                             $ttsProdId = (string) ($rawItem['product_id'] ?? '');
                             $ttsSkuId = (string) ($rawItem['sku_id'] ?? '');
                             $sellerSku = $rawItem['seller_sku'] ?? ($it['seller_sku'] ?? '');
-                            $m = $activeMappings->where('platform', 'tiktok')->first(function ($map) use ($ttsProdId, $ttsSkuId, $sellerSku) {
-                                if ($ttsSkuId && (string) $map->marketplace_sku_id === $ttsSkuId) return true;
-                                if ($ttsProdId && (string) $map->marketplace_product_id === $ttsProdId) return true;
-                                if ($sellerSku && $map->seller_sku === $sellerSku) return true;
-                                return false;
-                            });
+                            $m = MarketplaceProductMapping::matchOrderLine($activeMappings->where('platform', 'tiktok'), $ttsProdId, $ttsSkuId, $sellerSku);
                             $isConnected = $m && $m->is_connected;
                         }
                     }

@@ -901,18 +901,7 @@ class ShopeeService
                 $modelId = (string) ($item['model_id'] ?? '');
                 $itemSku = $item['model_sku'] ?? $item['item_sku'] ?? '';
 
-                $mapping = $activeMappings->first(function ($m) use ($itemId, $modelId, $itemSku) {
-                    if ($modelId && (string) $m->marketplace_sku_id === $modelId) {
-                        return true;
-                    }
-                    if ($itemId && (string) $m->marketplace_product_id === $itemId) {
-                        return true;
-                    }
-                    if ($itemSku && $m->seller_sku === $itemSku) {
-                        return true;
-                    }
-                    return false;
-                });
+                $mapping = MarketplaceProductMapping::matchOrderLine($activeMappings, $itemId, $modelId, $itemSku);
 
                 $itemQty = (int) ($item['model_quantity_purchased'] ?? 1);
                 $itemPrice = (float) ($item['model_discounted_price'] ?? $item['model_original_price'] ?? 0);
@@ -1093,12 +1082,7 @@ class ShopeeService
             $itemId = (string) ($item['item_id'] ?? '');
             $modelId = (string) ($item['model_id'] ?? '');
             $itemSku = $item['model_sku'] ?? $item['item_sku'] ?? '';
-            $m = $activeMappings->first(function ($m) use ($itemId, $modelId, $itemSku) {
-                if ($modelId && (string) $m->marketplace_sku_id === $modelId) return true;
-                if ($itemId && (string) $m->marketplace_product_id === $itemId) return true;
-                if ($itemSku && $m->seller_sku === $itemSku) return true;
-                return false;
-            });
+            $m = MarketplaceProductMapping::matchOrderLine($activeMappings, $itemId, $modelId, $itemSku);
             if ($m && $m->is_connected) {
                 $hasAnyConnected = true;
                 break;
@@ -1171,18 +1155,7 @@ class ShopeeService
             $modelId = (string) ($item['model_id'] ?? '');
             $itemSku = $item['model_sku'] ?? $item['item_sku'] ?? '';
 
-            $mapping = $activeMappings->first(function ($m) use ($itemId, $modelId, $itemSku) {
-                if ($modelId && (string) $m->marketplace_sku_id === $modelId) {
-                    return true;
-                }
-                if ($itemId && (string) $m->marketplace_product_id === $itemId) {
-                    return true;
-                }
-                if ($itemSku && $m->seller_sku === $itemSku) {
-                    return true;
-                }
-                return false;
-            });
+            $mapping = MarketplaceProductMapping::matchOrderLine($activeMappings, $itemId, $modelId, $itemSku);
 
             $prodName = $item['item_name'] ?? ($mapping?->marketplace_product_name ?: 'Kopi Sanubari');
             $skuName = $item['model_name'] ?? ($mapping?->marketplace_sku_name ?: 'Default');
@@ -1198,15 +1171,13 @@ class ShopeeService
             $finalProductId = $mapping?->product_id;
             $finalVariantId = $mapping?->product_variant_id;
 
-            if (! $finalProductId || ! $finalVariantId) {
-                $matchedProduct = self::findBestMatchingProduct($prodName);
-                if ($matchedProduct) {
-                    $finalProductId = $matchedProduct->id;
-                    $matchedVariant = self::findBestMatchingVariant($matchedProduct, $skuName);
-                    $finalVariantId = $matchedVariant?->id;
-                }
+            // Jangan menebak produk dari nama untuk listing yang belum terhubung:
+            // baris tetap disimpan tanpa tautan produk (stok & HPP tidak terpotong salah).
+            // Bila terhubung di level produk tanpa varian, pakai varian tunggalnya (jika hanya satu).
+            if ($finalProductId && ! $finalVariantId) {
+                $onlyVariants = ProductVariant::where('product_id', $finalProductId)->limit(2)->pluck('id');
+                $finalVariantId = $onlyVariants->count() === 1 ? $onlyVariants->first() : null;
             }
-
             $costPrice = null;
             if ($finalVariantId) {
                 $costPrice = ProductVariant::find($finalVariantId)?->cost_price;

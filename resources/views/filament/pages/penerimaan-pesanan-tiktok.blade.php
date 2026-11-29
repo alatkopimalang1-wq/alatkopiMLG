@@ -837,6 +837,26 @@
                         <div class="p-4 border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 space-y-2">
                             @if (! $selectedOrder['is_saved'])
                                 @if (! empty($selectedOrder['has_connected_products']))
+                                    @php
+                                        $unlinkedCount = (int) ($selectedOrder['total_products_count'] ?? 0) - (int) ($selectedOrder['connected_products_count'] ?? 0);
+                                    @endphp
+                                    @if ($unlinkedCount > 0)
+                                        <div class="rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 p-3 space-y-2">
+                                            <div class="flex items-start gap-2">
+                                                <x-filament::icon icon="heroicon-m-exclamation-triangle" class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                                                <div class="text-xs text-amber-800 dark:text-amber-200">
+                                                    <p class="font-bold">{{ $unlinkedCount }} dari {{ $selectedOrder['total_products_count'] }} produk belum terhubung</p>
+                                                    <p class="mt-0.5">Produk yang belum terhubung tetap tercatat di pesanan, tetapi <strong>tidak memotong stok dan tidak dihitung HPP-nya</strong>. Hubungkan varian tersebut dulu agar pesanan tercatat lengkap.</p>
+                                                </div>
+                                            </div>
+                                            <a href="{{ \App\Filament\Resources\MarketplaceProductMappings\MarketplaceProductMappingResource::getUrl() }}"
+                                               target="_blank"
+                                               class="inline-flex items-center justify-center gap-1 w-full px-3 py-1.5 text-xs font-semibold rounded-md bg-amber-600 hover:bg-amber-700 text-white transition shadow-sm">
+                                                <x-filament::icon icon="heroicon-m-arrows-right-left" class="w-3.5 h-3.5" />
+                                                <span>Hubungkan di Pemetaan Produk Marketplace</span>
+                                            </a>
+                                        </div>
+                                    @endif
                                     <x-filament::button
                                         wire:click="saveOrder('{{ $selectedOrder['id'] }}')"
                                         wire:loading.attr="disabled"
