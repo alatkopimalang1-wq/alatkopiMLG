@@ -77,16 +77,27 @@ class StockDocument extends Model
         $this->saveQuietly();
     }
 
+    public function isPosted(): bool
+    {
+        return $this->posted_at !== null && $this->status === self::STATUS_POSTED;
+    }
+
     public function postStock(): void
     {
-        if ($this->status === self::STATUS_POSTED) {
+        if ($this->status === self::STATUS_CANCELLED || $this->posted_at !== null) {
             return;
         }
 
         DB::transaction(function () {
-            $this->load(['items.product', 'items.variant']);
+            /** @var StockDocument|null $doc */
+            $doc = self::lockForUpdate()->find($this->id);
+            if (! $doc || $doc->status === self::STATUS_CANCELLED || $doc->posted_at !== null) {
+                return;
+            }
 
-            foreach ($this->items as $item) {
+            $doc->load(['items.product', 'items.variant']);
+
+            foreach ($doc->items as $item) {
                 $variant = $item->variant;
                 if (! $variant) {
                     $variant = ProductVariant::where('product_id', $item->product_id)->first();
@@ -102,9 +113,9 @@ class StockDocument extends Model
                 }
 
                 $before = max(0, (int) ($lockedVariant->stock ?? 0));
-                $qty = (int) $item->quantity;
+                $qty = max(1, (int) $item->quantity);
 
-                if ($this->type === self::TYPE_IN) {
+                if ($doc->type === self::TYPE_IN) {
                     $change = $qty;
                     $after = $before + $change;
                 } else {
@@ -122,32 +133,114 @@ class StockDocument extends Model
                     $product->syncStockFromVariants();
                 }
 
-                // Catat di StockAdjustment sebagai riwayat pergerakan stok
-                $reasonLabel = $this->type === self::TYPE_IN
+                // Catat di StockAdjustment sebagai riwayat audit penyesuaian manual
+                $reasonLabel = $doc->type === self::TYPE_IN
                     ? 'Stok Masuk / Konsinyasi Masuk'
                     : 'Stok Keluar / Konsinyasi Keluar';
 
-                if ($this->partner_name) {
-                    $reasonLabel .= " ({$this->partner_name})";
+                if ($doc->partner_name) {
+                    $reasonLabel .= " ({$doc->partner_name})";
                 }
 
                 StockAdjustment::create([
                     'adjustment_number' => StockAdjustment::generateNumber(),
                     'product_id' => $item->product_id,
                     'product_variant_id' => $lockedVariant->id,
-                    'type' => $this->type === self::TYPE_IN ? 'in' : 'out',
+                    'type' => $doc->type === self::TYPE_IN ? 'in' : 'out',
                     'qty_before' => $before,
                     'qty_change' => $change,
                     'qty_after' => $after,
                     'reason' => $reasonLabel,
-                    'notes' => "Dokumen: {$this->document_number}. " . ($this->notes ? "Catatan: {$this->notes}" : ''),
-                    'user_id' => $this->user_id ?? auth()->id(),
+                    'notes' => "Dokumen: {$doc->document_number}. " . ($doc->notes ? "Catatan: {$doc->notes}" : ''),
+                    'user_id' => $doc->user_id ?? auth()->id(),
                 ]);
             }
 
+            $doc->status = self::STATUS_POSTED;
+            $doc->posted_at = now();
+            $doc->save();
+
             $this->status = self::STATUS_POSTED;
-            $this->posted_at = now();
+            $this->posted_at = $doc->posted_at;
+        });
+    }
+
+    public function cancelStock(): void
+    {
+        if ($this->status === self::STATUS_CANCELLED) {
+            return;
+        }
+
+        if ($this->posted_at === null) {
+            $this->status = self::STATUS_CANCELLED;
             $this->save();
+            return;
+        }
+
+        DB::transaction(function () {
+            /** @var StockDocument|null $doc */
+            $doc = self::lockForUpdate()->find($this->id);
+            if (! $doc || $doc->status === self::STATUS_CANCELLED) {
+                return;
+            }
+
+            $doc->load(['items.product', 'items.variant']);
+
+            foreach ($doc->items as $item) {
+                $variant = $item->variant;
+                if (! $variant) {
+                    $variant = ProductVariant::where('product_id', $item->product_id)->first();
+                }
+
+                if (! $variant) {
+                    continue;
+                }
+
+                $lockedVariant = ProductVariant::lockForUpdate()->find($variant->id);
+                if (! $lockedVariant) {
+                    continue;
+                }
+
+                $before = max(0, (int) ($lockedVariant->stock ?? 0));
+                $qty = max(1, (int) $item->quantity);
+
+                // Membalik efek stok yang telah diposting
+                if ($doc->type === self::TYPE_IN) {
+                    $deduct = min($before, $qty);
+                    $change = -$deduct;
+                    $after = max(0, $before - $deduct);
+                } else {
+                    $change = $qty;
+                    $after = $before + $change;
+                }
+
+                $lockedVariant->stock = $after;
+                $lockedVariant->stock_status = $after > 0 ? 'in_stock' : 'out_of_stock';
+                $lockedVariant->save();
+
+                $product = Product::lockForUpdate()->find($item->product_id);
+                if ($product) {
+                    $product->syncStockFromVariants();
+                }
+
+                StockAdjustment::create([
+                    'adjustment_number' => StockAdjustment::generateNumber(),
+                    'product_id' => $item->product_id,
+                    'product_variant_id' => $lockedVariant->id,
+                    'type' => $change >= 0 ? 'in' : 'out',
+                    'qty_before' => $before,
+                    'qty_change' => $change,
+                    'qty_after' => $after,
+                    'reason' => "Pembatalan Dokumen {$doc->document_number}",
+                    'notes' => 'Dibatalkan oleh ' . (auth()->user()?->name ?? 'Admin'),
+                    'user_id' => auth()->id() ?? $doc->user_id,
+                ]);
+            }
+
+            $doc->status = self::STATUS_CANCELLED;
+            $doc->save();
+
+            $this->status = self::STATUS_CANCELLED;
         });
     }
 }

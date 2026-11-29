@@ -285,6 +285,23 @@ class StockDocumentShared
                             ->success()
                             ->send();
                     }),
+
+                Action::make('cancelNow')
+                    ->label('Batalkan')
+                    ->icon(Heroicon::XCircle)
+                    ->color('danger')
+                    ->visible(fn (StockDocument $record): bool => in_array($record->status, [StockDocument::STATUS_DRAFT, StockDocument::STATUS_POSTED], true))
+                    ->requiresConfirmation()
+                    ->modalHeading('Batalkan Dokumen Transaksi?')
+                    ->modalDescription('Jika dokumen sudah diposting, perubahan stok produk akan otomatis dibalik/dikembalikan.')
+                    ->action(function (StockDocument $record): void {
+                        $record->cancelStock();
+                        Notification::make()
+                            ->title('Dokumen Dibatalkan')
+                            ->body('Dokumen berhasil dibatalkan dan stok telah disesuaikan kembali.')
+                            ->warning()
+                            ->send();
+                    }),
             ]);
     }
 }

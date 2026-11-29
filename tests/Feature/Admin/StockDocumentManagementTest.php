@@ -160,4 +160,70 @@ class StockDocumentManagementTest extends TestCase
         $this->assertTrue(\App\Filament\Resources\StockDocuments\StokMasukResource::shouldRegisterNavigation());
         $this->assertTrue(\App\Filament\Resources\StockDocuments\StokKeluarResource::shouldRegisterNavigation());
     }
+
+    public function test_cancelling_posted_stock_document_reverses_stock(): void
+    {
+        $doc = StockDocument::create([
+            'document_number' => StockDocument::generateNumber(StockDocument::TYPE_IN),
+            'type' => StockDocument::TYPE_IN,
+            'status' => StockDocument::STATUS_DRAFT,
+            'transaction_date' => now()->toDateString(),
+            'partner_name' => 'Supplier A',
+            'user_id' => $this->admin->id,
+            'total_qty' => 5,
+            'total_cost' => 250000,
+        ]);
+
+        StockDocumentItem::create([
+            'stock_document_id' => $doc->id,
+            'product_id' => $this->product->id,
+            'product_variant_id' => $this->variant->id,
+            'quantity' => 5,
+            'unit_cost' => 50000,
+            'subtotal_cost' => 250000,
+        ]);
+
+        $doc->postStock();
+        $this->variant->refresh();
+        $this->assertSame(15, (int) $this->variant->stock);
+
+        $doc->cancelStock();
+        $this->variant->refresh();
+        $this->assertSame(10, (int) $this->variant->stock);
+        $this->assertSame(StockDocument::STATUS_CANCELLED, $doc->status);
+    }
+
+    public function test_stock_movement_history_includes_stock_documents(): void
+    {
+        $doc = StockDocument::create([
+            'document_number' => 'IN-TEST-999',
+            'type' => StockDocument::TYPE_IN,
+            'status' => StockDocument::STATUS_DRAFT,
+            'transaction_date' => now()->toDateString(),
+            'partner_name' => 'Supplier Biji Kopi',
+            'user_id' => $this->admin->id,
+            'total_qty' => 4,
+            'total_cost' => 200000,
+        ]);
+
+        StockDocumentItem::create([
+            'stock_document_id' => $doc->id,
+            'product_id' => $this->product->id,
+            'product_variant_id' => $this->variant->id,
+            'quantity' => 4,
+            'unit_cost' => 50000,
+            'subtotal_cost' => 200000,
+        ]);
+
+        $doc->postStock();
+
+        $page = new \App\Filament\Pages\InventoriStok();
+        $movements = $page->getMovementsProperty();
+
+        $found = $movements->firstWhere('ref', 'IN-TEST-999');
+        $this->assertNotNull($found);
+        $this->assertSame(4, $found['qty_change']);
+        $this->assertSame('Stok Masuk', $found['source_label']);
+        $this->assertStringContainsString('Supplier Biji Kopi', $found['notes']);
+    }
 }

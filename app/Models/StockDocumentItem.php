@@ -31,6 +31,11 @@ class StockDocumentItem extends Model
         return $this->belongsTo(StockDocument::class, 'stock_document_id');
     }
 
+    public function stockDocument(): BelongsTo
+    {
+        return $this->belongsTo(StockDocument::class, 'stock_document_id');
+    }
+
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);

@@ -46,6 +46,25 @@ class ViewStokMasuk extends ViewRecord
                     $this->refreshFormData(['status', 'posted_at']);
                 }),
 
+            Action::make('cancelNow')
+                ->label('Batalkan Dokumen')
+                ->icon(Heroicon::XCircle)
+                ->color('danger')
+                ->visible(fn (): bool => in_array($record->status, [StockDocument::STATUS_DRAFT, StockDocument::STATUS_POSTED], true))
+                ->requiresConfirmation()
+                ->modalHeading('Batalkan Dokumen Stok Masuk?')
+                ->modalDescription('Jika dokumen sudah diposting, penambahan stok produk akan otomatis dikurangi kembali.')
+                ->action(function () use ($record): void {
+                    $record->cancelStock();
+                    Notification::make()
+                        ->title('Dokumen Dibatalkan')
+                        ->body('Stok produk telah dikurangi kembali.')
+                        ->warning()
+                        ->send();
+
+                    $this->refreshFormData(['status', 'posted_at']);
+                }),
+
             EditAction::make()
                 ->label('Ubah Dokumen')
                 ->visible(fn (): bool => $record->status === StockDocument::STATUS_DRAFT),

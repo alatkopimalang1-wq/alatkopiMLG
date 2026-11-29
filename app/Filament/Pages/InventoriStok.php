@@ -7,6 +7,8 @@ use App\Models\Product;
 use App\Models\ProductPurchaseItem;
 use App\Models\ProductVariant;
 use App\Models\StockAdjustment;
+use App\Models\StockDocument;
+use App\Models\StockDocumentItem;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -317,9 +319,70 @@ class InventoriStok extends Page
             }
         }
 
+        // 4. Pergerakan dari Dokumen Stok Masuk & Stok Keluar (Konsinyasi, Surat Jalan, Penerimaan)
+        if (in_array($this->movementSource, ['all', 'manual_in', 'manual_out'], true)) {
+            $stockDocItems = StockDocumentItem::query()
+                ->with(['stockDocument.user', 'product', 'variant'])
+                ->whereHas('stockDocument', function ($q) use ($startDt, $endDt) {
+                    $q->where('status', StockDocument::STATUS_POSTED)
+                        ->whereNotNull('posted_at');
+
+                    if ($startDt) {
+                        $q->where('transaction_date', '>=', $startDt->toDateString());
+                    }
+                    if ($endDt) {
+                        $q->where('transaction_date', '<=', $endDt->toDateString());
+                    }
+                })
+                ->whereHas('product', fn ($q) => $q->where('series', 'alat-kopi'))
+                ->orderByDesc('id')
+                ->limit(300)
+                ->get();
+
+            foreach ($stockDocItems as $sdi) {
+                $doc = $sdi->stockDocument;
+                if (! $doc) {
+                    continue;
+                }
+
+                $isDocIn = ($doc->type === StockDocument::TYPE_IN);
+                if ($this->movementSource === 'manual_in' && ! $isDocIn) {
+                    continue;
+                }
+                if ($this->movementSource === 'manual_out' && $isDocIn) {
+                    continue;
+                }
+
+                $dt = $doc->posted_at ?? $sdi->created_at;
+                $partnerInfo = $doc->partner_name ? " ({$doc->partner_name})" : '';
+                $notesText = $doc->notes ? " — {$doc->notes}" : '';
+                $keterangan = ($isDocIn ? 'Stok Masuk' : 'Stok Keluar') . $partnerInfo . $notesText;
+
+                $movements->push([
+                    'timestamp' => $dt?->timestamp ?? 0,
+                    'date' => $dt?->format('d M Y, H:i') ?? '—',
+                    'ref' => $doc->document_number,
+                    'source' => $isDocIn ? 'manual_in' : 'manual_out',
+                    'source_label' => $isDocIn ? 'Stok Masuk' : 'Stok Keluar',
+                    'product_name' => $sdi->product?->name ?? 'Produk',
+                    'variant_label' => $sdi->variant?->label ?? 'Default',
+                    'sku' => $sdi->variant?->sku ?? '—',
+                    'qty_change' => $isDocIn ? abs((int) $sdi->quantity) : -abs((int) $sdi->quantity),
+                    'actor' => $doc->user?->name ?? 'Admin',
+                    'notes' => $keterangan,
+                ]);
+            }
+        }
+
+        // 5. Penyesuaian Manual & Stok Opname
         if (in_array($this->movementSource, ['all', 'opname', 'manual_in', 'manual_out'], true)) {
             $adjQuery = StockAdjustment::query()
                 ->with(['product', 'variant', 'user'])
+                ->where(function ($q) {
+                    $q->whereNull('notes')
+                        ->orWhere('notes', 'not like', 'Dokumen: %');
+                })
+                ->whereHas('product', fn ($q) => $q->where('series', 'alat-kopi'))
                 ->orderByDesc('id');
 
             if ($this->movementSource === 'opname') {
@@ -350,10 +413,16 @@ class InventoriStok extends Page
                     'out' => 'Pengurangan Manual',
                     default => 'Stok Opname',
                 };
+
+                $ref = $adj->adjustment_number;
+                if (preg_match('/Pembatalan Dokumen\s+([A-Za-z0-9_-]+)/i', (string) $adj->reason, $m)) {
+                    $ref = $m[1] . ' - BATAL';
+                }
+
                 $movements->push([
                     'timestamp' => $adj->created_at?->timestamp ?? 0,
                     'date' => $adj->created_at?->format('d M Y, H:i') ?? '—',
-                    'ref' => $adj->adjustment_number,
+                    'ref' => $ref,
                     'source' => $src,
                     'source_label' => $srcLabel,
                     'product_name' => $adj->product?->name ?? 'Produk',
@@ -372,7 +441,9 @@ class InventoriStok extends Page
                 return str_contains(strtolower($m['product_name']), $q)
                     || str_contains(strtolower($m['variant_label']), $q)
                     || str_contains(strtolower($m['sku']), $q)
-                    || str_contains(strtolower($m['ref']), $q);
+                    || str_contains(strtolower($m['ref']), $q)
+                    || str_contains(strtolower($m['notes'] ?? ''), $q)
+                    || str_contains(strtolower($m['actor'] ?? ''), $q);
             });
         }
 
