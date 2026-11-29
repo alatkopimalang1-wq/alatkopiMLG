@@ -379,12 +379,16 @@ class InventoriStok extends Page
                     'url' => $this->orderUrl($order, $isMarketplace, $isPos),
                     'source' => $src,
                     'source_label' => $srcLabel,
-                    'product_name' => $oi->product_name ?: ($oi->product?->name ?? 'Produk'),
-                    'variant_label' => $oi->variant_label ?: ($oi->variant?->label ?? 'Default'),
+                    // Tampilkan produk/varian WEBSITE yang benar-benar dipotong stoknya,
+                    // bukan nama listing marketplace yang tersimpan di baris pesanan.
+                    'product_name' => $oi->product?->name ?: ($oi->product_name ?: 'Produk'),
+                    'variant_label' => $oi->variant?->label ?: ($oi->variant_label ?: 'Default'),
                     'sku' => $oi->variant?->sku ?? '—',
                     'qty_change' => $qtyChange,
                     'actor' => $actor,
-                    'notes' => $notes,
+                    'notes' => ($isMarketplace && $oi->product_name && $oi->product_name !== $oi->product?->name)
+                        ? $notes . ' — Listing MP: ' . $oi->product_name
+                        : $notes,
                 ]);
             }
         }
