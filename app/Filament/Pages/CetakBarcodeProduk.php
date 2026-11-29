@@ -49,7 +49,7 @@ class CetakBarcodeProduk extends Page
     public function getVariantOptionsProperty()
     {
         return ProductVariant::query()
-            ->with('product')
+            ->with(['product.primaryImage', 'product.images', 'product.variants'])
             ->whereHas('product', fn ($q) => $q->where('series', 'alat-kopi'))
             ->when(trim($this->search) !== '', function ($q) {
                 $term = '%'.trim($this->search).'%';
@@ -62,6 +62,20 @@ class CetakBarcodeProduk extends Page
             ->orderByDesc('id')
             ->limit(60)
             ->get();
+    }
+
+    public function variantImageUrl(ProductVariant $variant): string
+    {
+        $raw = trim((string) ($variant->image ?? ''));
+        if ($raw !== '') {
+            return (str_starts_with($raw, 'http://') || str_starts_with($raw, 'https://'))
+                ? $raw
+                : asset('storage/' . ltrim(preg_replace('#^/?(?:(?:storage|public)/)+#', '', $raw), '/'));
+        }
+
+        return $variant->product
+            ? \App\Filament\Support\ProductSelectOptions::imageUrl($variant->product)
+            : asset('brand/logo-circle.png');
     }
 
     public function selectVariant(int $variantId, string $label): void

@@ -216,8 +216,12 @@
                                 @click="open = false"
                                 class="w-full text-left px-3 py-2 text-sm hover:bg-sky-50 dark:hover:bg-gray-700/70 flex items-center justify-between gap-2 cursor-pointer {{ (int) $selectedVariantId === (int) $v->id ? 'bg-sky-50 dark:bg-gray-700 font-semibold' : '' }}"
                             >
-                                <span class="text-gray-900 dark:text-white truncate">
-                                    {{ $v->product?->name }}{{ $vLabel }}
+                                <span class="flex items-center gap-2.5 min-w-0">
+                                    <img src="{{ $this->variantImageUrl($v) }}" alt="" loading="lazy"
+                                         class="w-8 h-8 rounded-md object-cover shrink-0 border border-black/10 dark:border-white/10 bg-white" />
+                                    <span class="text-gray-900 dark:text-white truncate">
+                                        {{ $v->product?->name }}{{ $vLabel }}
+                                    </span>
                                 </span>
                                 <span class="text-xs font-mono text-gray-500 dark:text-gray-400 shrink-0">
                                     {{ $vCode }}

@@ -35,4 +35,17 @@ it('renders admin forms that use the image product picker', function (string $ur
     '/admin/manage-hero-slider',
     '/admin/manage-new-release',
     '/admin/manage-recommended-products',
+    '/admin/cetak-barcode-produk',
 ]);
+
+it('shows product thumbnails in the barcode print product search', function () {
+    $owner = User::factory()->create(['role' => 'owner']);
+    $p = Product::create(['name' => 'Milk Jug Uji', 'slug' => 'milk-jug-uji', 'series' => 'alat-kopi', 'stock' => 1, 'stock_status' => 'in_stock']);
+    ProductVariant::create(['product_id' => $p->id, 'label' => 'Standard', 'sku' => 'MJ-UJI', 'price' => 50000, 'stock' => 1, 'stock_status' => 'in_stock']);
+
+    $this->actingAs($owner);
+    \Livewire\Livewire::test(\App\Filament\Pages\CetakBarcodeProduk::class)
+        ->set('search', 'Milk Jug')
+        ->assertSee('Milk Jug Uji')
+        ->assertSeeHtml('brand/logo-circle.png');
+});
