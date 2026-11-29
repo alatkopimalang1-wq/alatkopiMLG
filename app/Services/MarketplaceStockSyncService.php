@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\FixedBundle;
 use App\Models\MarketplaceProductMapping;
 use App\Models\OrderItem;
 use App\Models\Product;
@@ -125,7 +126,78 @@ class MarketplaceStockSyncService
             }
         }
 
+        // Paket bundling yang memuat varian ini juga ikut berubah stoknya
+        $updated += static::pushStockForBundlesContainingVariant($variant)['updated'];
+
         return ['updated' => $updated];
+    }
+
+    /**
+     * Kirim stok paket bundling (dihitung dari stok komponen) ke semua listing marketplace yang terhubung ke paket.
+     */
+    public static function pushStockToMarketplacesForBundle(FixedBundle $bundle): array
+    {
+        $mappings = MarketplaceProductMapping::where('fixed_bundle_id', $bundle->id)
+            ->where('marketplace_status', 'ACTIVATE')
+            ->get();
+
+        $stock = $bundle->availableStock();
+        $updated = 0;
+
+        foreach ($mappings as $mapping) {
+            if (static::pushStockToMapping($mapping, $stock, "Stok paket otomatis disinkronkan ({$stock} paket) dari stok komponen website.")) {
+                $updated++;
+            }
+        }
+
+        return ['updated' => $updated, 'stock' => $stock];
+    }
+
+    /**
+     * Kirim ulang stok semua paket bundling yang memuat varian tertentu.
+     */
+    public static function pushStockForBundlesContainingVariant(ProductVariant $variant): array
+    {
+        $bundleIds = MarketplaceProductMapping::whereNotNull('fixed_bundle_id')
+            ->where('marketplace_status', 'ACTIVATE')
+            ->whereHas('fixedBundle.items', fn ($q) => $q->where('product_variant_id', $variant->id))
+            ->pluck('fixed_bundle_id')
+            ->unique();
+
+        $updated = 0;
+        foreach (FixedBundle::with(['items.product', 'items.variant'])->whereIn('id', $bundleIds)->get() as $bundle) {
+            $updated += static::pushStockToMarketplacesForBundle($bundle)['updated'];
+        }
+
+        return ['updated' => $updated];
+    }
+
+    /**
+     * Kirim stok ke satu listing marketplace dan simpan hasilnya.
+     */
+    protected static function pushStockToMapping(MarketplaceProductMapping $mapping, int $stock, string $message): bool
+    {
+        try {
+            if ($mapping->platform === 'shopee') {
+                (new ShopeeService())->updateSingleSkuInventory($mapping->marketplace_product_id, $mapping->marketplace_sku_id, $stock);
+            } elseif ($mapping->platform === 'tiktok') {
+                (new TikTokShopService())->updateSingleSkuInventory($mapping->marketplace_product_id, $mapping->marketplace_sku_id, $stock);
+            }
+
+            $mapping->update([
+                'marketplace_stock' => $stock,
+                'last_synced_stock' => $stock,
+                'last_synced_at' => now(),
+                'sync_status' => 'synced',
+                'sync_message' => $message,
+            ]);
+
+            return true;
+        } catch (\Throwable $e) {
+            Log::warning("Auto-sync stock to {$mapping->platform} failed for SKU {$mapping->marketplace_sku_id}: " . $e->getMessage());
+
+            return false;
+        }
     }
 
     /**
@@ -209,8 +281,8 @@ class MarketplaceStockSyncService
         try {
             // Check mappings where marketplace_stock decreased compared to last_synced_stock
             $query = MarketplaceProductMapping::where('marketplace_status', 'ACTIVATE')
-                ->whereNotNull('product_id')
-                ->with(['variant', 'product']);
+                ->connected()
+                ->with(['variant', 'product', 'fixedBundle.items.variant', 'fixedBundle.items.product']);
 
             if ($platform) {
                 $query->where('platform', $platform);
@@ -222,6 +294,33 @@ class MarketplaceStockSyncService
             foreach ($mappings as $mapping) {
                 $currentMpStock = (int) $mapping->marketplace_stock;
                 $lastStock = (int) ($mapping->last_synced_stock ?? $currentMpStock);
+
+                // Paket bundling terjual di marketplace: kurangi stok setiap komponennya
+                if ($mapping->is_bundle) {
+                    if ($currentMpStock < $lastStock && $mapping->fixedBundle) {
+                        $soldQty = $lastStock - $currentMpStock;
+
+                        // Catat dulu agar penjualan yang sama tidak terpotong dua kali bila push gagal
+                        $mapping->update([
+                            'last_synced_stock' => $currentMpStock,
+                            'last_synced_at' => now(),
+                            'sync_status' => 'synced',
+                            'sync_message' => "Stok komponen paket otomatis berkurang ({$soldQty} paket) setelah ada pesanan di {$mapping->platform_label}.",
+                        ]);
+
+                        $changedVariants = $mapping->fixedBundle->deductComponentStock($soldQty);
+
+                        // Samakan stok semua listing komponen & paket lain di semua marketplace
+                        foreach ($changedVariants as $variant) {
+                            static::pushStockToMarketplacesForVariant($variant->fresh() ?? $variant);
+                        }
+                        $updated++;
+                    } elseif ($currentMpStock > $lastStock) {
+                        $mapping->update(['last_synced_stock' => $currentMpStock]);
+                    }
+
+                    continue;
+                }
 
                 // If marketplace stock decreased (sale / order placed on marketplace):
                 if ($currentMpStock < $lastStock) {
@@ -239,6 +338,8 @@ class MarketplaceStockSyncService
 
                         // Push the new stock to the OTHER marketplace if connected
                         static::pushStockToOtherMarketplace($mapping, $newStock);
+                        // Paket bundling yang memuat varian ini ikut diperbarui
+                        static::pushStockForBundlesContainingVariant($mapping->variant);
                         $updated++;
                     } elseif ($mapping->product) {
                         if ($mapping->product->is_preorder || $mapping->product->stock_status === 'pre_order') {

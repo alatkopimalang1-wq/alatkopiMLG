@@ -14,6 +14,7 @@ class MarketplaceProductMapping extends Model
         'platform',
         'product_id',
         'product_variant_id',
+        'fixed_bundle_id',
         'marketplace_product_id',
         'marketplace_product_name',
         'marketplace_image_url',
@@ -28,6 +29,14 @@ class MarketplaceProductMapping extends Model
         'sync_message',
         'marketplace_status',
     ];
+
+    /**
+     * Mapping yang sudah terhubung ke produk website ATAU paket bundling.
+     */
+    public function scopeConnected($query)
+    {
+        return $query->where(fn ($q) => $q->whereNotNull('product_id')->orWhereNotNull('fixed_bundle_id'));
+    }
 
     public function scopeActiveMarketplace($query)
     {
@@ -51,9 +60,19 @@ class MarketplaceProductMapping extends Model
         return $this->belongsTo(ProductVariant::class, 'product_variant_id');
     }
 
+    public function fixedBundle(): BelongsTo
+    {
+        return $this->belongsTo(FixedBundle::class);
+    }
+
+    public function getIsBundleAttribute(): bool
+    {
+        return ! empty($this->fixed_bundle_id);
+    }
+
     public function getIsConnectedAttribute(): bool
     {
-        return ! empty($this->product_id);
+        return ! empty($this->product_id) || ! empty($this->fixed_bundle_id);
     }
 
     public function getPlatformLabelAttribute(): string
@@ -69,6 +88,10 @@ class MarketplaceProductMapping extends Model
     {
         if (! $this->is_connected) {
             return null;
+        }
+
+        if ($this->is_bundle) {
+            return $this->fixedBundle ? $this->fixedBundle->availableStock() : 0;
         }
 
         if ($this->variant) {
@@ -93,7 +116,17 @@ class MarketplaceProductMapping extends Model
             return null;
         }
 
-        $raw = $this->variant?->image
+        if ($this->is_bundle) {
+            $bundle = $this->fixedBundle;
+            $firstItem = $bundle?->items?->first();
+            $raw = $bundle?->banner_image
+                ?: ($firstItem?->variant?->image
+                    ?: ($firstItem?->product ? \App\Filament\Support\ProductSelectOptions::imageUrl($firstItem->product) : null));
+        } else {
+            $raw = null;
+        }
+
+        $raw = $raw ?: $this->variant?->image
             ?: ($this->product?->primaryImage?->path
                 ?? $this->product?->images?->first(fn ($img) => ! empty($img->path))?->path
                 ?? $this->product?->variants?->first(fn ($v) => ! empty($v->image))?->image);

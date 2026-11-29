@@ -32,7 +32,7 @@ class MarketplaceProductMappingResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->with(['product.primaryImage', 'product.images', 'variant'])
+            ->with(['product.primaryImage', 'product.images', 'variant', 'fixedBundle.items.product.primaryImage', 'fixedBundle.items.product.images', 'fixedBundle.items.variant'])
             ->where('marketplace_status', 'ACTIVATE');
     }
 

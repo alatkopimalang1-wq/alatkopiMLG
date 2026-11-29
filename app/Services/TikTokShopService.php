@@ -366,7 +366,8 @@ class TikTokShopService
                     'mapping_id' => $mapping?->id,
                     'product_id' => $mapping?->product_id,
                     'product_variant_id' => $mapping?->product_variant_id,
-                    'is_connected' => ! empty($mapping?->product_id),
+                    'is_connected' => (bool) $mapping?->is_connected,
+                    'fixed_bundle_id' => $mapping?->fixed_bundle_id,
                     'product_name' => $item['product_name'] ?? ($mapping?->marketplace_product_name ?: 'Produk TikTok'),
                     'sku_name' => $item['sku_name'] ?? ($mapping?->marketplace_sku_name ?: 'Default'),
                     'seller_sku' => $item['seller_sku'] ?? $mapping?->seller_sku,
@@ -549,7 +550,7 @@ class TikTokShopService
                 if ($sellerSku && $m->seller_sku === $sellerSku) return true;
                 return false;
             });
-            if ($m && ! empty($m->product_id)) {
+            if ($m && $m->is_connected) {
                 $hasAnyConnected = true;
                 break;
             }
@@ -640,6 +641,12 @@ class TikTokShopService
             $skuName = $item['sku_name'] ?? ($mapping?->marketplace_sku_name ?: 'Default');
             $price = (float) ($item['sale_price'] ?? 0);
             $qty = (int) ($item['quantity'] ?? 1);
+
+            // Listing marketplace yang terhubung ke Paket Bundling: simpan per produk komponen
+            if ($mapping?->fixed_bundle_id && $mapping->fixedBundle) {
+                MarketplaceBundleOrderItems::sync($order, $mapping->fixedBundle, $prodName, $skuName, $price, $qty);
+                continue;
+            }
 
             $finalProductId = $mapping?->product_id;
             $finalVariantId = $mapping?->product_variant_id;
@@ -790,8 +797,8 @@ class TikTokShopService
 
         $mappings = MarketplaceProductMapping::where('platform', 'tiktok')
             ->where('marketplace_status', 'ACTIVATE')
-            ->whereNotNull('product_id')
-            ->with(['product', 'variant'])
+            ->connected()
+            ->with(['product', 'variant', 'fixedBundle.items.variant', 'fixedBundle.items.product'])
             ->get();
 
         $updatedCount = 0;
@@ -835,8 +842,8 @@ class TikTokShopService
 
         $mappings = MarketplaceProductMapping::where('platform', 'tiktok')
             ->where('marketplace_status', 'ACTIVATE')
-            ->whereNotNull('product_id')
-            ->with(['product', 'variant'])
+            ->connected()
+            ->with(['product', 'variant', 'fixedBundle.items.variant', 'fixedBundle.items.product'])
             ->get();
 
         $updatedCount = 0;
@@ -963,6 +970,36 @@ class TikTokShopService
                         $updated++;
                     } catch (\Throwable $e) {
                         \Log::warning("TikTok out_of_stock sync error for variant mapping {$mapping->id}: {$e->getMessage()}");
+                    }
+                }
+            }
+
+            // Paket bundling TikTok yang memuat varian ini: nolkan bila paket tak bisa dirakit lagi
+            if ($variant->stock_status === 'out_of_stock') {
+                $bundleMappings = MarketplaceProductMapping::where('platform', 'tiktok')
+                    ->where('marketplace_status', 'ACTIVATE')
+                    ->whereNotNull('fixed_bundle_id')
+                    ->where('marketplace_stock', '>', 0)
+                    ->whereHas('fixedBundle.items', fn ($q) => $q->where('product_variant_id', $variant->id))
+                    ->with(['fixedBundle.items.variant', 'fixedBundle.items.product'])
+                    ->get();
+
+                foreach ($bundleMappings as $mapping) {
+                    if ($mapping->fixedBundle && $mapping->fixedBundle->availableStock() > 0) {
+                        continue;
+                    }
+                    try {
+                        $service->updateSingleSkuInventory($mapping->marketplace_product_id, $mapping->marketplace_sku_id, 0);
+                        $mapping->update([
+                            'marketplace_stock' => 0,
+                            'last_synced_stock' => 0,
+                            'last_synced_at' => now(),
+                            'sync_status' => 'synced',
+                            'sync_message' => 'Stok paket otomatis diubah ke 0 karena salah satu komponen habis di website.',
+                        ]);
+                        $updated++;
+                    } catch (\Throwable $e) {
+                        \Log::warning("TikTok out_of_stock sync error for bundle mapping {$mapping->id}: {$e->getMessage()}");
                     }
                 }
             }
@@ -1301,7 +1338,8 @@ class TikTokShopService
                 // Retain manual connection if already mapped by user, otherwise keep unconnected
                 $finalProductId = $existing?->product_id;
                 $finalVariantId = $existing?->product_variant_id;
-                $syncStatus = $finalProductId ? 'synced' : 'pending';
+                $isLinked = $finalProductId || ! empty($existing?->fixed_bundle_id);
+                $syncStatus = $isLinked ? 'synced' : 'pending';
 
                 MarketplaceProductMapping::updateOrCreate(
                     [
@@ -1322,7 +1360,7 @@ class TikTokShopService
                         'last_synced_stock' => $stock,
                         'last_synced_at' => now(),
                         'sync_status' => $syncStatus,
-                        'sync_message' => $finalProductId ? "Produk terhubung: {$title}" . ($skuVariantLabel ? " ({$skuVariantLabel})" : '') : 'Belum dipetakan ke produk website',
+                        'sync_message' => $isLinked ? "Produk terhubung: {$title}" . ($skuVariantLabel ? " ({$skuVariantLabel})" : '') : 'Belum dipetakan ke produk website',
                     ]
                 );
 

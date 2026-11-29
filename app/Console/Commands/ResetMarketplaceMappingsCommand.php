@@ -13,7 +13,7 @@ class ResetMarketplaceMappingsCommand extends Command
     public function handle(): int
     {
         $platform = $this->option('platform');
-        $query = MarketplaceProductMapping::whereNotNull('product_id');
+        $query = MarketplaceProductMapping::connected();
 
         if ($platform) {
             $query->where('platform', $platform);
@@ -29,6 +29,7 @@ class ResetMarketplaceMappingsCommand extends Command
         $this->info("Ditemukan {$count} produk marketplace terhubung.");
 
         $updated = $query->update([
+            'fixed_bundle_id' => null,
             'product_id' => null,
             'product_variant_id' => null,
             'sync_status' => 'pending',

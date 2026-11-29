@@ -364,7 +364,8 @@ class ShopeeService
                             // Retain manual connection if already mapped by user, otherwise keep unconnected
                             $finalProductId = $existing?->product_id;
                             $finalVariantId = $existing?->product_variant_id;
-                            $syncStatus = $finalProductId ? 'synced' : 'pending';
+                            $isLinked = $finalProductId || ! empty($existing?->fixed_bundle_id);
+                $syncStatus = $isLinked ? 'synced' : 'pending';
 
                             MarketplaceProductMapping::updateOrCreate(
                                 [
@@ -385,7 +386,7 @@ class ShopeeService
                                     'last_synced_stock' => $modelStock,
                                     'last_synced_at' => now(),
                                     'sync_status' => $syncStatus,
-                                    'sync_message' => $finalProductId ? "Produk Shopee terhubung: {$itemName} ({$modelName})" : 'Belum dipetakan ke produk website',
+                                    'sync_message' => $isLinked ? "Produk Shopee terhubung: {$itemName} ({$modelName})" : 'Belum dipetakan ke produk website',
                                 ]
                             );
                             $syncedCount++;
@@ -402,7 +403,8 @@ class ShopeeService
                 // Retain manual connection if already mapped by user, otherwise keep unconnected
                 $finalProductId = $existing?->product_id;
                 $finalVariantId = $existing?->product_variant_id;
-                $syncStatus = $finalProductId ? 'synced' : 'pending';
+                $isLinked = $finalProductId || ! empty($existing?->fixed_bundle_id);
+                $syncStatus = $isLinked ? 'synced' : 'pending';
 
                 MarketplaceProductMapping::updateOrCreate(
                     [
@@ -423,7 +425,7 @@ class ShopeeService
                         'last_synced_stock' => $itemStock,
                         'last_synced_at' => now(),
                         'sync_status' => $syncStatus,
-                        'sync_message' => $finalProductId ? "Produk Shopee terhubung: {$itemName}" : 'Belum dipetakan ke produk website',
+                        'sync_message' => $isLinked ? "Produk Shopee terhubung: {$itemName}" : 'Belum dipetakan ke produk website',
                     ]
                 );
                 $syncedCount++;
@@ -507,8 +509,8 @@ class ShopeeService
 
         $mappings = MarketplaceProductMapping::where('platform', 'shopee')
             ->where('marketplace_status', 'ACTIVATE')
-            ->whereNotNull('product_id')
-            ->with(['product', 'variant'])
+            ->connected()
+            ->with(['product', 'variant', 'fixedBundle.items.variant', 'fixedBundle.items.product'])
             ->get();
 
         $updated = 0;
@@ -554,8 +556,8 @@ class ShopeeService
 
         $mappings = MarketplaceProductMapping::where('platform', 'shopee')
             ->where('marketplace_status', 'ACTIVATE')
-            ->whereNotNull('product_id')
-            ->with(['product', 'variant'])
+            ->connected()
+            ->with(['product', 'variant', 'fixedBundle.items.variant', 'fixedBundle.items.product'])
             ->get();
 
         $updated = 0;
@@ -753,7 +755,7 @@ class ShopeeService
     public static function autoPairAllProducts(bool $forceAll = false): array
     {
         $products = Product::with('variants')->get();
-        $query = MarketplaceProductMapping::where('platform', 'shopee');
+        $query = MarketplaceProductMapping::where('platform', 'shopee')->whereNull('fixed_bundle_id');
         if (! $forceAll) {
             $query->whereNull('product_id');
         }
@@ -920,7 +922,8 @@ class ShopeeService
                     'mapping_id' => $mapping?->id,
                     'product_id' => $mapping?->product_id,
                     'product_variant_id' => $mapping?->product_variant_id,
-                    'is_connected' => ! empty($mapping?->product_id),
+                    'is_connected' => (bool) $mapping?->is_connected,
+                    'fixed_bundle_id' => $mapping?->fixed_bundle_id,
                     'product_name' => $item['item_name'] ?? $mapping?->marketplace_product_name ?? 'Produk Shopee',
                     'sku_name' => $item['model_name'] ?? ($mapping?->marketplace_sku_name ?: 'Default'),
                     'seller_sku' => $itemSku,
@@ -1096,7 +1099,7 @@ class ShopeeService
                 if ($itemSku && $m->seller_sku === $itemSku) return true;
                 return false;
             });
-            if ($m && ! empty($m->product_id)) {
+            if ($m && $m->is_connected) {
                 $hasAnyConnected = true;
                 break;
             }
@@ -1185,6 +1188,12 @@ class ShopeeService
             $skuName = $item['model_name'] ?? ($mapping?->marketplace_sku_name ?: 'Default');
             $price = (float) ($item['model_discounted_price'] ?? $item['model_original_price'] ?? 0);
             $qty = (int) ($item['model_quantity_purchased'] ?? 1);
+
+            // Listing marketplace yang terhubung ke Paket Bundling: simpan per produk komponen
+            if ($mapping?->fixed_bundle_id && $mapping->fixedBundle) {
+                MarketplaceBundleOrderItems::sync($order, $mapping->fixedBundle, $prodName, $skuName, $price, $qty);
+                continue;
+            }
 
             $finalProductId = $mapping?->product_id;
             $finalVariantId = $mapping?->product_variant_id;

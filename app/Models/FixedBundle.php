@@ -42,6 +42,102 @@ class FixedBundle extends Model
         return $query->where('show_in_pos', true);
     }
 
+    public function marketplaceMappings(): HasMany
+    {
+        return $this->hasMany(MarketplaceProductMapping::class);
+    }
+
+    /**
+     * Paket yang memuat varian tertentu sebagai komponen.
+     */
+    public function scopeContainingVariant(Builder $query, int $variantId): Builder
+    {
+        return $query->whereHas('items', fn ($q) => $q->where('product_variant_id', $variantId));
+    }
+
+    /**
+     * Stok paket yang bisa dijual = jumlah paket utuh yang bisa dirakit dari stok komponen
+     * (min(floor(stok varian / qty per paket))). Komponen Pre-Order tidak membatasi stok.
+     */
+    public function availableStock(): int
+    {
+        $this->loadMissing(['items.product', 'items.variant']);
+
+        $max = null;
+        $hasComponent = false;
+
+        foreach ($this->items as $item) {
+            $variant = $item->variant;
+            $product = $item->product ?? $variant?->product;
+            if (! $variant) {
+                continue;
+            }
+            $hasComponent = true;
+            $qty = max(1, (int) ($item->quantity ?? 1));
+
+            $isPreorder = (bool) ($product?->is_preorder ?? false)
+                || $product?->stock_status === 'pre_order'
+                || $variant->stock_status === 'pre_order';
+
+            if ($isPreorder) {
+                if ($product?->stock_status === 'out_of_stock') {
+                    return 0;
+                }
+                continue;
+            }
+
+            $possible = intdiv(max(0, (int) ($variant->stock ?? 0)), $qty);
+            $max = $max === null ? $possible : min($max, $possible);
+        }
+
+        if (! $hasComponent) {
+            return 0;
+        }
+
+        return $max ?? 0;
+    }
+
+    /**
+     * Kurangi stok setiap komponen untuk sejumlah paket yang terjual.
+     *
+     * @return array<int, ProductVariant> varian komponen yang stoknya berubah
+     */
+    public function deductComponentStock(int $bundleQty): array
+    {
+        if ($bundleQty <= 0) {
+            return [];
+        }
+
+        $this->loadMissing(['items']);
+        $changed = [];
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($bundleQty, &$changed) {
+            foreach ($this->items as $item) {
+                if (! $item->product_variant_id) {
+                    continue;
+                }
+
+                $variant = ProductVariant::with('product')->lockForUpdate()->find($item->product_variant_id);
+                if (! $variant) {
+                    continue;
+                }
+                if ($variant->product && ($variant->product->is_preorder || $variant->product->stock_status === 'pre_order')) {
+                    continue;
+                }
+
+                $deduct = max(1, (int) ($item->quantity ?? 1)) * $bundleQty;
+                $variant->stock = max(0, (int) ($variant->stock ?? 0) - $deduct);
+                $variant->stock_status = $variant->stock > 0 ? 'in_stock' : 'out_of_stock';
+                $variant->save();
+                $variant->product?->syncStockFromVariants();
+
+                $changed[$variant->id] = $variant;
+            }
+        });
+
+        return array_values($changed);
+    }
+
     public static function generateUniqueSlug(string $name, ?int $ignoreId = null): string
     {
         $base = Str::slug($name) ?: 'produk-bundling';

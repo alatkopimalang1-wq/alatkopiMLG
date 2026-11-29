@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\MarketplaceProductMappings\Tables;
 
+use App\Filament\Support\ProductSelectOptions;
+use App\Models\FixedBundle;
 use App\Models\MarketplaceProductMapping;
 use App\Models\Product;
 use App\Models\ProductVariant;
@@ -11,6 +13,7 @@ use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\ToggleButtons;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
@@ -94,6 +97,9 @@ class MarketplaceProductMappingsTable
                 // 6. PRODUK WEBSITE ALAT KOPI MALANG (Nama + Varian + SKU)
                 TextColumn::make('product.name')
                     ->label('Produk Website Alat Kopi Malang')
+                    ->getStateUsing(fn (MarketplaceProductMapping $record) => $record->is_bundle
+                        ? ('📦 ' . ($record->fixedBundle?->name ?? 'Paket Bundling'))
+                        : $record->product?->name)
                     ->searchable()
                     ->sortable()
                     ->weight('bold')
@@ -101,6 +107,13 @@ class MarketplaceProductMappingsTable
                     ->description(function (MarketplaceProductMapping $record) {
                         if (! $record->is_connected) {
                             return 'Belum dipasangkan';
+                        }
+                        if ($record->is_bundle) {
+                            $bundle = $record->fixedBundle;
+                            if (! $bundle) {
+                                return 'Paket tidak ditemukan';
+                            }
+                            return 'Paket Bundling • ' . $bundle->items->map(fn ($i) => max(1, (int) $i->quantity) . 'x ' . ($i->product?->name ?? 'Produk'))->implode(', ');
                         }
                         $parts = [];
                         if ($record->variant?->label) {
@@ -188,13 +201,7 @@ class MarketplaceProductMappingsTable
                     })
                     ->form(fn (): array => static::getMappingFormSchema())
                     ->action(function (MarketplaceProductMapping $record, array $data): void {
-                        $record->update([
-                            'product_id' => $data['product_id'],
-                            'product_variant_id' => $data['product_variant_id'] ?: null,
-                            'seller_sku' => $data['seller_sku'],
-                            'sync_status' => 'synced',
-                            'sync_message' => 'Produk berhasil dipasangkan.',
-                        ]);
+                        $record->update(static::mappingDataFromForm($data));
 
                         Notification::make()
                             ->title('Produk Berhasil Terhubung!')
@@ -216,18 +223,14 @@ class MarketplaceProductMappingsTable
                         })
                         ->form(fn (): array => static::getMappingFormSchema())
                         ->fillForm(fn (MarketplaceProductMapping $record) => [
+                            'link_type' => $record->is_bundle ? 'bundle' : 'product',
+                            'fixed_bundle_id' => $record->fixed_bundle_id,
                             'product_id' => $record->product_id,
                             'product_variant_id' => $record->product_variant_id,
                             'seller_sku' => $record->seller_sku,
                         ])
                         ->action(function (MarketplaceProductMapping $record, array $data): void {
-                            $record->update([
-                                'product_id' => $data['product_id'],
-                                'product_variant_id' => $data['product_variant_id'] ?: null,
-                                'seller_sku' => $data['seller_sku'],
-                                'sync_status' => 'synced',
-                                'sync_message' => 'Produk berhasil dipasangkan.',
-                            ]);
+                            $record->update(static::mappingDataFromForm($data));
 
                             Notification::make()
                                 ->title('Produk Berhasil Diperbarui!')
@@ -293,6 +296,7 @@ class MarketplaceProductMappingsTable
                         ->modalDescription('Produk TikTok ini akan dilepas dari produk website dan statusnya menjadi Belum Terhubung.')
                         ->action(function (MarketplaceProductMapping $record): void {
                             $record->update([
+                                'fixed_bundle_id' => null,
                                 'product_id' => null,
                                 'product_variant_id' => null,
                                 'sync_status' => 'pending',
@@ -326,13 +330,38 @@ class MarketplaceProductMappingsTable
     protected static function getMappingFormSchema(): array
     {
         return [
+            ToggleButtons::make('link_type')
+                ->label('Hubungkan ke')
+                ->options([
+                    'product' => 'Produk Satuan',
+                    'bundle' => 'Paket Bundling',
+                ])
+                ->icons([
+                    'product' => Heroicon::Cube,
+                    'bundle' => Heroicon::ArchiveBox,
+                ])
+                ->default('product')
+                ->inline()
+                ->live()
+                ->required(),
+
+            Select::make('fixed_bundle_id')
+                ->label('Pilih Paket Bundling')
+                ->options(fn (): array => static::getBundleSelectOptions())
+                ->allowHtml()
+                ->searchable()
+                ->visible(fn ($get) => $get('link_type') === 'bundle')
+                ->required(fn ($get) => $get('link_type') === 'bundle')
+                ->helperText('Stok di marketplace = jumlah paket utuh yang bisa dirakit dari stok komponen. Saat paket terjual, stok setiap produk komponen ikut berkurang.'),
+
             Select::make('product_id')
                 ->label('Pilih Produk di Website Alat Kopi Malang')
                 ->options(static::getWebsiteProductSelectOptions())
                 ->allowHtml()
                 ->searchable()
                 ->reactive()
-                ->required()
+                ->visible(fn ($get) => $get('link_type') !== 'bundle')
+                ->required(fn ($get) => $get('link_type') !== 'bundle')
                 ->afterStateUpdated(fn ($set) => $set('product_variant_id', null)),
 
             Select::make('product_variant_id')
@@ -348,6 +377,7 @@ class MarketplaceProductMappingsTable
                         ->toArray();
                 })
                 ->searchable()
+                ->visible(fn ($get) => $get('link_type') !== 'bundle')
                 ->placeholder('Pilih Varian (200g Biji, 1kg Bubuk, dll.)'),
 
             TextInput::make('seller_sku')
@@ -356,6 +386,64 @@ class MarketplaceProductMappingsTable
         ];
     }
 
+    /**
+     * Ubah data form pemetaan menjadi atribut mapping (produk satuan atau paket bundling).
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected static function mappingDataFromForm(array $data): array
+    {
+        $isBundle = ($data['link_type'] ?? 'product') === 'bundle';
+
+        return [
+            'fixed_bundle_id' => $isBundle ? ($data['fixed_bundle_id'] ?? null) : null,
+            'product_id' => $isBundle ? null : ($data['product_id'] ?? null),
+            'product_variant_id' => $isBundle ? null : (($data['product_variant_id'] ?? null) ?: null),
+            'seller_sku' => $data['seller_sku'] ?? null,
+            'sync_status' => 'synced',
+            'sync_message' => $isBundle ? 'Listing berhasil dipasangkan ke paket bundling.' : 'Produk berhasil dipasangkan.',
+        ];
+    }
+
+    /**
+     * Opsi dropdown paket bundling (gambar + nama + isi + stok paket).
+     *
+     * @return array<int, string>
+     */
+    protected static function getBundleSelectOptions(): array
+    {
+        return FixedBundle::query()
+            ->with(['items.product.primaryImage', 'items.product.images', 'items.product.variants', 'items.variant'])
+            ->orderBy('name')
+            ->get()
+            ->mapWithKeys(function (FixedBundle $bundle): array {
+                $first = $bundle->items->first();
+                $raw = $bundle->banner_image ?: $first?->variant?->image;
+                if ($raw) {
+                    $img = (str_starts_with($raw, 'http://') || str_starts_with($raw, 'https://'))
+                        ? $raw
+                        : asset('storage/' . ltrim(preg_replace('#^/?(?:(?:storage|public)/)+#', '', trim($raw)), '/'));
+                } elseif ($first?->product) {
+                    $img = ProductSelectOptions::imageUrl($first->product);
+                } else {
+                    $img = asset('brand/logo-circle.png');
+                }
+
+                $isi = $bundle->items->map(fn ($i) => max(1, (int) $i->quantity) . 'x ' . ($i->product?->name ?? 'Produk'))->implode(', ');
+                $status = $bundle->is_active ? '' : ' • Nonaktif';
+                $meta = e("Stok paket: {$bundle->availableStock()}{$status} • {$isi}");
+
+                $html = '<div style="display:flex;align-items:center;gap:10px;">'
+                    . '<img src="' . e($img) . '" alt="" loading="lazy" style="width:32px;height:32px;border-radius:6px;object-fit:cover;flex-shrink:0;border:1px solid rgba(0,0,0,0.08);" />'
+                    . '<span style="font-weight:500;">' . e($bundle->name)
+                    . '<span style="display:block;font-size:11px;opacity:.6;">' . $meta . '</span></span>'
+                    . '</div>';
+
+                return [$bundle->id => $html];
+            })
+            ->all();
+    }
     /**
      * Build HTML select options (thumbnail + product name) for website products.
      *

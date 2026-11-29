@@ -79,7 +79,7 @@ class ListMarketplaceProductMappings extends ListRecords
                 ->icon(Heroicon::ExclamationTriangle)
                 ->badge(function () {
                     return MarketplaceProductMapping::where('marketplace_status', 'ACTIVATE')
-                        ->whereNotNull('product_id')
+                        ->connected()
                         ->with(['variant'])
                         ->get()
                         ->filter(fn ($m) => $m->is_stock_conflict)
@@ -88,7 +88,7 @@ class ListMarketplaceProductMappings extends ListRecords
                 ->badgeColor('danger')
                 ->modifyQueryUsing(function (Builder $query) {
                     $ids = MarketplaceProductMapping::where('marketplace_status', 'ACTIVATE')
-                        ->whereNotNull('product_id')
+                        ->connected()
                         ->with(['variant'])
                         ->get()
                         ->filter(fn ($m) => $m->is_stock_conflict)
@@ -104,9 +104,9 @@ class ListMarketplaceProductMappings extends ListRecords
 
             'connected' => Tab::make('Terhubung')
                 ->icon(Heroicon::CheckCircle)
-                ->badge(fn () => MarketplaceProductMapping::where('marketplace_status', 'ACTIVATE')->whereNotNull('product_id')->count())
+                ->badge(fn () => MarketplaceProductMapping::where('marketplace_status', 'ACTIVATE')->connected()->count())
                 ->badgeColor('success')
-                ->modifyQueryUsing(fn (Builder $query) => $query->where('marketplace_status', 'ACTIVATE')->whereNotNull('product_id')),
+                ->modifyQueryUsing(fn (Builder $query) => $query->where('marketplace_status', 'ACTIVATE')->connected()),
         ];
     }
 
@@ -285,8 +285,9 @@ class ListMarketplaceProductMappings extends ListRecords
                 ->modalDescription('Semua produk marketplace yang saat ini terhubung akan diputus dari katalog website dan statusnya berubah menjadi "Belum Terhubung", sehingga Anda dapat memetakan atau menghubungkannya kembali secara manual.')
                 ->modalSubmitActionLabel('Ya, Putus Semua Hubungan')
                 ->action(function () {
-                    $count = MarketplaceProductMapping::whereNotNull('product_id')->count();
-                    MarketplaceProductMapping::whereNotNull('product_id')->update([
+                    $count = MarketplaceProductMapping::connected()->count();
+                    MarketplaceProductMapping::connected()->update([
+                        'fixed_bundle_id' => null,
                         'product_id' => null,
                         'product_variant_id' => null,
                         'sync_status' => 'pending',

@@ -108,7 +108,7 @@ class PenerimaanPesananTikTok extends Page
         usort($orders, fn ($a, $b) => ($b['create_time'] ?? 0) <=> ($a['create_time'] ?? 0));
 
         // Preload active mappings with connected product_id for fast lookup
-        $activeMappings = MarketplaceProductMapping::whereNotNull('product_id')->get();
+        $activeMappings = MarketplaceProductMapping::connected()->get();
 
         foreach ($orders as &$order) {
             $platform = $order['platform'] ?? 'tiktok';
@@ -117,7 +117,7 @@ class PenerimaanPesananTikTok extends Page
 
             if (! empty($order['items'])) {
                 foreach ($order['items'] as &$it) {
-                    $isConnected = ! empty($it['product_id']);
+                    $isConnected = ! empty($it['product_id']) || ! empty($it['is_connected']);
                     if (! $isConnected) {
                         $rawItem = $it['item'] ?? [];
                         if ($platform === 'shopee') {
@@ -130,7 +130,7 @@ class PenerimaanPesananTikTok extends Page
                                 if ($itemSku && $map->seller_sku === $itemSku) return true;
                                 return false;
                             });
-                            $isConnected = $m && ! empty($m->product_id);
+                            $isConnected = $m && $m->is_connected;
                         } else {
                             $ttsProdId = (string) ($rawItem['product_id'] ?? '');
                             $ttsSkuId = (string) ($rawItem['sku_id'] ?? '');
@@ -141,7 +141,7 @@ class PenerimaanPesananTikTok extends Page
                                 if ($sellerSku && $map->seller_sku === $sellerSku) return true;
                                 return false;
                             });
-                            $isConnected = $m && ! empty($m->product_id);
+                            $isConnected = $m && $m->is_connected;
                         }
                     }
                     $it['is_connected'] = (bool) $isConnected;
