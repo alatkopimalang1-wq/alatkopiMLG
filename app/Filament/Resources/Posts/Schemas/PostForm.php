@@ -61,7 +61,7 @@ class PostForm
                                     'Edukasi' => 'Edukasi Seduh',
                                     'Terroir' => 'Terroir & Petani',
                                     'Roasting' => 'Catatan Roastery',
-                                    'Kabar' => 'Kabar Sanubari',
+                                    'Kabar' => 'Kabar Alat Kopi Malang',
                                 ])
                                 ->default('Journal')
                                 ->searchable()
@@ -85,7 +85,7 @@ class PostForm
 
                 // SECTION 2: PUBLIKASI KE WEBSITE
                 Section::make('Publikasi ke Website')
-                    ->description('Atur apakah artikel ini langsung ditayangkan di halaman https://sanubariroastery.co.id/blog atau disimpan sebagai draf.')
+                    ->description('Atur apakah artikel ini langsung ditayangkan di halaman https://alatkopimalang.co.id/blog atau disimpan sebagai draf.')
                     ->schema([
                         Grid::make(2)->schema([
                             Toggle::make('is_published')
@@ -240,7 +240,7 @@ class PostForm
                             Select::make('meta.badge_color')
                                 ->label('Warna Badge')
                                 ->options([
-                                    'copper' => 'Copper Gold (Sanubari Theme)',
+                                    'copper' => 'Copper Gold (Alat Kopi Malang Theme)',
                                     'amber' => 'Amber Hangat',
                                     'emerald' => 'Emerald Green (Segar)',
                                     'blue' => 'Blue Sky (Info)',
@@ -468,7 +468,7 @@ class PostForm
                                                     Select::make('color')
                                                         ->label('Warna Tema Aksen')
                                                         ->options([
-                                                            'copper' => 'Copper Gold (Sanubari Theme)',
+                                                            'copper' => 'Copper Gold (Alat Kopi Malang Theme)',
                                                             'amber' => 'Amber Hangat',
                                                             'emerald' => 'Emerald Green (Terroir)',
                                                             'blue' => 'Blue Sky (Info)',
@@ -786,7 +786,7 @@ class PostForm
                         ]),
                         TextInput::make('whatsapp_register_text')
                             ->label('Template Pesan WhatsApp Pendaftaran')
-                            ->placeholder('Halo Sanubari, saya ingin mendaftar Public Cupping...')
+                            ->placeholder('Halo Alat Kopi Malang, saya ingin mendaftar Public Cupping...')
                             ->columnSpanFull(),
                     ]),
             ]);

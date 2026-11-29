@@ -44,7 +44,7 @@ class ManageBookingBanner extends Page
         $this->form->fill([
             'home_booking_banner_enable' => (bool) ($settings['home_booking_banner_enable'] ?? true),
             'home_booking_banner_badge' => $settings['home_booking_banner_badge'] ?? 'Space & Venue Booking',
-            'home_booking_banner_title' => $settings['home_booking_banner_title'] ?? 'Booking Tempat Nyaman untuk Acara, Workshop & Komunitas di Sanubari',
+            'home_booking_banner_title' => $settings['home_booking_banner_title'] ?? 'Booking Tempat Nyaman untuk Acara, Workshop & Komunitas di Alat Kopi Malang',
             'home_booking_banner_desc' => $settings['home_booking_banner_desc'] ?? 'Ruang leluasa muat 50+ orang dengan free proyektor & sound system audio jernih. Cukup dengan minimum spent pesan kopi & menu lezat!',
             'home_booking_banner_button' => $settings['home_booking_banner_button'] ?? 'Booking Tempat Sekarang',
             'home_booking_banner_image' => (! empty($bannerImg) && ! $isHttp) ? str_replace('/storage/', '', $bannerImg) : null,

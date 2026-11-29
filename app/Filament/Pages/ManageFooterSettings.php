@@ -47,7 +47,7 @@ class ManageFooterSettings extends Page
             'brand_description' => 'Roastery kopi artisan yang berfokus pada eksplorasi biji kopi Gunung Kawi, proses klasik, eksperimental, dan co-fermentasi presisi di Malang, Jawa Timur.',
             'brand_logo' => null,
             'showroom_label' => 'Roastery & Showroom:',
-            'showroom_name' => 'Sanubari x Alat Kopi Malang',
+            'showroom_name' => 'Alat Kopi Malang',
             'showroom_address' => 'Jl. Terusan Kawi No. 12, Klojen, Malang',
 
             // Kolom 2: Menu Tautan 1
@@ -57,7 +57,7 @@ class ManageFooterSettings extends Page
                 ['label' => 'Kemitraan Kedai', 'url' => '/wholesale', 'is_external' => false, 'is_active' => true],
                 ['label' => 'Jasa Roasting Kopi', 'url' => '/jasa-roasting', 'is_external' => false, 'is_active' => true],
                 ['label' => 'Training Barista', 'url' => '/training-barista', 'is_external' => false, 'is_active' => true],
-                ['label' => 'Artikel Sanubari', 'url' => '/blog', 'is_external' => false, 'is_active' => true],
+                ['label' => 'Artikel Alat Kopi Malang', 'url' => '/blog', 'is_external' => false, 'is_active' => true],
                 ['label' => 'Lacak Pesanan & Pembayaran', 'url' => '/lacak-pesanan', 'is_external' => false, 'is_active' => true],
             ],
 
@@ -182,7 +182,7 @@ class ManageFooterSettings extends Page
                                 ->directory('footer')
                                 ->image()
                                 ->imagePreviewHeight('50')
-                                ->helperText('Jika dikosongkan, menggunakan logo standar bulat Sanubari.'),
+                                ->helperText('Jika dikosongkan, menggunakan logo standar bulat Alat Kopi Malang.'),
                         ]),
                         Textarea::make('brand_description')
                             ->label('Deskripsi Singkat Roastery')
@@ -195,7 +195,7 @@ class ManageFooterSettings extends Page
                                 ->default('Roastery & Showroom:'),
                             TextInput::make('showroom_name')
                                 ->label('Nama Tempat / Kolaborasi')
-                                ->placeholder('Sanubari x Alat Kopi Malang'),
+                                ->placeholder('Alat Kopi Malang'),
                             TextInput::make('showroom_address')
                                 ->label('Alamat Roastery & Showroom')
                                 ->placeholder('Jl. Terusan Kawi No. 12, Klojen, Malang')
@@ -340,18 +340,18 @@ class ManageFooterSettings extends Page
                                 ->placeholder('https://instagram.com/alat_kopi_malang'),
                             TextInput::make('facebook')
                                 ->label('Facebook URL')
-                                ->placeholder('https://facebook.com/sanubariroastery'),
+                                ->placeholder('https://facebook.com/alatkopimalang'),
                             TextInput::make('x_url')
                                 ->label('X (Twitter) URL')
-                                ->placeholder('https://x.com/sanubariroastery'),
+                                ->placeholder('https://x.com/alatkopimalang'),
                         ]),
                         Grid::make(2)->schema([
                             TextInput::make('tiktok')
                                 ->label('TikTok URL')
-                                ->placeholder('https://tiktok.com/@sanubariroastery'),
+                                ->placeholder('https://tiktok.com/@alatkopimalang'),
                             TextInput::make('youtube')
                                 ->label('YouTube URL (Opsional)')
-                                ->placeholder('https://youtube.com/@sanubariroastery'),
+                                ->placeholder('https://youtube.com/@alatkopimalang'),
                         ]),
                     ]),
 

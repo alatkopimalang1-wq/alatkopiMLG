@@ -299,7 +299,7 @@ class ManageHeroSlider extends Page
                                         ->required(fn ($get) => $get('link_type') === 'product'),
                                     TextInput::make('link_custom_url')
                                         ->label('Ketik URL Kustom')
-                                        ->placeholder('e.g. /shop?series=kawi atau https://instagram.com/sanubari.roastery')
+                                        ->placeholder('e.g. /shop?series=kawi atau https://instagram.com/alatkopimalang')
                                         ->visible(fn ($get) => $get('link_type') === 'custom')
                                         ->required(fn ($get) => $get('link_type') === 'custom'),
                                 ]),

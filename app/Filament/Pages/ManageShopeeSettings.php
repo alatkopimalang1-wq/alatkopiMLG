@@ -253,7 +253,7 @@ class ManageShopeeSettings extends Page
                     ]),
 
                 Section::make('Otomasi Sinkronisasi')
-                    ->description('Atur sinkronisasi stok otomatis antara website Sanubari dan Shopee.')
+                    ->description('Atur sinkronisasi stok otomatis antara website Alat Kopi Malang dan Shopee.')
                     ->icon(Heroicon::Bolt)
                     ->schema([
                         Grid::make(2)->schema([

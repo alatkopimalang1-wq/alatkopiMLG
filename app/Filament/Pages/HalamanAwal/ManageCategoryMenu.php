@@ -215,7 +215,7 @@ class ManageCategoryMenu extends Page
                                     Select::make('link_type')
                                         ->label('Tujuan Tautan')
                                         ->options([
-                                            'preset' => 'Pilih Halaman Sanubari',
+                                            'preset' => 'Pilih Halaman Alat Kopi Malang',
                                             'custom' => 'Tautan Kustom Sendiri',
                                         ])
                                         ->default('preset')

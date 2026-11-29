@@ -35,7 +35,7 @@ class EventsTable
                     })
                     ->sortable(query: fn (Builder $query, string $direction) => $query->orderBy('id', $direction))
                     ->weight('bold')
-                    ->description(fn (Event $record) => $record->category ?? 'Acara Sanubari'),
+                    ->description(fn (Event $record) => $record->category ?? 'Acara Alat Kopi Malang'),
 
                 TextColumn::make('timing')
                     ->label('Jadwal Acara')

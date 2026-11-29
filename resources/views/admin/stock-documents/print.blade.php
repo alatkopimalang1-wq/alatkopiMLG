@@ -129,7 +129,7 @@
 
     <div class="header">
         <div>
-            <div style="font-size: 12px; font-weight: 700; color: #475569; letter-spacing: 0.5px;">ALAT KOPI MALANG / SANUBARI ROASTERY</div>
+            <div style="font-size: 12px; font-weight: 700; color: #475569; letter-spacing: 0.5px;">ALAT KOPI MALANG</div>
             <h1 class="title">
                 {{ $doc->type === 'in' ? 'BUKTI PENERIMAAN BARANG / KONSINYASI MASUK' : 'BUKTI PENGELUARAN BARANG / SURAT JALAN' }}
             </h1>

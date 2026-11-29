@@ -80,7 +80,7 @@ class ManageNewRelease extends Page
             ],
             [
                 'id' => 'nr-4',
-                'name' => 'Sanubari House Blend Arabica Signature',
+                'name' => 'Alat Kopi Malang House Blend Arabica Signature',
                 'slug' => 'sanubari-house-blend-signature',
                 'category_id' => null,
                 'price' => 95000,

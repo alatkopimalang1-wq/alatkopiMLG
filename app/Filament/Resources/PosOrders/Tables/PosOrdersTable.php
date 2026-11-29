@@ -37,7 +37,7 @@ class PosOrdersTable
 
                 TextColumn::make('cashier_name')
                     ->label('Kasir')
-                    ->getStateUsing(fn (Order $record) => $record->payment_details['cashier_name'] ?? $record->user?->name ?? 'Kasir Sanubari')
+                    ->getStateUsing(fn (Order $record) => $record->payment_details['cashier_name'] ?? $record->user?->name ?? 'Kasir Alat Kopi Malang')
                     ->badge()
                     ->color('gray')
                     ->searchable(query: function (Builder $query, string $search): Builder {

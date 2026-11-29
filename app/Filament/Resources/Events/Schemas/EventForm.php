@@ -50,7 +50,7 @@ class EventForm
                                 ->options([
                                     'Live Music' => '🎵 Live Music & Akustik (Tanpa Daftar)',
                                     'Live DJ' => '🎧 Live DJ Session (Tanpa Daftar)',
-                                    'Stand Sanubari' => '☕ Stand / Pop-up Booth Sanubari (Tanpa Daftar)',
+                                    'Stand Sanubari' => '☕ Stand / Pop-up Booth Alat Kopi Malang (Tanpa Daftar)',
                                     'Cupping Session' => '☕ Cupping Session (Uji Cita Rasa)',
                                     'Workshop Seduh' => '🧪 Workshop Seduh (Manual Brew)',
                                     'Roasting Masterclass' => '🔥 Roasting Masterclass',

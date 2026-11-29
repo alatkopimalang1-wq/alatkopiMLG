@@ -46,7 +46,7 @@ class EcommerceOrdersTable
                     ->getStateUsing(function (Order $record): string {
                         $items = $record->items;
                         if ($items->isEmpty()) {
-                            return 'Kopi Sanubari';
+                            return 'Alat Kopi Malang';
                         }
 
                         return $items->map(function ($it) {

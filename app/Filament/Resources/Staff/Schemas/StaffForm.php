@@ -27,7 +27,7 @@ class StaffForm
 
                             TextInput::make('email')
                                 ->label('Alamat Email (Login)')
-                                ->placeholder('budi@sanubari.co.id')
+                                ->placeholder('budi@alatkopimalang.co.id')
                                 ->email()
                                 ->required()
                                 ->unique(User::class, 'email', ignoreRecord: true)

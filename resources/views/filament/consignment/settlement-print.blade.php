@@ -194,7 +194,7 @@
         <div class="header">
             <div>
                 <div class="brand-title">ALAT KOPI MALANG</div>
-                <div class="brand-sub">Sanubari Roastery & Coffee Equipment</div>
+                <div class="brand-sub">Alat Kopi Malang</div>
                 <div class="brand-sub">Jl. Candi Mendut No. 3, Lowokwaru, Kota Malang</div>
                 <div class="brand-sub">WhatsApp: 0821-3209-5241 | Instagram: @alat_kopi_malang</div>
             </div>

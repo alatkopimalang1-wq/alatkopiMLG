@@ -170,7 +170,7 @@ class ManageGeneralSettings extends Page
                                 ->image()
                                 ->imageEditor()
                                 ->maxSize(2048)
-                                ->helperText('Upload logo Sanubari (PNG transparan, WEBP, atau SVG maks 2MB).'),
+                                ->helperText('Upload logo Alat Kopi Malang (PNG transparan, WEBP, atau SVG maks 2MB).'),
                             FileUpload::make('site_favicon')
                                 ->label('Favicon Tab Browser')
                                 ->disk('public')
@@ -240,8 +240,8 @@ class ManageGeneralSettings extends Page
                                 ->default(true),
                             TextInput::make('admin_notification_email')
                                 ->label('Email Penerima Notifikasi')
-                                ->helperText('Contoh: halo@sanubariroastery.id atau email owner.')
-                                ->placeholder('halo@sanubariroastery.id')
+                                ->helperText('Contoh: halo@alatkopimalang.co.id atau email owner.')
+                                ->placeholder('halo@alatkopimalang.co.id')
                                 ->email(),
                         ]),
                     ]),
@@ -276,13 +276,13 @@ class ManageGeneralSettings extends Page
                                 ->placeholder('https://instagram.com/alat_kopi_malang'),
                             TextInput::make('facebook')
                                 ->label('URL Facebook')
-                                ->placeholder('https://facebook.com/sanubariroastery'),
+                                ->placeholder('https://facebook.com/alatkopimalang'),
                             TextInput::make('x_url')
                                 ->label('URL X (Twitter)')
-                                ->placeholder('https://x.com/sanubariroastery'),
+                                ->placeholder('https://x.com/alatkopimalang'),
                             TextInput::make('tiktok')
                                 ->label('URL TikTok')
-                                ->placeholder('https://tiktok.com/@sanubariroastery'),
+                                ->placeholder('https://tiktok.com/@alatkopimalang'),
                         ]),
                         Grid::make(1)->schema([
                             TextInput::make('free_shipping_min')
@@ -295,11 +295,11 @@ class ManageGeneralSettings extends Page
                         Grid::make(2)->schema([
                             TextInput::make('tokopedia')
                                 ->label('Toko Resmi Tokopedia (Default)')
-                                ->placeholder('https://www.tokopedia.com/sanubariroastery')
+                                ->placeholder('https://www.tokopedia.com/alatkopimalang')
                                 ->url(),
                             TextInput::make('shopee')
                                 ->label('Toko Resmi Shopee (Default)')
-                                ->placeholder('https://shopee.co.id/sanubariroastery')
+                                ->placeholder('https://shopee.co.id/alatkopimalang')
                                 ->url(),
                         ]),
                     ]),

@@ -4,14 +4,14 @@
     $cashTendered = $details['cash_tendered'] ?? null;
     $cashChange = $details['cash_change'] ?? null;
     $discountAmount = $details['discount_amount'] ?? 0;
-    $cashierName = $details['cashier_name'] ?? $order->user?->name ?? 'Kasir Sanubari';
+    $cashierName = $details['cashier_name'] ?? $order->user?->name ?? 'Kasir Alat Kopi Malang';
 @endphp
 
 <div class="mx-auto max-w-md rounded-2xl border border-stone-200 bg-white p-5 shadow-inner text-stone-900 font-sans text-xs dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100">
     <!-- Header Toko -->
     <div class="text-center space-y-1 pb-3 border-b border-dashed border-stone-300 dark:border-stone-700">
         <div class="flex justify-center pb-1">
-            <img src="{{ asset('brand/logo-circle.png') }}" alt="Sanubari" class="h-10 w-10 object-contain" />
+            <img src="{{ asset('brand/logo-circle.png') }}" alt="Alat Kopi Malang" class="h-10 w-10 object-contain" />
         </div>
         <h3 class="font-black text-sm uppercase tracking-wider text-stone-950 dark:text-white">
             ALAT KOPI MALANG

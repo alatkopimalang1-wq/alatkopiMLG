@@ -114,7 +114,7 @@ class ManageBrewGuideSettings extends Page
 
         $this->form->fill([
             // Tab 1: Hero & Kalkulator
-            'hero_badge' => $brew['hero_badge'] ?? 'SANUBARI BREW STUDIO • PANDUAN & TIMER PRESISI',
+            'hero_badge' => $brew['hero_badge'] ?? 'ALAT KOPI MALANG BREW STUDIO • PANDUAN & TIMER PRESISI',
             'hero_title' => $brew['hero_title'] ?? 'Resep Seduh V60 Pour Over & Japanese Ice Coffee',
             'hero_subtitle' => $brew['hero_subtitle'] ?? 'Keluarkan potensi terbaik dari biji kopi specialty lereng Gunung Kawi. Sesuaikan takaran dosis kopi, atur sendiri rasio perbandingan air, dan jalankan timer interaktif langkah demi langkah secara langsung.',
             'mode_v60_label' => $brew['mode_v60_label'] ?? 'V60 Pour Over (Hangat)',
@@ -196,7 +196,7 @@ class ManageBrewGuideSettings extends Page
                                     ->schema([
                                         TextInput::make('hero_badge')
                                             ->label('Badge Atas Hero')
-                                            ->placeholder('SANUBARI BREW STUDIO • PANDUAN & TIMER PRESISI')
+                                            ->placeholder('ALAT KOPI MALANG BREW STUDIO • PANDUAN & TIMER PRESISI')
                                             ->required(),
                                         TextInput::make('hero_title')
                                             ->label('Judul Besar Halaman')

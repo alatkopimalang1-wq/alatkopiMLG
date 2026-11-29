@@ -91,9 +91,9 @@ class MarketplaceProductMappingsTable
                     ->defaultImageUrl(fn (MarketplaceProductMapping $record) => $record->is_connected ? asset('brand/logo-circle.png') : null)
                     ->visibleFrom('md'),
 
-                // 6. PRODUK WEBSITE SANUBARI (Nama + Varian + SKU)
+                // 6. PRODUK WEBSITE ALAT KOPI MALANG (Nama + Varian + SKU)
                 TextColumn::make('product.name')
-                    ->label('Produk Website Sanubari')
+                    ->label('Produk Website Alat Kopi Malang')
                     ->searchable()
                     ->sortable()
                     ->weight('bold')
@@ -327,7 +327,7 @@ class MarketplaceProductMappingsTable
     {
         return [
             Select::make('product_id')
-                ->label('Pilih Produk di Website Sanubari')
+                ->label('Pilih Produk di Website Alat Kopi Malang')
                 ->options(static::getWebsiteProductSelectOptions())
                 ->allowHtml()
                 ->searchable()
