@@ -1,8 +1,10 @@
 <x-filament-panels::page>
     @php
         $stats = $this->stats;
-        $variants = $this->variants;
-        $movements = $this->activeTab === 'pergerakan' ? $this->movements : collect();
+        $allVariants = $this->variants;
+        $variants = $allVariants->take($stockLimit);
+        $allMovements = $this->activeTab === 'pergerakan' ? $this->movements : collect();
+        $movements = $allMovements->take($movementLimit);
         $adjustments = $this->activeTab === 'riwayat' ? $this->adjustments : collect();
         $fmt = fn ($val) => 'Rp ' . number_format((float) $val, 0, ',', '.');
     @endphp
@@ -192,11 +194,19 @@
                         </tbody>
                     </table>
                 </div>
+                @if ($allVariants->count() > $variants->count())
+                    <div class="flex flex-col items-center gap-1 pt-4">
+                        <x-filament::button wire:click="loadMoreStock" wire:loading.attr="disabled" wire:target="loadMoreStock" color="gray" size="sm" icon="heroicon-m-chevron-down">
+                            Tampilkan 30 produk lagi
+                        </x-filament::button>
+                        <p class="text-[11px] text-gray-400">Menampilkan {{ $variants->count() }} dari {{ $allVariants->count() }} varian</p>
+                    </div>
+                @endif
             </div>
         @elseif($activeTab === 'pergerakan')
             @php
-                $totalIn = $movements->filter(fn ($m) => $m['qty_change'] > 0)->sum('qty_change');
-                $totalOut = abs($movements->filter(fn ($m) => $m['qty_change'] < 0)->sum('qty_change'));
+                $totalIn = $allMovements->filter(fn ($m) => $m['qty_change'] > 0)->sum('qty_change');
+                $totalOut = abs($allMovements->filter(fn ($m) => $m['qty_change'] < 0)->sum('qty_change'));
                 $netMove = $totalIn - $totalOut;
             @endphp
             {{-- Riwayat Pergerakan Stok (Pembelian, Penjualan, Opname, Penambahan & Pengurangan Manual) --}}
@@ -339,6 +349,14 @@
                         </tbody>
                     </table>
                 </div>
+                @if ($allMovements->count() > $movements->count())
+                    <div class="flex flex-col items-center gap-1 pt-2">
+                        <x-filament::button wire:click="loadMoreMovements" wire:loading.attr="disabled" wire:target="loadMoreMovements" color="gray" size="sm" icon="heroicon-m-chevron-down">
+                            Tampilkan 50 pergerakan lagi
+                        </x-filament::button>
+                        <p class="text-[11px] text-gray-400">Menampilkan {{ $movements->count() }} dari {{ $allMovements->count() }} pergerakan</p>
+                    </div>
+                @endif
             </div>
         @else
             {{-- Riwayat Penyesuaian Stok --}}

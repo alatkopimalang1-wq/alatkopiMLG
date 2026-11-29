@@ -52,4 +52,11 @@ return [
         'webhook_secret' => env('BITESHIP_WEBHOOK_SECRET'),
     ],
 
+    'whatsapp' => [
+        'provider' => env('WHATSAPP_GATEWAY_PROVIDER', 'auto'),
+        'token' => env('WHATSAPP_GATEWAY_TOKEN', env('FONNTE_TOKEN')),
+        'wablas_token' => env('WABLAS_TOKEN'),
+        'wablas_server' => env('WABLAS_SERVER', 'https://bdg.wablas.com'),
+    ],
+
 ];

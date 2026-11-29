@@ -61,6 +61,9 @@ class PenerimaanPesananTikTok extends Page
 
     public bool $isDrawerOpen = false;
 
+    /** Jumlah pesanan yang dirender (muat bertahap agar halaman & popup tetap ringan). */
+    public int $perPage = 20;
+
     public ?string $errorMessage = null;
 
     public ?string $lastSyncTime = null;
@@ -249,6 +252,24 @@ class PenerimaanPesananTikTok extends Page
         });
     }
 
+    /**
+     * Pesanan yang benar-benar dirender di daftar (dibatasi $perPage).
+     */
+    public function getVisibleOrdersProperty(): array
+    {
+        return array_slice($this->filteredOrders, 0, max(1, $this->perPage));
+    }
+
+    public function loadMore(): void
+    {
+        $this->perPage += 20;
+    }
+
+    public function updatedSearch(): void
+    {
+        $this->perPage = 20;
+    }
+
     public function getSelectedOrderProperty(): ?array
     {
         if (! $this->selectedOrderId) {
@@ -312,11 +333,13 @@ class PenerimaanPesananTikTok extends Page
 
     public function setTab(string $tab): void
     {
+        $this->perPage = 20;
         $this->activeTab = $tab;
     }
 
     public function setPlatformFilter(string $platform): void
     {
+        $this->perPage = 20;
         $this->platformFilter = $platform;
     }
 

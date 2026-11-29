@@ -207,7 +207,7 @@
         <x-filament::section>
             {{-- Mobile Card List (< md) — Zero Horizontal Scroll --}}
             <div class="md:hidden -mx-6 -my-6 divide-y divide-gray-200 dark:divide-white/10">
-                @forelse ($this->filteredOrders as $order)
+                @forelse ($this->visibleOrders as $order)
                     @php
                         $ttsBadgeColor = match ($order['status_color']) {
                             'warning' => 'warning',
@@ -388,7 +388,7 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-200 dark:divide-white/5">
-                        @forelse ($this->filteredOrders as $order)
+                        @forelse ($this->visibleOrders as $order)
                             <tr class="hover:bg-gray-50/60 dark:hover:bg-white/5 transition-colors">
                                 {{-- No. Pesanan & Waktu --}}
                                 <td class="py-3.5 px-4 whitespace-nowrap align-top">
@@ -589,6 +589,16 @@
                     </tbody>
                 </table>
             </div>
+
+            @php $totalFiltered = count($this->filteredOrders); $shown = count($this->visibleOrders); @endphp
+            @if ($totalFiltered > $shown)
+                <div class="flex flex-col items-center gap-1 pt-8 pb-2">
+                    <x-filament::button wire:click="loadMore" wire:loading.attr="disabled" wire:target="loadMore" color="gray" size="sm" icon="heroicon-m-chevron-down">
+                        Tampilkan 20 pesanan lagi
+                    </x-filament::button>
+                    <p class="text-[11px] text-gray-400">Menampilkan {{ $shown }} dari {{ $totalFiltered }} pesanan</p>
+                </div>
+            @endif
         </x-filament::section>
 
         {{-- Slide-Over Drawer: Detail Pesanan --}}

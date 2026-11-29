@@ -70,6 +70,36 @@ class InventoriStok extends Page
 
     public string $adjustmentHighlight = '';
 
+    /** Muat bertahap agar halaman & popup penyesuaian stok tetap ringan. */
+    public int $stockLimit = 30;
+
+    public int $movementLimit = 50;
+
+    public function loadMoreStock(): void
+    {
+        $this->stockLimit += 30;
+    }
+
+    public function loadMoreMovements(): void
+    {
+        $this->movementLimit += 50;
+    }
+
+    public function updatedSearch(): void
+    {
+        $this->stockLimit = 30;
+    }
+
+    public function updatedStockFilter(): void
+    {
+        $this->stockLimit = 30;
+    }
+
+    public function updatedMovementSearch(): void
+    {
+        $this->movementLimit = 50;
+    }
+
     public function mount(): void
     {
         $this->monthFilter = now()->format('Y-m');

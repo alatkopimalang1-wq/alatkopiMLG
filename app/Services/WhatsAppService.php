@@ -107,8 +107,8 @@ class WhatsAppService
             $cleanPhone = '62'.$cleanPhone;
         }
 
-        $provider = Setting::get('whatsapp_gateway_provider', env('WHATSAPP_GATEWAY_PROVIDER', 'auto'));
-        $token = Setting::get('whatsapp_gateway_token', env('WHATSAPP_GATEWAY_TOKEN', env('FONNTE_TOKEN')));
+        $provider = Setting::get('whatsapp_gateway_provider', config('services.whatsapp.provider', 'auto'));
+        $token = Setting::get('whatsapp_gateway_token', config('services.whatsapp.token'));
 
         // 1. Fonnte Provider (Standard Indonesian WhatsApp Gateway)
         if (! empty($token) && ($provider === 'fonnte' || $provider === 'auto')) {
@@ -134,8 +134,8 @@ class WhatsAppService
         }
 
         // 2. Wablas Provider
-        $wablasToken = Setting::get('wablas_token', env('WABLAS_TOKEN'));
-        $wablasServer = Setting::get('wablas_server', env('WABLAS_SERVER', 'https://bdg.wablas.com'));
+        $wablasToken = Setting::get('wablas_token', config('services.whatsapp.wablas_token'));
+        $wablasServer = Setting::get('wablas_server', config('services.whatsapp.wablas_server', 'https://bdg.wablas.com'));
         if (! empty($wablasToken) && ($provider === 'wablas' || $provider === 'auto')) {
             try {
                 $response = Http::withHeaders([
@@ -170,7 +170,7 @@ class WhatsAppService
      */
     public static function checkQuota(?string $token = null): array
     {
-        $token = $token ?: Setting::get('whatsapp_gateway_token', env('WHATSAPP_GATEWAY_TOKEN', env('FONNTE_TOKEN')));
+        $token = $token ?: Setting::get('whatsapp_gateway_token', config('services.whatsapp.token'));
 
         if (empty($token)) {
             return [
