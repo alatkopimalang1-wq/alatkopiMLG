@@ -30,7 +30,7 @@ class StokKeluarResource extends Resource
 
     protected static ?string $slug = 'stok-keluar';
 
-    protected static ?int $navigationSort = 6;
+    protected static ?int $navigationSort = 7;
 
     public static function form(Schema $schema): Schema
     {

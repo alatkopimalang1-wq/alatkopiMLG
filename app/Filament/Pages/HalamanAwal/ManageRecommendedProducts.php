@@ -30,7 +30,7 @@ class ManageRecommendedProducts extends Page
 
     protected static ?string $title = 'Pengaturan Rekomendasi Biji Kopi';
 
-    protected static ?int $navigationSort = 8;
+    protected static ?int $navigationSort = 14;
 
     /**
      * @var array<string, mixed> | null

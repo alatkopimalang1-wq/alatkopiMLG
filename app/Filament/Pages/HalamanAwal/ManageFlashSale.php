@@ -35,7 +35,7 @@ class ManageFlashSale extends Page
 
     protected static ?string $title = 'Pengaturan Promo Flash Sale';
 
-    protected static ?int $navigationSort = 7;
+    protected static ?int $navigationSort = 13;
 
     /**
      * @var array<string, mixed> | null

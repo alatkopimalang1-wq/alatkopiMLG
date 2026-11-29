@@ -37,7 +37,7 @@ class PenerimaanPesananTikTok extends Page
 
     protected static ?string $slug = 'penerimaan-pesanan-tiktok';
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 12;
 
     public function getHeading(): string
     {

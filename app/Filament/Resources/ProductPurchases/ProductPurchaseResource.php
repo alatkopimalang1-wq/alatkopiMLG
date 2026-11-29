@@ -31,7 +31,7 @@ class ProductPurchaseResource extends Resource
 
     protected static ?string $slug = 'product-purchases';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 4;
 
     public static function form(Schema $schema): Schema
     {

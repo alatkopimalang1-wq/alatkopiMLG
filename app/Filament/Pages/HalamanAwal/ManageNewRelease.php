@@ -33,7 +33,7 @@ class ManageNewRelease extends Page
 
     protected static ?string $title = 'Pengaturan Bagian New Release (Home Page)';
 
-    protected static ?int $navigationSort = 10;
+    protected static ?int $navigationSort = 16;
 
     /**
      * @var array<string, mixed> | null

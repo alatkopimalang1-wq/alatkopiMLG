@@ -30,7 +30,7 @@ class EquipmentBundleResource extends Resource
 
     protected static ?string $slug = 'equipment-bundles';
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 10;
 
     public static function form(Schema $schema): Schema
     {

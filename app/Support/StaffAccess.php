@@ -22,20 +22,20 @@ class StaffAccess
         return [
             Dashboard::class,
 
-            // Katalog & Toko
-            Pages\ManageEquipmentBrands::class,                                       // Merk / Brand
-            Resources\Categories\CategoryResource::class,                             // Kategori
-            Resources\EquipmentProducts\EquipmentProductResource::class,              // Produk Alat Kopi
-            Resources\FixedBundles\FixedBundleResource::class,                        // Produk Bundling
-            Resources\ProductPurchases\ProductPurchaseResource::class,                // Pembelian Produk
-            Pages\CetakBarcodeProduk::class,                                          // Cetak Barcode Produk
-            Pages\InventoriStok::class,                                               // Inventori
-            Pages\PenerimaanPesananTikTok::class,                                     // Penerimaan Order MP
-            Resources\MarketplaceProductMappings\MarketplaceProductMappingResource::class, // Sinkronisasi Produk MP
-            Resources\EquipmentBundles\EquipmentBundleResource::class,                // Paket Bundling Alat Kopi
-            Resources\StockDocuments\StokMasukResource::class,                        // Stok Masuk
-            Resources\StockDocuments\StokKeluarResource::class,                       // Stok Keluar
-            Pages\HalamanAwal\ManageFlashSale::class,                                 // Flash Sale
+            // Katalog & Toko (diurutkan sesuai preferensi sidebar)
+            Resources\EquipmentProducts\EquipmentProductResource::class,              // 1. Produk Alat Kopi
+            Resources\Categories\CategoryResource::class,                             // 2. Kategori
+            Pages\ManageEquipmentBrands::class,                                       // 3. Merek / Brand Alat Kopi
+            Resources\ProductPurchases\ProductPurchaseResource::class,                // 4. Pembelian Produk
+            Pages\InventoriStok::class,                                               // 5. Inventori
+            Resources\StockDocuments\StokMasukResource::class,                        // 6. Stok Masuk
+            Resources\StockDocuments\StokKeluarResource::class,                       // 7. Stok Keluar
+            Pages\CetakBarcodeProduk::class,                                          // 8. Cetak Barcode Produk
+            Resources\FixedBundles\FixedBundleResource::class,                        // 9. Produk Bundling
+            Resources\EquipmentBundles\EquipmentBundleResource::class,                // 10. Paket Bundling Alat Kopi
+            Resources\MarketplaceProductMappings\MarketplaceProductMappingResource::class, // 11. Sinkronisasi Produk MP
+            Pages\PenerimaanPesananTikTok::class,                                     // 12. Penerimaan Order MP
+            Pages\HalamanAwal\ManageFlashSale::class,                                 // 13. Flash Sale
 
             // Pesanan
             Resources\Orders\OrderResource::class,                                    // Pesanan Website

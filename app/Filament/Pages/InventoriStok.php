@@ -31,7 +31,7 @@ class InventoriStok extends Page
 
     protected static ?string $slug = 'inventori';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 5;
 
     protected string $view = 'filament.pages.inventori-stok';
 

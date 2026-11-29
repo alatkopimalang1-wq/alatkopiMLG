@@ -27,7 +27,7 @@ class MarketplaceProductMappingResource extends Resource
 
     protected static ?string $slug = 'pemetaan-produk-marketplace';
 
-    protected static ?int $navigationSort = 6;
+    protected static ?int $navigationSort = 11;
 
     public static function getEloquentQuery(): Builder
     {

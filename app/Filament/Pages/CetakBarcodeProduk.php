@@ -21,7 +21,7 @@ class CetakBarcodeProduk extends Page
 
     protected static ?string $slug = 'cetak-barcode-produk';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 8;
 
     protected string $view = 'filament.pages.cetak-barcode-produk';
 

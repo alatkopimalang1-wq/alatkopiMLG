@@ -33,7 +33,7 @@ class ManageBackInStock extends Page
 
     protected static ?string $title = 'Pengaturan Bagian Back in Stock (Home Page)';
 
-    protected static ?int $navigationSort = 9;
+    protected static ?int $navigationSort = 15;
 
     /**
      * @var array<string, mixed> | null
