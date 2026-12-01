@@ -42,9 +42,6 @@ class StaffAccess
             Resources\EcommerceOrders\EcommerceOrderResource::class,                  // Pesanan Ecommerce
             Resources\PosOrders\PosOrderResource::class,                              // Riwayat Transaksi Pos
 
-            // Laporan
-            Pages\LaporanOmsetKeseluruhan::class,                                     // Laporan Omset Keseluruhan
-
             // Halaman Awal
             Pages\HalamanAwal\ManageBrandPilihan::class,                              // Brand Pilihan
             Pages\HalamanAwal\ManagePartnerCafes::class,                              // Kedai Pilihan
@@ -86,6 +83,10 @@ class StaffAccess
 
         if ($class === Pages\LaporanKomisiNofan::class || is_subclass_of($class, Pages\LaporanKomisiNofan::class)) {
             return $user instanceof User && $user->canAccessLaporanKomisiNofan();
+        }
+
+        if ($class === Pages\LaporanOmsetKeseluruhan::class || is_subclass_of($class, Pages\LaporanOmsetKeseluruhan::class)) {
+            return $user instanceof User && $user->canViewReports();
         }
 
         foreach (static::allowedClasses() as $allowed) {

@@ -41,8 +41,7 @@ class LaporanOmsetKeseluruhan extends Page
         /** @var \App\Models\User|null $user */
         $user = auth()->user();
 
-        // Laporan Omset Keseluruhan termasuk menu staf (lihat App\Support\StaffAccess)
-        return (bool) ($user?->canViewReports() || ($user && \App\Support\StaffAccess::isRestricted($user)));
+        return (bool) $user?->canViewReports();
     }
 
     public static function shouldRegisterNavigation(): bool
