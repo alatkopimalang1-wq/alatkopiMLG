@@ -27,6 +27,13 @@ class StaffAwareNavigationManager extends NavigationManager
             ->map(function (NavigationGroup $group): ?NavigationGroup {
                 $items = collect($group->getItems())
                     ->filter(fn (NavigationItem $item): bool => StaffAccess::allows($item->getKey()))
+                    ->map(function (NavigationItem $item): NavigationItem {
+                        if (auth()->user()?->isNofanStaff() && $item->getKey() === \App\Filament\Pages\LaporanKomisiNofan::class) {
+                            $item->label('Komisi Saya');
+                        }
+
+                        return $item;
+                    })
                     ->values();
 
                 return $items->isEmpty() ? null : $group->items($items->all());

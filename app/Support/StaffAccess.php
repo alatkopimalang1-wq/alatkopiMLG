@@ -74,12 +74,18 @@ class StaffAccess
 
     public static function allows(?string $class, ?User $user = null): bool
     {
+        $user ??= auth()->user();
+
         if (! static::isRestricted($user)) {
             return true;
         }
 
         if (blank($class)) {
             return false;
+        }
+
+        if ($class === Pages\LaporanKomisiNofan::class || is_subclass_of($class, Pages\LaporanKomisiNofan::class)) {
+            return $user instanceof User && $user->canAccessLaporanKomisiNofan();
         }
 
         foreach (static::allowedClasses() as $allowed) {

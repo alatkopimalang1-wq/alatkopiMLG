@@ -83,6 +83,21 @@ class User extends Authenticatable implements FilamentUser, PasskeyUser
         return $this->id === 1 || in_array($this->role, ['admin', 'owner'], true) || in_array($this->pos_role, ['admin', 'owner'], true);
     }
 
+    public function isNofanStaff(): bool
+    {
+        $email = strtolower(trim((string) $this->email));
+        $name = strtolower(trim((string) $this->name));
+
+        return $email === 'nofan@akm.co.id'
+            || str_contains($name, 'nofan')
+            || str_contains($name, 'noafan');
+    }
+
+    public function canAccessLaporanKomisiNofan(): bool
+    {
+        return $this->isOwner() || $this->isNofanStaff();
+    }
+
     public function canManageStaff(): bool
     {
         return $this->isOwner();
