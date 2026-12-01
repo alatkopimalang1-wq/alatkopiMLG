@@ -34,6 +34,17 @@ test('tukar uang tunai ke qris dan sebaliknya mengubah rincian metode pembayaran
         ->assertSuccessful()
         ->assertJsonPath('exchange.direction', 'tunai_to_qris');
 
+    // Kasir mencatat pengeluaran Rp 30.000
+    \App\Models\PosCashFlow::create([
+        'user_id' => $kasir->id,
+        'type' => 'out',
+        'payment_method' => 'tunai',
+        'category' => 'operasional',
+        'amount' => 30000,
+        'description' => 'Beli es batu kristal',
+        'recorded_at' => now(),
+    ]);
+
     $report = $this->actingAs($kasir)
         ->getJson('/pos/reports?period=daily&date=' . now()->format('Y-m-d'))
         ->assertSuccessful()
@@ -42,12 +53,14 @@ test('tukar uang tunai ke qris dan sebaliknya mengubah rincian metode pembayaran
     $cashRow = collect($report['payment_breakdown'])->firstWhere('method', 'cash');
     $qrisRow = collect($report['payment_breakdown'])->firstWhere('method', 'qris');
 
-    // Tunai: 140.000 - 40.000 = 100.000; QRIS: 0 + 40.000 = 40.000
+    // Tunai: 140.000 - 40.000 = 100.000; QRIS: 0 + 40.000 = 40.000; Kas di laci: 140.000 - 40.000 - 30.000 = 70.000
     expect((float) $cashRow['total'])->toBe(100000.0)
         ->and((float) $cashRow['exchange_net'])->toBe(-40000.0)
         ->and((float) $qrisRow['total'])->toBe(40000.0)
         ->and((float) $qrisRow['exchange_net'])->toBe(40000.0)
-        ->and((float) $report['cash_drawer']['net_cash'])->toBe(100000.0);
+        ->and((float) $report['cash_drawer']['net_cash'])->toBe(70000.0)
+        ->and($report['cash_expenses'])->toHaveCount(1)
+        ->and($report['cash_expenses'][0]['description'])->toBe('Beli es batu kristal');
 
     // Non-owner tidak bisa menghapus
     $exId = PosMoneyExchange::first()->id;
@@ -63,7 +76,7 @@ test('tukar uang tunai ke qris dan sebaliknya mengubah rincian metode pembayaran
 
     expect($data['tunai_exchange_net'])->toBe(-40000.0)
         ->and($data['rekening_exchange_net'])->toBe(40000.0)
-        ->and($data['tunai_total'])->toBe(100000.0)
+        ->and($data['tunai_total'])->toBe(70000.0)
         ->and($data['rekening_total'])->toBe(40000.0)
-        ->and($data['grand_total'])->toBe(140000.0);
+        ->and($data['grand_total'])->toBe(110000.0);
 });

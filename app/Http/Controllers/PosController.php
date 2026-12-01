@@ -586,6 +586,7 @@ class PosController extends Controller
 
         $cashFlowInQuery = PosCashFlow::where('type', 'in')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->whereBetween('recorded_at', [$start, $end]);
         $cashFlowOutQuery = PosCashFlow::where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->whereBetween('recorded_at', [$start, $end]);
+        $allCashExpensesQuery = PosCashFlow::where('type', 'out')->whereBetween('recorded_at', [$start, $end]);
         $exchangeQuery = PosMoneyExchange::whereBetween('exchanged_at', [$start, $end]);
 
         if ($activeStaffId !== 'all') {
@@ -598,11 +599,18 @@ class PosController extends Controller
             $refundedQuery->where($staffFilterFn);
             $cashFlowInQuery->where('user_id', $filterId);
             $cashFlowOutQuery->where('user_id', $filterId);
+            $allCashExpensesQuery->where('user_id', $filterId);
             $exchangeQuery->where('user_id', $filterId);
+        } elseif ($user && ! $user->isOwner()) {
+            $cashFlowInQuery->where('user_id', $user->id);
+            $cashFlowOutQuery->where('user_id', $user->id);
+            $allCashExpensesQuery->where('user_id', $user->id);
+            $exchangeQuery->where('user_id', $user->id);
         }
 
         $orders = (clone $ordersQuery)->with('items')->latest()->get();
         $periodExchanges = (clone $exchangeQuery)->with('user:id,name')->latest('exchanged_at')->get();
+        $periodExpenses = (clone $allCashExpensesQuery)->with('user:id,name')->latest('recorded_at')->get();
 
         $totalRefunds = (float) $refundedQuery->sum('total_amount');
         $refundTransactions = $refundedQuery->count();
@@ -760,6 +768,17 @@ class PosController extends Controller
                 'notes' => $ex->notes,
                 'user_name' => $ex->user?->name ?? 'Kasir',
                 'exchanged_at' => $ex->exchanged_at?->format('d/m H:i') ?? '-',
+            ])->values(),
+            'cash_expenses' => $periodExpenses->map(fn (PosCashFlow $cf) => [
+                'id' => $cf->id,
+                'category' => $cf->category,
+                'category_label' => $cf->category_label,
+                'description' => $cf->description,
+                'amount' => (float) $cf->amount,
+                'payment_method' => $cf->payment_method ?? PosCashFlow::PAYMENT_TUNAI,
+                'payment_method_label' => $cf->payment_method_label,
+                'user_name' => $cf->user?->name ?? 'Kasir',
+                'recorded_at' => $cf->recorded_at?->format('d/m H:i') ?? '-',
             ])->values(),
             'top_products' => $topProducts,
             'orders' => $orders->take(50)->map(fn (Order $o) => [

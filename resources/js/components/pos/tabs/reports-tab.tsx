@@ -351,7 +351,19 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
                                         )}
                                     </div>
                                     <div className="mt-1 text-[11px] text-stone-500 dark:text-stone-400">
-                                        Penjualan tunai + Kas masuk - Kas keluar
+                                        {(() => {
+                                            const cd = reportData?.cash_drawer;
+                                            if (!cd) return 'Penjualan tunai + Kas masuk - Kas keluar';
+                                            const parts: string[] = [];
+                                            if (Number(cd.cash_in || 0) > 0) parts.push(`Masuk +${formatRp(cd.cash_in)}`);
+                                            if (Number(cd.cash_out || 0) > 0) parts.push(`Keluar -${formatRp(cd.cash_out)}`);
+                                            if (Number(cd.exchange_net || 0) !== 0) {
+                                                parts.push(`Tukar ${cd.exchange_net > 0 ? '+' : '-'}${formatRp(Math.abs(cd.exchange_net))}`);
+                                            }
+                                            return parts.length > 0
+                                                ? parts.join(' · ')
+                                                : 'Penjualan tunai + Kas masuk - Kas keluar';
+                                        })()}
                                     </div>
                                 </div>
                             </div>
@@ -528,6 +540,66 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
                                         )}
                                     </div>
                                 </div>
+                            </div>
+
+                            {/* Rincian Pengeluaran (Kas Keluar) */}
+                            <div className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-xs sm:p-5 dark:border-stone-800 dark:bg-stone-900">
+                                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3 dark:border-stone-800">
+                                    <div>
+                                        <h3 className="flex items-center gap-2 text-sm font-bold text-brand-950 dark:text-white">
+                                            <Wallet className="h-4 w-4 text-rose-600 dark:text-rose-400" />
+                                            <span>Rincian Pengeluaran (Kas Keluar)</span>
+                                        </h3>
+                                        <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                                            Daftar pengeluaran operasional &amp; alasan pengurangan saldo pada periode ini
+                                        </p>
+                                    </div>
+                                    <span className="rounded-full bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+                                        Total Keluar: -Rp{' '}
+                                        {formatRp(
+                                            (reportData?.cash_expenses || []).reduce(
+                                                (acc: number, e: any) => acc + (Number(e.amount) || 0),
+                                                0,
+                                            ),
+                                        )}
+                                    </span>
+                                </div>
+
+                                {(reportData?.cash_expenses || []).length === 0 ? (
+                                    <p className="py-4 text-center text-xs text-stone-400 dark:text-stone-400">
+                                        Tidak ada catatan pengeluaran pada periode ini.
+                                    </p>
+                                ) : (
+                                    <div className="max-h-72 space-y-2 overflow-y-auto">
+                                        {(reportData?.cash_expenses || []).map((exp: any) => (
+                                            <div
+                                                key={exp.id}
+                                                className="flex items-center justify-between rounded-xl border border-stone-200/80 bg-stone-50 p-3 text-xs dark:border-stone-700 dark:bg-stone-800"
+                                            >
+                                                <div>
+                                                    <div className="flex flex-wrap items-center gap-1.5 font-bold text-stone-900 dark:text-white">
+                                                        <span>{exp.description}</span>
+                                                        <span
+                                                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                                                exp.payment_method === 'rekening'
+                                                                    ? 'bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
+                                                                    : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                                            }`}
+                                                        >
+                                                            {exp.payment_method_label || 'Tunai'}
+                                                        </span>
+                                                    </div>
+                                                    <div className="mt-0.5 text-[10px] text-stone-500 dark:text-stone-300">
+                                                        {exp.category_label} · {exp.recorded_at} · Oleh {exp.user_name}
+                                                    </div>
+                                                </div>
+                                                <span className="shrink-0 font-black text-rose-600 dark:text-rose-400">
+                                                    -Rp {formatRp(exp.amount)}
+                                                </span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
                             </div>
                         </div>
                     ) : (
