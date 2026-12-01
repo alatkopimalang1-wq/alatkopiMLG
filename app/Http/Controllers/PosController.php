@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\PosCashFlow;
 use App\Models\PosHeldOrder;
+use App\Models\PosMoneyExchange;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Setting;
@@ -177,9 +178,11 @@ class PosController extends Controller
         }
 
         // Pengeluaran & pemasukan POS hanya tampil untuk akun pembuatnya, kecuali Owner
+        $exchangeQuery = PosMoneyExchange::whereDate('exchanged_at', $todayDate);
         if ($user && ! $user->isOwner()) {
             $cashInQuery->where('user_id', $user->id);
             $cashOutQuery->where('user_id', $user->id);
+            $exchangeQuery->where('user_id', $user->id);
         }
 
         $todayCashSales = (float) $cashSalesQuery->sum('total_amount');
@@ -187,6 +190,8 @@ class PosController extends Controller
         $todayRefundCount = $refundsQuery->count();
         $todayCashIn = (float) $cashInQuery->sum('amount');
         $todayCashOut = (float) $cashOutQuery->sum('amount');
+        $todayExchangeNet = (float) (clone $exchangeQuery)->where('direction', PosMoneyExchange::DIRECTION_QRIS_TO_TUNAI)->sum('amount')
+            - (float) (clone $exchangeQuery)->where('direction', PosMoneyExchange::DIRECTION_TUNAI_TO_QRIS)->sum('amount');
 
         $cashDrawerToday = [
             'cash_sales' => $todayCashSales,
@@ -194,7 +199,8 @@ class PosController extends Controller
             'refund_count' => $todayRefundCount,
             'cash_in' => $todayCashIn,
             'cash_out' => $todayCashOut,
-            'net_cash' => $todayCashSales + $todayCashIn - $todayCashOut,
+            'exchange_net' => $todayExchangeNet,
+            'net_cash' => $todayCashSales + $todayCashIn - $todayCashOut + $todayExchangeNet,
         ];
 
         $userId = auth()->id();
@@ -578,8 +584,9 @@ class PosController extends Controller
             ->where('payment_status', 'refunded')
             ->whereBetween('updated_at', [$start, $end]);
 
-        $cashFlowInQuery = PosCashFlow::where('type', 'in')->whereBetween('recorded_at', [$start, $end]);
-        $cashFlowOutQuery = PosCashFlow::where('type', 'out')->whereBetween('recorded_at', [$start, $end]);
+        $cashFlowInQuery = PosCashFlow::where('type', 'in')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->whereBetween('recorded_at', [$start, $end]);
+        $cashFlowOutQuery = PosCashFlow::where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->whereBetween('recorded_at', [$start, $end]);
+        $exchangeQuery = PosMoneyExchange::whereBetween('exchanged_at', [$start, $end]);
 
         if ($activeStaffId !== 'all') {
             $filterId = (int) $activeStaffId;
@@ -591,9 +598,11 @@ class PosController extends Controller
             $refundedQuery->where($staffFilterFn);
             $cashFlowInQuery->where('user_id', $filterId);
             $cashFlowOutQuery->where('user_id', $filterId);
+            $exchangeQuery->where('user_id', $filterId);
         }
 
         $orders = (clone $ordersQuery)->with('items')->latest()->get();
+        $periodExchanges = (clone $exchangeQuery)->with('user:id,name')->latest('exchanged_at')->get();
 
         $totalRefunds = (float) $refundedQuery->sum('total_amount');
         $refundTransactions = $refundedQuery->count();
@@ -601,6 +610,12 @@ class PosController extends Controller
         $totalRevenue = (float) $orders->sum('total_amount');
         $totalTransactions = $orders->count();
         $averageOrderValue = $totalTransactions > 0 ? (float) round($totalRevenue / $totalTransactions) : 0;
+
+        // Money Exchanges impact on Cash vs QRIS
+        $tunaiToQrisTotal = (float) $periodExchanges->where('direction', PosMoneyExchange::DIRECTION_TUNAI_TO_QRIS)->sum('amount');
+        $qrisToTunaiTotal = (float) $periodExchanges->where('direction', PosMoneyExchange::DIRECTION_QRIS_TO_TUNAI)->sum('amount');
+        $cashExchangeNet = $qrisToTunaiTotal - $tunaiToQrisTotal;
+        $qrisExchangeNet = $tunaiToQrisTotal - $qrisToTunaiTotal;
 
         // Payment Breakdown
         $methods = [
@@ -613,11 +628,18 @@ class PosController extends Controller
         $paymentBreakdown = [];
         foreach ($methods as $mKey => $mLabel) {
             $matching = $orders->where('payment_method', $mKey);
+            $exchangeNet = match ($mKey) {
+                'cash' => $cashExchangeNet,
+                'qris' => $qrisExchangeNet,
+                default => 0.0,
+            };
             $paymentBreakdown[] = [
                 'method' => $mKey,
                 'label' => $mLabel,
                 'count' => $matching->count(),
-                'total' => (float) $matching->sum('total_amount'),
+                'sales_total' => (float) $matching->sum('total_amount'),
+                'exchange_net' => $exchangeNet,
+                'total' => (float) $matching->sum('total_amount') + $exchangeNet,
             ];
         }
 
@@ -625,7 +647,7 @@ class PosController extends Controller
         $cashSales = (float) $orders->where('payment_method', 'cash')->sum('total_amount');
         $cashIn = (float) $cashFlowInQuery->sum('amount');
         $cashOut = (float) $cashFlowOutQuery->sum('amount');
-        $netCash = $cashSales + $cashIn - $cashOut;
+        $netCash = $cashSales + $cashIn - $cashOut + $cashExchangeNet;
 
         // Top Selling Products
         $orderIds = $orders->pluck('id')->toArray();
@@ -676,13 +698,18 @@ class PosController extends Controller
                 return (string) ($o->payment_details['cashier_id'] ?? $o->user_id ?? 0);
             });
 
+            $allPeriodExchanges = PosMoneyExchange::whereBetween('exchanged_at', [$start, $end])->get()->groupBy('user_id');
+
             foreach ($grouped as $staffIdKey => $staffOrders) {
                 $numericStaffId = (int) $staffIdKey;
                 $stafObj = $userMap->get($numericStaffId);
                 $stafName = $stafObj?->name ?? ($staffOrders->first()->payment_details['cashier_name'] ?? 'Kasir #'.$staffIdKey);
                 $stafRole = $stafObj?->role ?? 'kasir';
                 $stafRev = (float) $staffOrders->sum('total_amount');
-                $stafCash = (float) $staffOrders->where('payment_method', 'cash')->sum('total_amount');
+                $stafExchanges = $allPeriodExchanges->get($numericStaffId, collect());
+                $stafCashExchangeNet = (float) $stafExchanges->where('direction', PosMoneyExchange::DIRECTION_QRIS_TO_TUNAI)->sum('amount')
+                    - (float) $stafExchanges->where('direction', PosMoneyExchange::DIRECTION_TUNAI_TO_QRIS)->sum('amount');
+                $stafCash = (float) $staffOrders->where('payment_method', 'cash')->sum('total_amount') + $stafCashExchangeNet;
                 $stafNonCash = $stafRev - $stafCash;
                 $stafTrx = $staffOrders->count();
 
@@ -722,8 +749,18 @@ class PosController extends Controller
                 'cash_sales' => $cashSales,
                 'cash_in' => $cashIn,
                 'cash_out' => $cashOut,
+                'exchange_net' => $cashExchangeNet,
                 'net_cash' => $netCash,
             ],
+            'money_exchanges' => $periodExchanges->map(fn (PosMoneyExchange $ex) => [
+                'id' => $ex->id,
+                'direction' => $ex->direction,
+                'direction_label' => $ex->direction_label,
+                'amount' => (float) $ex->amount,
+                'notes' => $ex->notes,
+                'user_name' => $ex->user?->name ?? 'Kasir',
+                'exchanged_at' => $ex->exchanged_at?->format('d/m H:i') ?? '-',
+            ])->values(),
             'top_products' => $topProducts,
             'orders' => $orders->take(50)->map(fn (Order $o) => [
                 'id' => $o->id,
@@ -1335,6 +1372,122 @@ class PosController extends Controller
             'message' => 'Catatan kas berhasil dihapus.',
             'summary' => $summary,
             'cash_drawer' => $summary,
+        ]);
+    }
+
+    /**
+     * Get Money Exchanges (Tukar Uang Tunai <-> QRIS).
+     */
+    public function getMoneyExchanges(Request $request): JsonResponse
+    {
+        $period = $request->input('period', 'daily');
+
+        if ($period === 'this_month') {
+            $start = Carbon::now()->startOfMonth();
+            $end = Carbon::now()->endOfMonth();
+        } elseif ($period === 'custom_month') {
+            $monthStr = $request->input('month', Carbon::now()->format('Y-m'));
+            $start = Carbon::parse($monthStr.'-01')->startOfMonth();
+            $end = Carbon::parse($monthStr.'-01')->endOfMonth();
+        } else {
+            $date = $request->input('date', now()->format('Y-m-d'));
+            $start = Carbon::parse($date)->startOfDay();
+            $end = Carbon::parse($date)->endOfDay();
+        }
+
+        $user = auth()->user();
+        $query = PosMoneyExchange::whereBetween('exchanged_at', [$start, $end]);
+
+        if ($user && ! $user->isOwner()) {
+            $query->where('user_id', $user->id);
+        }
+
+        $exchanges = $query
+            ->with('user:id,name')
+            ->latest('exchanged_at')
+            ->get()
+            ->map(fn (PosMoneyExchange $ex) => [
+                'id' => $ex->id,
+                'direction' => $ex->direction,
+                'direction_label' => $ex->direction_label,
+                'amount' => (float) $ex->amount,
+                'notes' => $ex->notes,
+                'user_name' => $ex->user?->name ?? 'Kasir',
+                'exchanged_at' => $ex->exchanged_at?->format('d/m H:i') ?? '-',
+            ]);
+
+        return response()->json([
+            'success' => true,
+            'exchanges' => $exchanges,
+        ]);
+    }
+
+    /**
+     * Store new Money Exchange (Tukar Uang Tunai <-> QRIS).
+     */
+    public function storeMoneyExchange(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'direction' => 'required|in:tunai_to_qris,qris_to_tunai',
+            'amount' => 'required|numeric|min:1',
+            'notes' => 'nullable|string|max:255',
+            'date' => 'nullable|date',
+        ]);
+
+        $exchangedAt = now();
+        if (! empty($validated['date'])) {
+            try {
+                $targetDate = Carbon::parse($validated['date']);
+                $exchangedAt = $targetDate->isToday()
+                    ? now()
+                    : $targetDate->setTime(now()->hour, now()->minute, now()->second);
+            } catch (\Exception $e) {
+                $exchangedAt = now();
+            }
+        }
+
+        $exchange = PosMoneyExchange::create([
+            'user_id' => auth()->id(),
+            'direction' => $validated['direction'],
+            'amount' => $validated['amount'],
+            'notes' => $validated['notes'] ?? null,
+            'exchanged_at' => $exchangedAt,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Tukar uang berhasil dicatat.',
+            'exchange' => [
+                'id' => $exchange->id,
+                'direction' => $exchange->direction,
+                'direction_label' => $exchange->direction_label,
+                'amount' => (float) $exchange->amount,
+                'notes' => $exchange->notes,
+                'user_name' => auth()->user()?->name ?? 'Kasir',
+                'exchanged_at' => $exchange->exchanged_at->format('d/m H:i'),
+            ],
+        ]);
+    }
+
+    /**
+     * Delete a Money Exchange entry (Khusus Owner).
+     */
+    public function destroyMoneyExchange(int $id, Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user || ! $user->isOwner()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya akun Owner yang memiliki wewenang untuk menghapus data tukar uang.',
+            ], 403);
+        }
+
+        $exchange = PosMoneyExchange::findOrFail($id);
+        $exchange->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Catatan tukar uang berhasil dihapus.',
         ]);
     }
 

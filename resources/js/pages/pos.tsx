@@ -130,6 +130,10 @@ import { PrinterModal } from '@/components/pos/modals/printer-modal';
 import { ManualOrderModal } from '@/components/pos/modals/manual-order-modal';
 import { BluetoothScannerModal } from '@/components/pos/modals/bluetooth-scanner-modal';
 import { RefundModal } from '@/components/pos/modals/refund-modal';
+import {
+    MoneyExchangeModal,
+    PosMoneyExchangeItem,
+} from '@/components/pos/modals/money-exchange-modal';
 import { ReceiptModal } from '@/components/pos/modals/receipt-modal';
 import { CheckoutModal } from '@/components/pos/modals/checkout-modal';
 import { CybrModal } from '@/components/pos/modals/cybr-modal';
@@ -1566,6 +1570,13 @@ function PosContent({
     const [flowCategory, setFlowCategory] = useState<string>('operasional');
     const [flowAmount, setFlowAmount] = useState<number | ''>('');
     const [flowDescription, setFlowDescription] = useState<string>('');
+    const [isMoneyExchangeOpen, setIsMoneyExchangeOpen] = useState(false);
+    const [moneyExchangesList, setMoneyExchangesList] = useState<
+        PosMoneyExchangeItem[]
+    >([]);
+    const [isLoadingMoneyExchanges, setIsLoadingMoneyExchanges] =
+        useState(false);
+    const [isSavingMoneyExchange, setIsSavingMoneyExchange] = useState(false);
 
     // --- REPORTS STATE ---
     const [reportStaffId, setReportStaffId] = useState<string>(
@@ -4331,6 +4342,109 @@ function PosContent({
         }
     };
 
+    // Money Exchange (Tukar Uang Tunai <-> QRIS)
+    const fetchMoneyExchanges = async () => {
+        setIsLoadingMoneyExchanges(true);
+        try {
+            const params = new URLSearchParams({
+                period: activeTab === 'reports'
+                    ? reportPeriod === 'monthly'
+                        ? 'custom_month'
+                        : 'daily'
+                    : cashFlowPeriod,
+                date: activeTab === 'reports' ? reportDate : cashFlowDate,
+                month: activeTab === 'reports' ? reportMonth : cashFlowMonth,
+            });
+            const res = await fetch(`/pos/money-exchanges?${params.toString()}`, {
+                headers: { Accept: 'application/json' },
+            });
+            const data = await res.json();
+            if (data.success && Array.isArray(data.exchanges)) {
+                setMoneyExchangesList(data.exchanges);
+            }
+        } catch {
+            // Ignore network error
+        } finally {
+            setIsLoadingMoneyExchanges(false);
+        }
+    };
+
+    const openMoneyExchangeModal = () => {
+        setIsMoneyExchangeOpen(true);
+        fetchMoneyExchanges();
+    };
+
+    const handleStoreMoneyExchange = async (payload: {
+        direction: 'tunai_to_qris' | 'qris_to_tunai';
+        amount: number;
+        notes: string;
+        date: string;
+    }) => {
+        setIsSavingMoneyExchange(true);
+        try {
+            const csrfToken =
+                (
+                    document.querySelector(
+                        'meta[name="csrf-token"]',
+                    ) as HTMLMetaElement
+                )?.content || '';
+            const res = await fetch('/pos/money-exchanges', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify(payload),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'Gagal mencatat tukar uang');
+            }
+            showToast('Tukar uang berhasil dicatat!');
+            await Promise.all([
+                fetchMoneyExchanges(),
+                fetchCashFlows(cashFlowPeriod, cashFlowDate, cashFlowMonth),
+                fetchSalesReport(),
+            ]);
+        } catch (err: any) {
+            alert('Gagal: ' + err.message);
+        } finally {
+            setIsSavingMoneyExchange(false);
+        }
+    };
+
+    const handleDeleteMoneyExchange = async (id: number) => {
+        if (!confirm('Hapus catatan tukar uang ini?')) return;
+        try {
+            const csrfToken =
+                (
+                    document.querySelector(
+                        'meta[name="csrf-token"]',
+                    ) as HTMLMetaElement
+                )?.content || '';
+            const res = await fetch(`/pos/money-exchanges/${id}`, {
+                method: 'DELETE',
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'Gagal menghapus catatan');
+            }
+            showToast('Catatan tukar uang dihapus');
+            await Promise.all([
+                fetchMoneyExchanges(),
+                fetchCashFlows(cashFlowPeriod, cashFlowDate, cashFlowMonth),
+                fetchSalesReport(),
+            ]);
+        } catch (err: any) {
+            alert('Gagal menghapus: ' + err.message);
+        }
+    };
+
     // Print Sales Report to Thermal Printer
     const handlePrintSalesReport = () => {
         if (!reportData) return;
@@ -6360,6 +6474,7 @@ function PosContent({
                 handleAddCashFlow={handleAddCashFlow}
                 cashFlowsList={cashFlowsList}
                 handleDeleteCashFlow={handleDeleteCashFlow}
+                onOpenMoneyExchange={openMoneyExchangeModal}
                 formatRp={formatRp}
                 isOwner={isOwner}
             />
@@ -6390,6 +6505,22 @@ function PosContent({
                 reportData={reportData}
                 fetchSalesReport={fetchSalesReport}
                 handlePrintSalesReport={handlePrintSalesReport}
+                onOpenMoneyExchange={openMoneyExchangeModal}
+                formatRp={formatRp}
+            />
+
+            <MoneyExchangeModal
+                isOpen={isMoneyExchangeOpen}
+                onClose={() => setIsMoneyExchangeOpen(false)}
+                exchanges={moneyExchangesList}
+                isLoading={isLoadingMoneyExchanges}
+                isSaving={isSavingMoneyExchange}
+                defaultDate={
+                    activeTab === 'reports' ? reportDate : cashFlowDate
+                }
+                onSubmit={handleStoreMoneyExchange}
+                onDelete={handleDeleteMoneyExchange}
+                isOwner={isOwner}
                 formatRp={formatRp}
             />
 

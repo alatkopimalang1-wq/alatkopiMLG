@@ -1,6 +1,7 @@
 import React from 'react';
 import {
     AlertCircle,
+    ArrowLeftRight,
     Banknote,
     BarChart3,
     CreditCard,
@@ -38,6 +39,7 @@ interface ReportsTabProps {
     reportData: any;
     fetchSalesReport: () => void;
     handlePrintSalesReport: () => void;
+    onOpenMoneyExchange?: () => void;
     formatRp: (val: number) => string;
 }
 
@@ -64,6 +66,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
     reportData,
     fetchSalesReport,
     handlePrintSalesReport,
+    onOpenMoneyExchange,
     formatRp,
 }) => {
     if (!isActive) return null;
@@ -134,6 +137,18 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
                                     Kustom
                                 </button>
                             </div>
+
+                            {onOpenMoneyExchange && (
+                                <button
+                                    type="button"
+                                    onClick={onOpenMoneyExchange}
+                                    className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 shadow-2xs transition hover:bg-amber-100 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/70"
+                                    title="Catat penukaran uang Tunai <-> QRIS"
+                                >
+                                    <ArrowLeftRight className="h-4 w-4" />
+                                    <span>Tukar Uang</span>
+                                </button>
+                            )}
 
                             {reportData && (
                                 <button
@@ -452,6 +467,11 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
                                                     <span className="ml-2 text-[11px] text-stone-500 dark:text-stone-300">
                                                         ({pm.count} transaksi)
                                                     </span>
+                                                    {Number(pm.exchange_net || 0) !== 0 && (
+                                                        <div className={`mt-0.5 text-[10px] font-semibold ${pm.exchange_net > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                                                            Tukar uang: {pm.exchange_net > 0 ? '+' : '-'}Rp {formatRp(Math.abs(pm.exchange_net))}
+                                                        </div>
+                                                    )}
                                                 </div>
                                                 <span className="font-black text-brand-900 dark:text-emerald-400">
                                                     Rp {formatRp(pm.total)}

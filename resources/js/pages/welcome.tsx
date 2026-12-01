@@ -597,6 +597,63 @@ export default function Welcome({
             ? settings.home_place_items
             : defaultPlaceItems;
 
+    const renderPromoBanner = (
+        enableVal: unknown,
+        rawImg: unknown,
+        title?: string | null,
+        href?: string | null,
+        fallbackAlt = 'Baner',
+    ) => {
+        const img =
+            resolveCategoryImageUrl(rawImg as string | null) ||
+            (typeof rawImg === 'string' ? rawImg : '');
+        const enabled =
+            enableVal !== false && enableVal !== '0' && enableVal !== 0;
+
+        if (!enabled || !img) {
+            return null;
+        }
+
+        const cleanHref = (href || '').trim();
+        const alt = title || fallbackAlt;
+        const cardClass =
+            'group relative block w-full overflow-hidden rounded-2xl border border-brand-200/60 shadow-md transition-all duration-500 hover:shadow-2xl sm:rounded-3xl';
+        const inner = (
+            <div className="relative aspect-[21/9] w-full overflow-hidden bg-brand-950">
+                <img
+                    src={img}
+                    alt={alt}
+                    className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+                    loading="lazy"
+                />
+            </div>
+        );
+
+        return (
+            <section className="mx-auto w-full max-w-7xl px-2.5 sm:px-6 lg:px-8">
+                {cleanHref ? (
+                    cleanHref.startsWith('http://') ||
+                    cleanHref.startsWith('https://') ? (
+                        <a
+                            href={cleanHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={cardClass}
+                        >
+                            {inner}
+                        </a>
+                    ) : (
+                        <Link href={cleanHref} className={cardClass}>
+                            {inner}
+                        </Link>
+                    )
+                ) : (
+                    <div className={cardClass}>{inner}</div>
+                )}
+            </section>
+        );
+    };
+
     return (
         <PublicLayout title="Your Trust Coffee Business Partner">
             <div className="w-full max-w-full space-y-10 overflow-x-hidden pb-4 sm:space-y-16 sm:pb-16">
@@ -1106,64 +1163,13 @@ export default function Welcome({
                 {/* ============================================================== */}
                 {/* 3.1 BANER 1 (Tepat di Bawah Laris Manis)                       */}
                 {/* ============================================================== */}
-                {(() => {
-                    const baner1Img =
-                        resolveCategoryImageUrl(settings?.home_baner_1_image) ||
-                        settings?.home_baner_1_image;
-                    const baner1Enabled =
-                        settings?.home_baner_1_enable !== false &&
-                        settings?.home_baner_1_enable !== '0' &&
-                        settings?.home_baner_1_enable !== 0;
-
-                    if (!baner1Enabled || !baner1Img) {
-                        return null;
-                    }
-
-                    const baner1Href = (
-                        settings?.home_baner_1_href || ''
-                    ).trim();
-                    const baner1Alt =
-                        settings?.home_baner_1_title || 'Baner 1';
-                    const cardClass =
-                        'group relative block w-full overflow-hidden rounded-2xl border border-brand-200/60 shadow-md transition-all duration-500 hover:shadow-2xl sm:rounded-3xl';
-                    const inner = (
-                        <div className="relative aspect-[21/9] w-full overflow-hidden bg-brand-950">
-                            <img
-                                src={baner1Img}
-                                alt={baner1Alt}
-                                className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
-                                loading="lazy"
-                            />
-                        </div>
-                    );
-
-                    return (
-                        <section className="mx-auto w-full max-w-7xl px-2.5 sm:px-6 lg:px-8">
-                            {baner1Href ? (
-                                baner1Href.startsWith('http://') ||
-                                baner1Href.startsWith('https://') ? (
-                                    <a
-                                        href={baner1Href}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className={cardClass}
-                                    >
-                                        {inner}
-                                    </a>
-                                ) : (
-                                    <Link
-                                        href={baner1Href}
-                                        className={cardClass}
-                                    >
-                                        {inner}
-                                    </Link>
-                                )
-                            ) : (
-                                <div className={cardClass}>{inner}</div>
-                            )}
-                        </section>
-                    );
-                })()}
+                {renderPromoBanner(
+                    settings?.home_baner_1_enable,
+                    settings?.home_baner_1_image,
+                    settings?.home_baner_1_title,
+                    settings?.home_baner_1_href,
+                    'Baner 1',
+                )}
 
                 {/* ============================================================== */}
                 {/* 3.2 BRAND PILIHAN (Coverflow Slider dari Merek Terdaftar)      */}
@@ -1383,6 +1389,17 @@ export default function Welcome({
                             : undefined
                     }
                 />
+
+                {/* ============================================================== */}
+                {/* 5.15 BANER (Di Atas Instagram Reels)                           */}
+                {/* ============================================================== */}
+                {renderPromoBanner(
+                    settings?.home_baner_enable,
+                    settings?.home_baner_image,
+                    settings?.home_baner_title,
+                    settings?.home_baner_href,
+                    'Baner',
+                )}
 
                 {/* ============================================================== */}
                 {/* 5.2 VIDEO REELS: SANUBARI REELS VIDEOS                         */}

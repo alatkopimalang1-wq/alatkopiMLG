@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Models\CashTransfer;
 use App\Models\Order;
 use App\Models\PosCashFlow;
+use App\Models\PosMoneyExchange;
 use App\Models\ProductPurchase;
 use BackedEnum;
 use Carbon\Carbon;
@@ -387,6 +388,20 @@ class LaporanKeuangan extends Page
 
         $rekeningTotal += $rekeningCashflowNet;
         $tunaiTotal += $tunaiCashflowNet;
+
+        // POS Money Exchanges (Tukar Uang Tunai <-> QRIS)
+        $exchangeQuery = PosMoneyExchange::query();
+        if ($range !== null) {
+            $exchangeQuery->whereBetween('exchanged_at', $range);
+        }
+        $exchanges = $exchangeQuery->get();
+        $tunaiToQrisTotal = (float) $exchanges->where('direction', PosMoneyExchange::DIRECTION_TUNAI_TO_QRIS)->sum('amount');
+        $qrisToTunaiTotal = (float) $exchanges->where('direction', PosMoneyExchange::DIRECTION_QRIS_TO_TUNAI)->sum('amount');
+        $rekeningExchangeNet = $tunaiToQrisTotal - $qrisToTunaiTotal;
+        $tunaiExchangeNet = $qrisToTunaiTotal - $tunaiToQrisTotal;
+        $rekeningTotal += $rekeningExchangeNet;
+        $tunaiTotal += $tunaiExchangeNet;
+
         $filteredTotal = array_sum(array_column($rows, 'amount'));
 
         return [
@@ -394,6 +409,7 @@ class LaporanKeuangan extends Page
             'rekening_transfer_net' => $rekeningTransferNet,
             'rekening_purchase_out' => $rekeningPurchaseOut,
             'rekening_cashflow_net' => $rekeningCashflowNet,
+            'rekening_exchange_net' => $rekeningExchangeNet,
             'rekening_total' => $rekeningTotal,
             'rekening_count' => $rekeningCount,
             'rekening_by_channel' => $rekeningByChannel,
@@ -401,6 +417,7 @@ class LaporanKeuangan extends Page
             'tunai_transfer_net' => $tunaiTransferNet,
             'tunai_purchase_out' => $tunaiPurchaseOut,
             'tunai_cashflow_net' => $tunaiCashflowNet,
+            'tunai_exchange_net' => $tunaiExchangeNet,
             'tunai_total' => $tunaiTotal,
             'tunai_count' => $tunaiCount,
             'tunai_by_channel' => $tunaiByChannel,

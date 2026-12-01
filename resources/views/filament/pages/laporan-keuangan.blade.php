@@ -92,7 +92,7 @@
                 <div class="mt-2 text-2xl font-black text-blue-900 dark:text-blue-200">
                     {{ $fmt($report['rekening_total']) }}
                 </div>
-                @if ($report['rekening_transfer_net'] != 0 || $report['rekening_purchase_out'] > 0 || ($report['rekening_cashflow_net'] ?? 0) != 0)
+                @if ($report['rekening_transfer_net'] != 0 || $report['rekening_purchase_out'] > 0 || ($report['rekening_cashflow_net'] ?? 0) != 0 || ($report['rekening_exchange_net'] ?? 0) != 0)
                     <div class="mt-1 space-y-0.5 text-[11px] font-medium text-blue-700 dark:text-blue-300">
                         <div>Penjualan: {{ $fmt($report['rekening_sales']) }}</div>
                         @if ($report['rekening_transfer_net'] != 0)
@@ -103,6 +103,9 @@
                         @endif
                         @if (($report['rekening_cashflow_net'] ?? 0) != 0)
                             <div class="{{ $report['rekening_cashflow_net'] < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-300' }}">Arus Kas POS: {{ $fmtSigned($report['rekening_cashflow_net']) }}</div>
+                        @endif
+                        @if (($report['rekening_exchange_net'] ?? 0) != 0)
+                            <div>Tukar Uang POS: {{ $fmtSigned($report['rekening_exchange_net']) }}</div>
                         @endif
                     </div>
                 @endif
@@ -135,7 +138,7 @@
                 <div class="mt-2 text-2xl font-black text-emerald-900 dark:text-emerald-200">
                     {{ $fmt($report['tunai_total']) }}
                 </div>
-                @if ($report['tunai_transfer_net'] != 0 || $report['tunai_purchase_out'] > 0 || ($report['tunai_cashflow_net'] ?? 0) != 0)
+                @if ($report['tunai_transfer_net'] != 0 || $report['tunai_purchase_out'] > 0 || ($report['tunai_cashflow_net'] ?? 0) != 0 || ($report['tunai_exchange_net'] ?? 0) != 0)
                     <div class="mt-1 space-y-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
                         <div>Penjualan: {{ $fmt($report['tunai_sales']) }}</div>
                         @if ($report['tunai_transfer_net'] != 0)
@@ -146,6 +149,9 @@
                         @endif
                         @if (($report['tunai_cashflow_net'] ?? 0) != 0)
                             <div class="{{ $report['tunai_cashflow_net'] < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-300' }}">Arus Kas POS: {{ $fmtSigned($report['tunai_cashflow_net']) }}</div>
+                        @endif
+                        @if (($report['tunai_exchange_net'] ?? 0) != 0)
+                            <div>Tukar Uang POS: {{ $fmtSigned($report['tunai_exchange_net']) }}</div>
                         @endif
                     </div>
                 @endif

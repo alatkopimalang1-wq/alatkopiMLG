@@ -8,6 +8,7 @@ import {
     Trash2,
     Banknote,
     Landmark,
+    ArrowLeftRight,
 } from 'lucide-react';
 import { CashDrawerState, PosCashFlowItem } from '@/types/pos';
 
@@ -38,6 +39,7 @@ interface CashFlowTabProps {
     handleAddCashFlow: (e: React.FormEvent) => void;
     cashFlowsList: PosCashFlowItem[];
     handleDeleteCashFlow: (id: number) => void;
+    onOpenMoneyExchange?: () => void;
     formatRp: (val: number) => string;
     isOwner?: boolean;
 }
@@ -69,6 +71,7 @@ export const CashFlowTab: React.FC<CashFlowTabProps> = ({
     handleAddCashFlow,
     cashFlowsList,
     handleDeleteCashFlow,
+    onOpenMoneyExchange,
     formatRp,
     isOwner = false,
 }) => {
@@ -93,6 +96,17 @@ export const CashFlowTab: React.FC<CashFlowTabProps> = ({
 
                         {/* Filter Controls (Harian, Bulan Ini, Custom Bulan) */}
                         <div className="flex max-w-full flex-wrap items-center gap-2">
+                            {onOpenMoneyExchange && (
+                                <button
+                                    type="button"
+                                    onClick={onOpenMoneyExchange}
+                                    className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 shadow-2xs transition hover:bg-amber-100 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/70"
+                                    title="Catat penukaran uang Tunai <-> QRIS"
+                                >
+                                    <ArrowLeftRight className="h-3.5 w-3.5" />
+                                    <span>Tukar Uang</span>
+                                </button>
+                            )}
                             <div className="flex max-w-full scrollbar-none items-center overflow-x-auto rounded-xl border border-stone-200 bg-white p-1 text-xs font-semibold shadow-2xs dark:border-stone-800 dark:bg-stone-900">
                                 <button
                                     type="button"

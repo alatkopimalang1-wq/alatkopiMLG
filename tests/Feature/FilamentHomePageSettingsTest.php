@@ -394,3 +394,22 @@ test('pengaturan baner 1 dapat disimpan dengan toggle tampilkan, gambar, judul, 
         ->and(Setting::get('home_baner_1_title'))->toBe('Promo Spesial')
         ->and(Setting::get('home_baner_1_href'))->toBe('/shop?series=promo');
 });
+
+test('pengaturan baner dapat disimpan dengan toggle tampilkan, gambar, judul, dan link', function () {
+    $user = User::factory()->create(['role' => 'admin']);
+    $this->actingAs($user);
+
+    Livewire::test(\App\Filament\Pages\HalamanAwal\ManageBaner::class)
+        ->assertSuccessful()
+        ->set('data.home_baner_enable', true)
+        ->set('data.home_baner_image', ['banners/baner-utama.jpg'])
+        ->set('data.home_baner_title', 'Baner Atas Reels')
+        ->set('data.home_baner_href', '/flash-sale')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(Setting::get('home_baner_enable'))->toBeTrue()
+        ->and(Setting::get('home_baner_image'))->toBe('/storage/banners/baner-utama.jpg')
+        ->and(Setting::get('home_baner_title'))->toBe('Baner Atas Reels')
+        ->and(Setting::get('home_baner_href'))->toBe('/flash-sale');
+});
