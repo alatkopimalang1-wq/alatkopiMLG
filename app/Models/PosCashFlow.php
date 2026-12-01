@@ -10,9 +10,19 @@ class PosCashFlow extends Model
 {
     use HasFactory;
 
+    public const PAYMENT_TUNAI = 'tunai';
+
+    public const PAYMENT_REKENING = 'rekening';
+
+    public const PAYMENT_LABELS = [
+        self::PAYMENT_TUNAI => 'Tunai',
+        self::PAYMENT_REKENING => 'Rekening',
+    ];
+
     protected $fillable = [
         'user_id',
         'type',
+        'payment_method',
         'category',
         'amount',
         'description',
@@ -32,6 +42,11 @@ class PosCashFlow extends Model
     public function getTypeLabelAttribute(): string
     {
         return $this->type === 'in' ? 'Pemasukan Kas' : 'Pengeluaran Kas';
+    }
+
+    public function getPaymentMethodLabelAttribute(): string
+    {
+        return self::PAYMENT_LABELS[$this->payment_method ?? self::PAYMENT_TUNAI] ?? 'Tunai';
     }
 
     public function getCategoryLabelAttribute(): string

@@ -12,12 +12,16 @@ import { SanubariSharedProps } from '@/types/sanubari';
 interface DesktopMegaMenuProps {
     isOpen: boolean;
     onClose: () => void;
+    onMouseEnter?: () => void;
+    onMouseLeave?: () => void;
     categories?: MegaMainCategory[];
 }
 
 export const DesktopMegaMenu: React.FC<DesktopMegaMenuProps> = ({
     isOpen,
     onClose,
+    onMouseEnter,
+    onMouseLeave,
     categories: propCategories,
 }) => {
     const pageProps = usePage<SanubariSharedProps>().props;
@@ -76,6 +80,7 @@ export const DesktopMegaMenu: React.FC<DesktopMegaMenuProps> = ({
                         exit={{ opacity: 0 }}
                         transition={{ duration: 0.15 }}
                         onClick={onClose}
+                        onMouseEnter={onMouseLeave}
                         className="fixed inset-0 z-30 hidden bg-black/40 backdrop-blur-xs lg:block"
                     />
 
@@ -85,6 +90,8 @@ export const DesktopMegaMenu: React.FC<DesktopMegaMenuProps> = ({
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -6 }}
                         transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                        onMouseEnter={onMouseEnter}
+                        onMouseLeave={onMouseLeave}
                         className="absolute inset-x-0 top-full z-40 hidden border-b border-sand-200 bg-white font-sans text-brand-950 shadow-2xl lg:block"
                     >
                         <div className="mx-auto flex min-h-[440px] max-w-7xl items-stretch">

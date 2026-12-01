@@ -6,6 +6,8 @@ import {
     ArrowUpRight,
     ArrowDownLeft,
     Trash2,
+    Banknote,
+    Landmark,
 } from 'lucide-react';
 import { CashDrawerState, PosCashFlowItem } from '@/types/pos';
 
@@ -22,6 +24,8 @@ interface CashFlowTabProps {
     isLoadingCashFlow: boolean;
     flowType: 'in' | 'out';
     setFlowType: (type: 'in' | 'out') => void;
+    flowPaymentMethod: 'tunai' | 'rekening';
+    setFlowPaymentMethod: (method: 'tunai' | 'rekening') => void;
     flowCategory: string;
     setFlowCategory: (cat: string) => void;
     flowAmount: number | '';
@@ -51,6 +55,8 @@ export const CashFlowTab: React.FC<CashFlowTabProps> = ({
     isLoadingCashFlow,
     flowType,
     setFlowType,
+    flowPaymentMethod,
+    setFlowPaymentMethod,
     flowCategory,
     setFlowCategory,
     flowAmount,
@@ -304,6 +310,44 @@ export const CashFlowTab: React.FC<CashFlowTabProps> = ({
 
                                 <div>
                                     <label className="text-[11px] font-medium text-stone-500 dark:text-stone-300">
+                                        {flowType === 'out'
+                                            ? 'Sumber Dana (Keluar Dari):'
+                                            : 'Tujuan Dana (Masuk Ke):'}
+                                    </label>
+                                    <div className="mt-1 grid grid-cols-2 gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setFlowPaymentMethod('tunai')
+                                            }
+                                            className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border p-2.5 font-bold transition ${
+                                                flowPaymentMethod === 'tunai'
+                                                    ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs'
+                                                    : 'border-stone-200 bg-stone-50 text-stone-600 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700'
+                                            }`}
+                                        >
+                                            <Banknote className="h-3.5 w-3.5" />
+                                            <span>Tunai</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setFlowPaymentMethod('rekening')
+                                            }
+                                            className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border p-2.5 font-bold transition ${
+                                                flowPaymentMethod === 'rekening'
+                                                    ? 'border-blue-600 bg-blue-600 text-white shadow-xs'
+                                                    : 'border-stone-200 bg-stone-50 text-stone-600 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700'
+                                            }`}
+                                        >
+                                            <Landmark className="h-3.5 w-3.5" />
+                                            <span>Rekening</span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label className="text-[11px] font-medium text-stone-500 dark:text-stone-300">
                                         Kategori:
                                     </label>
                                     <select
@@ -504,8 +548,24 @@ export const CashFlowTab: React.FC<CashFlowTabProps> = ({
                                                     )}
                                                 </div>
                                                 <div>
-                                                    <div className="font-bold text-stone-900 dark:text-white">
-                                                        {f.description}
+                                                    <div className="flex flex-wrap items-center gap-1.5 font-bold text-stone-900 dark:text-white">
+                                                        <span>
+                                                            {f.description}
+                                                        </span>
+                                                        <span
+                                                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                                                f.payment_method ===
+                                                                'rekening'
+                                                                    ? 'bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
+                                                                    : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                                            }`}
+                                                        >
+                                                            {f.payment_method_label ||
+                                                                (f.payment_method ===
+                                                                'rekening'
+                                                                    ? 'Rekening'
+                                                                    : 'Tunai')}
+                                                        </span>
                                                     </div>
                                                     <div className="text-[10px] text-stone-500 dark:text-stone-300">
                                                         {f.category_label} · Jam{' '}

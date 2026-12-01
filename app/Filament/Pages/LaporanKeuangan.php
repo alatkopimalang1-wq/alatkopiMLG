@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Models\CashTransfer;
 use App\Models\Order;
+use App\Models\PosCashFlow;
 use App\Models\ProductPurchase;
 use BackedEnum;
 use Carbon\Carbon;
@@ -344,18 +345,62 @@ class LaporanKeuangan extends Page
 
         $rekeningTotal -= $rekeningPurchaseOut;
         $tunaiTotal -= $tunaiPurchaseOut;
+
+        // POS Cash Flow (Kas Masuk / Kas Keluar via Tunai atau Rekening)
+        $cashflowQuery = PosCashFlow::query()->with('user:id,name');
+        if ($range !== null) {
+            $cashflowQuery->whereBetween('recorded_at', $range);
+        }
+        $cashflows = $cashflowQuery->latest('recorded_at')->get();
+
+        $rekeningCashflowNet = 0.0;
+        $tunaiCashflowNet = 0.0;
+        $cashflowRows = [];
+
+        foreach ($cashflows as $cf) {
+            $amt = max(0.0, (float) ($cf->amount ?? 0));
+            $signed = $cf->type === 'in' ? $amt : -$amt;
+            $pm = ($cf->payment_method ?? PosCashFlow::PAYMENT_TUNAI) === PosCashFlow::PAYMENT_REKENING
+                ? 'rekening'
+                : 'tunai';
+
+            if ($pm === 'rekening') {
+                $rekeningCashflowNet += $signed;
+            } else {
+                $tunaiCashflowNet += $signed;
+            }
+
+            $cashflowRows[] = [
+                'id' => $cf->id,
+                'recorded_at' => $cf->recorded_at?->format('d/m/Y H:i') ?? '-',
+                'type' => $cf->type,
+                'type_label' => $cf->type_label,
+                'category_label' => $cf->category_label,
+                'description' => $cf->description ?: '-',
+                'payment_method' => $pm,
+                'payment_method_label' => PosCashFlow::PAYMENT_LABELS[$pm] ?? 'Tunai',
+                'amount' => $amt,
+                'signed_amount' => $signed,
+                'user_name' => $cf->user?->name ?? 'Kasir',
+            ];
+        }
+
+        $rekeningTotal += $rekeningCashflowNet;
+        $tunaiTotal += $tunaiCashflowNet;
         $filteredTotal = array_sum(array_column($rows, 'amount'));
 
         return [
             'rekening_sales' => $rekeningSales,
             'rekening_transfer_net' => $rekeningTransferNet,
             'rekening_purchase_out' => $rekeningPurchaseOut,
+            'rekening_cashflow_net' => $rekeningCashflowNet,
             'rekening_total' => $rekeningTotal,
             'rekening_count' => $rekeningCount,
             'rekening_by_channel' => $rekeningByChannel,
             'tunai_sales' => $tunaiSales,
             'tunai_transfer_net' => $tunaiTransferNet,
             'tunai_purchase_out' => $tunaiPurchaseOut,
+            'tunai_cashflow_net' => $tunaiCashflowNet,
             'tunai_total' => $tunaiTotal,
             'tunai_count' => $tunaiCount,
             'tunai_by_channel' => $tunaiByChannel,
@@ -365,6 +410,7 @@ class LaporanKeuangan extends Page
             'rows' => $rows,
             'transfers' => $transferRows,
             'purchases' => $purchaseRows,
+            'cashflows' => $cashflowRows,
         ];
     }
 

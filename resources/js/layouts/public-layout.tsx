@@ -134,6 +134,32 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
     const [isScrolled, setIsScrolled] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [isMegaMenuOpen, setIsMegaMenuOpen] = useState(false);
+    const megaMenuCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+        null,
+    );
+
+    const cancelCloseMegaMenu = () => {
+        if (megaMenuCloseTimerRef.current) {
+            clearTimeout(megaMenuCloseTimerRef.current);
+            megaMenuCloseTimerRef.current = null;
+        }
+    };
+
+    const openMegaMenu = () => {
+        cancelCloseMegaMenu();
+        setIsMegaMenuOpen(true);
+    };
+
+    const scheduleCloseMegaMenu = () => {
+        cancelCloseMegaMenu();
+        megaMenuCloseTimerRef.current = setTimeout(() => {
+            setIsMegaMenuOpen(false);
+        }, 150);
+    };
+
+    useEffect(() => {
+        return () => cancelCloseMegaMenu();
+    }, []);
     const [announcementVisible, setAnnouncementVisible] = useState(true);
     const [isSearchOpen, setIsSearchOpen] = useState(false);
     const [isNotificationOpen, setIsNotificationOpen] = useState(false);
@@ -521,7 +547,12 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
                         {/* Tombol Menu "Kategori" (Desktop & Tablet) */}
                         <button
                             type="button"
-                            onClick={() => setIsMegaMenuOpen((prev) => !prev)}
+                            onMouseEnter={openMegaMenu}
+                            onMouseLeave={scheduleCloseMegaMenu}
+                            onClick={() => {
+                                cancelCloseMegaMenu();
+                                setIsMegaMenuOpen((prev) => !prev);
+                            }}
                             className={`hidden cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-bold transition-all md:flex ${
                                 isMegaMenuOpen
                                     ? 'border-accent-copper/40 bg-accent-copper text-white shadow-xs'
@@ -821,7 +852,12 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
                     <React.Suspense fallback={null}>
                         <DesktopMegaMenu
                             isOpen={isMegaMenuOpen}
-                            onClose={() => setIsMegaMenuOpen(false)}
+                            onClose={() => {
+                                cancelCloseMegaMenu();
+                                setIsMegaMenuOpen(false);
+                            }}
+                            onMouseEnter={cancelCloseMegaMenu}
+                            onMouseLeave={scheduleCloseMegaMenu}
                             categories={props.desktopMegaMenuCategories}
                         />
                     </React.Suspense>

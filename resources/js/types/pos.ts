@@ -171,6 +171,8 @@ export interface PaymentSettings {
 export interface PosCashFlowItem {
     id: number;
     type: 'in' | 'out';
+    payment_method?: 'tunai' | 'rekening';
+    payment_method_label?: string;
     category: string;
     category_label: string;
     amount: number;

@@ -375,3 +375,22 @@ test('menu kategori dapat memilih kategori produk sebagai tautan tujuan', functi
         ->and($saved[0]['category_url'])->toBe('/shop?category=timbangan-kopi-uji')
         ->and($saved[0]['url'])->toBe('/shop?category=timbangan-kopi-uji');
 });
+
+test('pengaturan baner 1 dapat disimpan dengan toggle tampilkan, gambar, judul, dan link', function () {
+    $user = User::factory()->create(['role' => 'admin']);
+    $this->actingAs($user);
+
+    Livewire::test(\App\Filament\Pages\HalamanAwal\ManageBaner1::class)
+        ->assertSuccessful()
+        ->set('data.home_baner_1_enable', true)
+        ->set('data.home_baner_1_image', ['banners/baner-1.jpg'])
+        ->set('data.home_baner_1_title', 'Promo Spesial')
+        ->set('data.home_baner_1_href', '/shop?series=promo')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(Setting::get('home_baner_1_enable'))->toBeTrue()
+        ->and(Setting::get('home_baner_1_image'))->toBe('/storage/banners/baner-1.jpg')
+        ->and(Setting::get('home_baner_1_title'))->toBe('Promo Spesial')
+        ->and(Setting::get('home_baner_1_href'))->toBe('/shop?series=promo');
+});

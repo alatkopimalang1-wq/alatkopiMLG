@@ -928,17 +928,6 @@ export default function Welcome({
                                             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                                             loading="lazy"
                                         />
-                                        <div className="absolute top-3 left-3">
-                                            <span className="rounded-full bg-brand-950 px-2.5 py-1 text-[10px] font-bold tracking-wider text-white uppercase shadow-xs">
-                                                {item.badge}
-                                            </span>
-                                        </div>
-                                        <div className="absolute top-3 right-3">
-                                            <span className="text-sand-100 flex items-center gap-1 rounded-full bg-brand-950/70 px-2 py-0.5 text-[10px] font-semibold backdrop-blur-xs">
-                                                <MapPin className="h-3 w-3 text-accent-copper" />
-                                                {item.subBadge}
-                                            </span>
-                                        </div>
                                     </div>
 
                                     <div className="space-y-2 p-4 sm:p-5">
@@ -1113,6 +1102,68 @@ export default function Welcome({
                         </Link>
                     </div>
                 </section>
+
+                {/* ============================================================== */}
+                {/* 3.1 BANER 1 (Tepat di Bawah Laris Manis)                       */}
+                {/* ============================================================== */}
+                {(() => {
+                    const baner1Img =
+                        resolveCategoryImageUrl(settings?.home_baner_1_image) ||
+                        settings?.home_baner_1_image;
+                    const baner1Enabled =
+                        settings?.home_baner_1_enable !== false &&
+                        settings?.home_baner_1_enable !== '0' &&
+                        settings?.home_baner_1_enable !== 0;
+
+                    if (!baner1Enabled || !baner1Img) {
+                        return null;
+                    }
+
+                    const baner1Href = (
+                        settings?.home_baner_1_href || ''
+                    ).trim();
+                    const baner1Alt =
+                        settings?.home_baner_1_title || 'Baner 1';
+                    const cardClass =
+                        'group relative block w-full overflow-hidden rounded-2xl border border-brand-200/60 shadow-md transition-all duration-500 hover:shadow-2xl sm:rounded-3xl';
+                    const inner = (
+                        <div className="relative aspect-[21/9] w-full overflow-hidden bg-brand-950">
+                            <img
+                                src={baner1Img}
+                                alt={baner1Alt}
+                                className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+                                loading="lazy"
+                            />
+                        </div>
+                    );
+
+                    return (
+                        <section className="mx-auto w-full max-w-7xl px-2.5 sm:px-6 lg:px-8">
+                            {baner1Href ? (
+                                baner1Href.startsWith('http://') ||
+                                baner1Href.startsWith('https://') ? (
+                                    <a
+                                        href={baner1Href}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className={cardClass}
+                                    >
+                                        {inner}
+                                    </a>
+                                ) : (
+                                    <Link
+                                        href={baner1Href}
+                                        className={cardClass}
+                                    >
+                                        {inner}
+                                    </Link>
+                                )
+                            ) : (
+                                <div className={cardClass}>{inner}</div>
+                            )}
+                        </section>
+                    );
+                })()}
 
                 {/* ============================================================== */}
                 {/* 3.2 BRAND PILIHAN (Coverflow Slider dari Merek Terdaftar)      */}

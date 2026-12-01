@@ -1560,6 +1560,9 @@ function PosContent({
     const [isLoadingCashFlow, setIsLoadingCashFlow] = useState(false);
     const [isSavingCashFlow, setIsSavingCashFlow] = useState(false);
     const [flowType, setFlowType] = useState<'in' | 'out'>('out');
+    const [flowPaymentMethod, setFlowPaymentMethod] = useState<
+        'tunai' | 'rekening'
+    >('tunai');
     const [flowCategory, setFlowCategory] = useState<string>('operasional');
     const [flowAmount, setFlowAmount] = useState<number | ''>('');
     const [flowDescription, setFlowDescription] = useState<string>('');
@@ -4271,6 +4274,7 @@ function PosContent({
                 },
                 body: JSON.stringify({
                     type: flowType,
+                    payment_method: flowPaymentMethod,
                     category: flowCategory,
                     amount: amt,
                     description: flowDescription.trim(),
@@ -6342,6 +6346,8 @@ function PosContent({
                 isLoadingCashFlow={isLoadingCashFlow}
                 flowType={flowType}
                 setFlowType={setFlowType}
+                flowPaymentMethod={flowPaymentMethod}
+                setFlowPaymentMethod={setFlowPaymentMethod}
                 flowCategory={flowCategory}
                 setFlowCategory={setFlowCategory}
                 flowAmount={flowAmount}

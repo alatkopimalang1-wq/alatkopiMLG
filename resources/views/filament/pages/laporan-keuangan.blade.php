@@ -4,6 +4,7 @@
         $rows = $report['rows'];
         $transfers = $report['transfers'] ?? [];
         $purchases = $report['purchases'] ?? [];
+        $cashflows = $report['cashflows'] ?? [];
         $fmt = fn (float|int $val): string => 'Rp ' . number_format((float) $val, 0, ',', '.');
         $fmtSigned = fn (float|int $val): string => ($val >= 0 ? '+' : '-') . 'Rp ' . number_format(abs((float) $val), 0, ',', '.');
     @endphp
@@ -91,7 +92,7 @@
                 <div class="mt-2 text-2xl font-black text-blue-900 dark:text-blue-200">
                     {{ $fmt($report['rekening_total']) }}
                 </div>
-                @if ($report['rekening_transfer_net'] != 0 || $report['rekening_purchase_out'] > 0)
+                @if ($report['rekening_transfer_net'] != 0 || $report['rekening_purchase_out'] > 0 || ($report['rekening_cashflow_net'] ?? 0) != 0)
                     <div class="mt-1 space-y-0.5 text-[11px] font-medium text-blue-700 dark:text-blue-300">
                         <div>Penjualan: {{ $fmt($report['rekening_sales']) }}</div>
                         @if ($report['rekening_transfer_net'] != 0)
@@ -99,6 +100,9 @@
                         @endif
                         @if ($report['rekening_purchase_out'] > 0)
                             <div class="text-rose-600 dark:text-rose-400">Pembelian Produk (PO): -{{ $fmt($report['rekening_purchase_out']) }}</div>
+                        @endif
+                        @if (($report['rekening_cashflow_net'] ?? 0) != 0)
+                            <div class="{{ $report['rekening_cashflow_net'] < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-300' }}">Arus Kas POS: {{ $fmtSigned($report['rekening_cashflow_net']) }}</div>
                         @endif
                     </div>
                 @endif
@@ -131,7 +135,7 @@
                 <div class="mt-2 text-2xl font-black text-emerald-900 dark:text-emerald-200">
                     {{ $fmt($report['tunai_total']) }}
                 </div>
-                @if ($report['tunai_transfer_net'] != 0 || $report['tunai_purchase_out'] > 0)
+                @if ($report['tunai_transfer_net'] != 0 || $report['tunai_purchase_out'] > 0 || ($report['tunai_cashflow_net'] ?? 0) != 0)
                     <div class="mt-1 space-y-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
                         <div>Penjualan: {{ $fmt($report['tunai_sales']) }}</div>
                         @if ($report['tunai_transfer_net'] != 0)
@@ -139,6 +143,9 @@
                         @endif
                         @if ($report['tunai_purchase_out'] > 0)
                             <div class="text-rose-600 dark:text-rose-400">Pembelian Produk (PO): -{{ $fmt($report['tunai_purchase_out']) }}</div>
+                        @endif
+                        @if (($report['tunai_cashflow_net'] ?? 0) != 0)
+                            <div class="{{ $report['tunai_cashflow_net'] < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-300' }}">Arus Kas POS: {{ $fmtSigned($report['tunai_cashflow_net']) }}</div>
                         @endif
                     </div>
                 @endif
@@ -375,6 +382,60 @@
                                     </td>
                                     <td class="px-4 py-3 text-right font-bold tabular-nums text-rose-600 dark:text-rose-400">
                                         -{{ $fmt($po['amount']) }}
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        @endif
+
+        {{-- Arus Kas POS (Cashflow Kas Masuk / Keluar) --}}
+        @if (count($cashflows) > 0)
+            <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xs dark:border-gray-800 dark:bg-gray-900">
+                <div class="flex items-center justify-between border-b border-gray-100 px-4 py-3 dark:border-gray-800">
+                    <div>
+                        <h3 class="text-sm font-bold text-gray-900 dark:text-white">Arus Kas POS (Pemasukan &amp; Pengeluaran Kas)</h3>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">Otomatis menambah atau mengurangi Kas Rekening / Kas Tunai sesuai metode bayar</p>
+                    </div>
+                    <span class="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                        {{ count($cashflows) }} catatan
+                    </span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
+                        <thead class="bg-gray-50 dark:bg-gray-800/60">
+                            <tr>
+                                <th class="px-4 py-3 text-left text-xs font-semibold tracking-wider text-gray-600 uppercase dark:text-gray-300">Waktu</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold tracking-wider text-gray-600 uppercase dark:text-gray-300">Kategori &amp; Keterangan</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold tracking-wider text-gray-600 uppercase dark:text-gray-300">Kasir</th>
+                                <th class="px-4 py-3 text-center text-xs font-semibold tracking-wider text-gray-600 uppercase dark:text-gray-300">Sumber Kas</th>
+                                <th class="px-4 py-3 text-right text-xs font-semibold tracking-wider text-gray-600 uppercase dark:text-gray-300">Nominal</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                            @foreach ($cashflows as $cf)
+                                <tr class="hover:bg-gray-50/70 dark:hover:bg-gray-800/40">
+                                    <td class="px-4 py-3 whitespace-nowrap text-xs text-gray-600 dark:text-gray-300">{{ $cf['recorded_at'] }}</td>
+                                    <td class="px-4 py-3 text-xs">
+                                        <div class="font-bold text-gray-900 dark:text-white">{{ $cf['description'] }}</div>
+                                        <div class="text-[11px] text-gray-500 dark:text-gray-400">{{ $cf['category_label'] }}</div>
+                                    </td>
+                                    <td class="px-4 py-3 text-xs text-gray-700 dark:text-gray-300">{{ $cf['user_name'] }}</td>
+                                    <td class="px-4 py-3 text-center">
+                                        @if ($cf['payment_method'] === 'tunai')
+                                            <span class="inline-flex rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                                                Tunai
+                                            </span>
+                                        @else
+                                            <span class="inline-flex rounded-full bg-blue-100 px-2.5 py-0.5 text-[11px] font-bold text-blue-800 dark:bg-blue-950/60 dark:text-blue-300">
+                                                Rekening
+                                            </span>
+                                        @endif
+                                    </td>
+                                    <td class="px-4 py-3 text-right font-bold tabular-nums {{ $cf['type'] === 'in' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
+                                        {{ $fmtSigned($cf['signed_amount']) }}
                                     </td>
                                 </tr>
                             @endforeach
