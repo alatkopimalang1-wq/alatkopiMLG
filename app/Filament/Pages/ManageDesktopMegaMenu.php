@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Models\Category;
 use App\Models\Setting;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -255,6 +256,7 @@ class ManageDesktopMegaMenu extends Page
             '/shop?category=grinder-tools' => 'Alat Kopi: Perawatan Grinder (/shop?category=grinder-tools)',
             '/shop?series=kawi' => 'Koleksi: Gunung Kawi Series (/shop?series=kawi)',
             '/shop?series=co-ferment' => 'Koleksi: Co-Ferment Series (/shop?series=co-ferment)',
+            '/kategori' => 'Halaman Semua Kategori (/kategori)',
             '/shop' => 'Semua Produk Toko (/shop)',
             '/cybr' => 'Studio Racik C.Y.B.R Mandiri (/cybr)',
             '/training-barista' => 'Kelas & Training Barista (/training-barista)',
@@ -268,10 +270,61 @@ class ManageDesktopMegaMenu extends Page
         ];
     }
 
+    /**
+     * Ambil semua kategori produk dari database untuk pilihan tautan subkategori.
+     *
+     * @return array<string, string>
+     */
+    public static function getCategoryUrlOptions(): array
+    {
+        $categories = Category::query()
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        if ($categories->isEmpty()) {
+            return [];
+        }
+
+        $byParent = $categories->groupBy(fn (Category $cat) => $cat->parent_id ?? 0);
+        $options = [];
+        $visited = [];
+
+        $appendCategory = function (Category $cat, int $depth) use (&$appendCategory, $byParent, &$options, &$visited): void {
+            if (isset($visited[$cat->id])) {
+                return;
+            }
+            $visited[$cat->id] = true;
+
+            $name = $cat->getTranslation('name', 'id') ?: $cat->slug;
+            $prefix = $depth > 0 ? str_repeat('↳ ', $depth) : '';
+            $url = '/shop?category=' . $cat->slug;
+            $options[$url] = "{$prefix}{$name} ({$url})";
+
+            foreach ($byParent->get($cat->id, collect()) as $child) {
+                $appendCategory($child, $depth + 1);
+            }
+        };
+
+        foreach ($byParent->get(0, collect()) as $root) {
+            $appendCategory($root, 0);
+        }
+
+        // Antisipasi jika ada kategori anak yang induknya sudah dihapus
+        foreach ($categories as $cat) {
+            if (! isset($visited[$cat->id])) {
+                $appendCategory($cat, 0);
+            }
+        }
+
+        return $options;
+    }
+
     public function mount(): void
     {
         $existing = Setting::get('desktop_mega_menu_categories');
         $presetOptions = static::getPresetUrlOptions();
+        $categoryOptions = static::getCategoryUrlOptions();
 
         $categories = ! empty($existing) && is_array($existing) ? $existing : static::getDefaultCategories();
 
@@ -292,6 +345,11 @@ class ManageDesktopMegaMenu extends Page
                             $sub['link_type'] = 'preset';
                             $sub['preset_url'] = $existingUrl;
                             $sub['custom_url'] = $existingUrl;
+                        } elseif (! empty($existingUrl) && array_key_exists($existingUrl, $categoryOptions)) {
+                            $sub['link_type'] = 'category';
+                            $sub['category_url'] = $existingUrl;
+                            $sub['custom_url'] = $existingUrl;
+                            $sub['preset_url'] = '/shop';
                         } else {
                             $sub['link_type'] = 'custom';
                             $sub['custom_url'] = ! empty($existingUrl) ? $existingUrl : '/shop';
@@ -303,6 +361,9 @@ class ManageDesktopMegaMenu extends Page
                         }
                         if (empty($sub['preset_url'])) {
                             $sub['preset_url'] = (! empty($existingUrl) && array_key_exists($existingUrl, $presetOptions)) ? $existingUrl : '/shop';
+                        }
+                        if (empty($sub['category_url']) && ! empty($existingUrl) && array_key_exists($existingUrl, $categoryOptions)) {
+                            $sub['category_url'] = $existingUrl;
                         }
                     }
                 }
@@ -415,6 +476,7 @@ class ManageDesktopMegaMenu extends Page
                                                         ->options([
                                                             'custom' => 'Tautan Kustom Sendiri (URL Custom)',
                                                             'preset' => 'Pilih Halaman Alat Kopi Malang (Preset)',
+                                                            'category' => 'Pilih Kategori Produk',
                                                         ])
                                                         ->default('custom')
                                                         ->live(),
@@ -426,6 +488,14 @@ class ManageDesktopMegaMenu extends Page
                                                         ->options(static::getPresetUrlOptions())
                                                         ->default('/shop')
                                                         ->required(fn ($get) => ($get('link_type') ?? 'custom') === 'preset' && empty($get('url'))),
+
+                                                    Select::make('category_url')
+                                                        ->label('Pilih Kategori Produk')
+                                                        ->visible(fn ($get) => ($get('link_type') ?? 'custom') === 'category')
+                                                        ->searchable()
+                                                        ->options(fn () => static::getCategoryUrlOptions())
+                                                        ->placeholder('Cari atau pilih salah satu kategori produk...')
+                                                        ->required(fn ($get) => ($get('link_type') ?? 'custom') === 'category' && empty($get('url'))),
 
                                                     TextInput::make('custom_url')
                                                         ->label('Tautan Kustom (URL)')
@@ -482,13 +552,23 @@ class ManageDesktopMegaMenu extends Page
     {
         $defaults = static::getDefaultCategories();
         $presetOptions = static::getPresetUrlOptions();
+        $categoryOptions = static::getCategoryUrlOptions();
 
         foreach ($defaults as &$cat) {
             if (! empty($cat['subcategories']) && is_array($cat['subcategories'])) {
                 foreach ($cat['subcategories'] as &$sub) {
                     $existingUrl = $sub['url'] ?? '';
-                    $sub['link_type'] = array_key_exists($existingUrl, $presetOptions) ? 'preset' : 'custom';
-                    $sub['preset_url'] = array_key_exists($existingUrl, $presetOptions) ? $existingUrl : '/shop';
+                    if (array_key_exists($existingUrl, $presetOptions)) {
+                        $sub['link_type'] = 'preset';
+                        $sub['preset_url'] = $existingUrl;
+                    } elseif (array_key_exists($existingUrl, $categoryOptions)) {
+                        $sub['link_type'] = 'category';
+                        $sub['category_url'] = $existingUrl;
+                        $sub['preset_url'] = '/shop';
+                    } else {
+                        $sub['link_type'] = 'custom';
+                        $sub['preset_url'] = '/shop';
+                    }
                     $sub['custom_url'] = $existingUrl;
                 }
                 unset($sub);
@@ -525,9 +605,11 @@ class ManageDesktopMegaMenu extends Page
                     }
 
                     $linkType = $sub['link_type'] ?? 'custom';
-                    $resolvedUrl = $linkType === 'preset'
-                        ? ($sub['preset_url'] ?? $sub['url'] ?? '/shop')
-                        : ($sub['custom_url'] ?? $sub['url'] ?? '/shop');
+                    $resolvedUrl = match ($linkType) {
+                        'preset' => $sub['preset_url'] ?? $sub['url'] ?? '/shop',
+                        'category' => $sub['category_url'] ?? $sub['url'] ?? '/shop',
+                        default => $sub['custom_url'] ?? $sub['url'] ?? '/shop',
+                    };
 
                     $subcategories[] = [
                         'id' => ! empty($sub['id']) ? Str::slug($sub['id']) : ('sub-'.($sIndex + 1)),
@@ -535,6 +617,7 @@ class ManageDesktopMegaMenu extends Page
                         'url' => trim($resolvedUrl),
                         'link_type' => $linkType,
                         'preset_url' => $sub['preset_url'] ?? null,
+                        'category_url' => $sub['category_url'] ?? null,
                         'custom_url' => $sub['custom_url'] ?? $resolvedUrl,
                         'visual_type' => $sub['visual_type'] ?? (! empty($imagePath) ? 'image' : 'icon'),
                         'icon' => $sub['icon'] ?? 'coffee-beans',

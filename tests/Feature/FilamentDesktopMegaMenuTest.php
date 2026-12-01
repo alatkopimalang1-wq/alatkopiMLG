@@ -240,3 +240,57 @@ test('admin can set custom url on subcategories in desktop mega menu', function 
         ->and($saved[0]['subcategories'][1]['link_type'])->toBe('preset')
         ->and($saved[0]['subcategories'][1]['preset_url'])->toBe('/acara');
 });
+
+test('admin can choose any product category as subcategory link in kategori navigasi', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    $parent = \App\Models\Category::create([
+        'name' => ['id' => 'Grinder Kopi', 'en' => 'Coffee Grinders'],
+        'slug' => 'grinder-kopi',
+        'sort_order' => 1,
+    ]);
+
+    $child = \App\Models\Category::create([
+        'name' => ['id' => 'Grinder Manual', 'en' => 'Manual Grinders'],
+        'slug' => 'grinder-manual-uji',
+        'parent_id' => $parent->id,
+        'sort_order' => 2,
+    ]);
+
+    $categoryOptions = ManageDesktopMegaMenu::getCategoryUrlOptions();
+    expect($categoryOptions)->toHaveKey('/shop?category=grinder-kopi')
+        ->and($categoryOptions)->toHaveKey('/shop?category=grinder-manual-uji')
+        ->and($categoryOptions['/shop?category=grinder-manual-uji'])->toContain('↳ Grinder Manual')
+        ->and(ManageDesktopMegaMenu::getPresetUrlOptions())->toHaveKey('/kategori');
+
+    $testData = [
+        [
+            'name' => 'Grinders',
+            'slug' => 'grinders',
+            'url' => '/shop?category=grinders',
+            'is_active' => true,
+            'subcategories' => [
+                [
+                    'name' => 'Manual Hand Grinder',
+                    'id' => 'manual-hand-grinder',
+                    'link_type' => 'category',
+                    'category_url' => '/shop?category=grinder-manual-uji',
+                    'icon' => 'manual-grinder',
+                    'visual_type' => 'icon',
+                    'is_active' => true,
+                ],
+            ],
+        ],
+    ];
+
+    Livewire::test(ManageDesktopMegaMenu::class)
+        ->set('data.desktop_mega_menu_categories', $testData)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $saved = Setting::get('desktop_mega_menu_categories');
+    expect($saved[0]['subcategories'][0]['link_type'])->toBe('category')
+        ->and($saved[0]['subcategories'][0]['category_url'])->toBe('/shop?category=grinder-manual-uji')
+        ->and($saved[0]['subcategories'][0]['url'])->toBe('/shop?category=grinder-manual-uji');
+});
