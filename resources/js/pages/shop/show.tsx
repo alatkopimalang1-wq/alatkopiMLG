@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { formatVariantLabel } from '@/lib/variant-utils';
 import {
     ArrowLeft,
@@ -382,13 +382,26 @@ export default function ProductShow({
             <div className="mx-auto max-w-7xl space-y-6 px-2.5 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
                 {/* Back Link */}
                 <div className="hidden sm:block">
-                    <Link
-                        href="/shop"
-                        className="inline-flex items-center gap-1.5 text-xs text-brand-500 transition-colors hover:text-brand-900"
+                    <button
+                        type="button"
+                        onClick={() => {
+                            let targetUrl = '/shop';
+                            try {
+                                sessionStorage.setItem('akm_shop_catalog_restore', '1');
+                                const lastUrl = sessionStorage.getItem('akm_shop_last_url');
+                                if (lastUrl && lastUrl.startsWith('/shop')) {
+                                    targetUrl = lastUrl;
+                                }
+                            } catch {
+                                targetUrl = '/shop';
+                            }
+                            router.visit(targetUrl);
+                        }}
+                        className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-brand-500 transition-colors hover:text-brand-900"
                     >
                         <ArrowLeft className="h-3.5 w-3.5" />
                         <span>Kembali ke Katalog</span>
-                    </Link>
+                    </button>
                 </div>
 
                 {/* Main Product Layout */}

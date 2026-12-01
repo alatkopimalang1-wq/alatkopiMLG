@@ -102,15 +102,15 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
                     </h3>
                 </div>
 
-                <div className="mt-1.5 flex items-center justify-between border-t border-stone-100 pt-1.5 dark:border-stone-800">
-                    <div>
+                <div className="mt-1.5 flex items-center justify-between gap-1.5 border-t border-stone-100 pt-1.5 dark:border-stone-800">
+                    <div className="min-w-0">
                         <div
-                            className={`leading-tight font-black text-brand-700 dark:text-emerald-400 ${
+                            className={`leading-tight font-black tabular-nums text-brand-700 dark:text-emerald-400 ${
                                 gridDensity === 'compact'
-                                    ? 'text-[10px] sm:text-[11px]'
-                                    : gridDensity === 'comfortable'
                                     ? 'text-xs sm:text-sm'
-                                    : 'text-[11px] sm:text-xs'
+                                    : gridDensity === 'comfortable'
+                                    ? 'text-base sm:text-lg'
+                                    : 'text-sm sm:text-base'
                             }`}
                         >
                             Rp{' '}
@@ -128,7 +128,7 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
                                   )}
                         </div>
                         {hasMultipleVariants && (
-                            <span className="block text-[9px] font-medium text-stone-500 dark:text-stone-400">
+                            <span className="block text-[10px] font-medium tabular-nums text-stone-500 sm:text-[11px] dark:text-stone-400">
                                 s/d Rp{' '}
                                 {formatRp(
                                     product.max_price ||
@@ -140,7 +140,7 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
                             </span>
                         )}
                         {!hasMultipleVariants && singleVariant && !isDefaultStandardVariant(singleVariant.label) && (
-                            <span className="block text-[9px] font-medium text-stone-500 dark:text-stone-400">
+                            <span className="block text-[10px] font-medium text-stone-500 sm:text-[11px] dark:text-stone-400">
                                 {singleVariant.label}
                             </span>
                         )}

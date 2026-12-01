@@ -41,12 +41,64 @@ interface ShopIndexProps {
     };
 }
 
+const SHOP_STATE_KEY = 'akm_shop_catalog_state';
+const SHOP_RESTORE_KEY = 'akm_shop_catalog_restore';
+const SHOP_LAST_URL_KEY = 'akm_shop_last_url';
+
+function buildFilterKey(filters: ShopIndexProps['filters']): string {
+    return [
+        filters.q || '',
+        filters.category || '',
+        filters.series || '',
+        filters.brand || '',
+        filters.sort || '',
+    ].join('|');
+}
+
 export default function ShopIndex({
     products,
     categories = [],
     brands = [],
     filters,
 }: ShopIndexProps) {
+    const currentFilterKey = buildFilterKey(filters);
+
+    const restoredState = useRef<{
+        products: Product[];
+        currentPage: number;
+        scrollY: number;
+    } | null>(null);
+
+    if (restoredState.current === null && typeof window !== 'undefined') {
+        try {
+            const shouldRestore = sessionStorage.getItem(SHOP_RESTORE_KEY) === '1';
+            const raw = sessionStorage.getItem(SHOP_STATE_KEY);
+            if (shouldRestore && raw) {
+                const parsed = JSON.parse(raw);
+                if (
+                    parsed &&
+                    parsed.filterKey === currentFilterKey &&
+                    Array.isArray(parsed.products) &&
+                    parsed.products.length > 0
+                ) {
+                    restoredState.current = {
+                        products: parsed.products,
+                        currentPage: Number(parsed.currentPage) || products.current_page,
+                        scrollY: Number(parsed.scrollY) || 0,
+                    };
+                }
+            }
+            sessionStorage.removeItem(SHOP_RESTORE_KEY);
+        } catch {
+            restoredState.current = null;
+        }
+    }
+
+    const skipInitialProductsSyncRef = useRef<boolean>(restoredState.current !== null);
+    const pendingRestoreScrollRef = useRef<number | null>(
+        restoredState.current ? restoredState.current.scrollY : null,
+    );
+
     const [searchTerm, setSearchTerm] = useState(filters.q || '');
     const [selectedCategory, setSelectedCategory] = useState(
         filters.category || '',
@@ -54,8 +106,12 @@ export default function ShopIndex({
     const [selectedSeries, setSelectedSeries] = useState(filters.series || '');
     const [selectedBrand, setSelectedBrand] = useState(filters.brand || '');
 
-    const [allProducts, setAllProducts] = useState<Product[]>(products.data);
-    const [currentPage, setCurrentPage] = useState(products.current_page);
+    const [allProducts, setAllProducts] = useState<Product[]>(
+        () => restoredState.current?.products ?? products.data,
+    );
+    const [currentPage, setCurrentPage] = useState<number>(
+        () => restoredState.current?.currentPage ?? products.current_page,
+    );
     const [isLoadingMore, setIsLoadingMore] = useState(false);
     const loadMoreSentinelRef = useRef<HTMLDivElement>(null);
     const searchDebounceRef = useRef<NodeJS.Timeout | null>(null);
@@ -132,8 +188,53 @@ export default function ShopIndex({
         setSelectedBrand(filters.brand || '');
     }, [filters.q, filters.category, filters.series, filters.brand]);
 
+    // Restore scroll position after returning from a product detail page
+    useEffect(() => {
+        if (pendingRestoreScrollRef.current === null) return;
+        const targetY = pendingRestoreScrollRef.current;
+        pendingRestoreScrollRef.current = null;
+
+        const restore = () => {
+            window.scrollTo({ top: targetY, behavior: 'instant' as ScrollBehavior });
+        };
+
+        requestAnimationFrame(() => {
+            restore();
+            setTimeout(restore, 80);
+        });
+    }, []);
+
+    // Persist catalog snapshot so returning from a product page lands on the exact product
+    const saveCatalogSnapshot = useCallback(() => {
+        if (typeof window === 'undefined') return;
+        try {
+            const cleanParams = new URLSearchParams(window.location.search);
+            cleanParams.delete('page');
+            const qs = cleanParams.toString();
+            const cleanUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+
+            sessionStorage.setItem(SHOP_LAST_URL_KEY, cleanUrl);
+            sessionStorage.setItem(SHOP_RESTORE_KEY, '1');
+            sessionStorage.setItem(
+                SHOP_STATE_KEY,
+                JSON.stringify({
+                    filterKey: currentFilterKey,
+                    products: allProducts,
+                    currentPage,
+                    scrollY: window.scrollY,
+                }),
+            );
+        } catch {
+            // Ignore storage quota errors
+        }
+    }, [currentFilterKey, allProducts, currentPage]);
+
     // Sync when filters change or products update from server
     useEffect(() => {
+        if (skipInitialProductsSyncRef.current) {
+            skipInitialProductsSyncRef.current = false;
+            return;
+        }
         if (products.current_page === 1) {
             setAllProducts(products.data);
             setCurrentPage(1);
@@ -166,6 +267,7 @@ export default function ShopIndex({
                 page: nextPage,
             },
             {
+                replace: true,
                 preserveState: true,
                 preserveScroll: true,
                 only: ['products'],
@@ -502,7 +604,10 @@ export default function ShopIndex({
                     </div>
                 ) : (
                     <>
-                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
+                        <div
+                            onClickCapture={saveCatalogSnapshot}
+                            className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4"
+                        >
                             {allProducts.map((product) => (
                                 <ProductCard
                                     key={product.id}
