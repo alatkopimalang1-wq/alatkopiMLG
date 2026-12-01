@@ -112,7 +112,7 @@ class ManageHeroSlider extends Page
                     $href = $slide['url'] ?? $slide['ctaHref'] ?? null;
                     if (! $href || $href === '#') {
                         $linkType = 'none';
-                    } elseif (in_array($href, ['/shop', '/cybr', '/shop/cybr', '/shop/byob', '/wholesale', '/jasa-roasting', '/roasting', '/training-barista', '/kursus-barista', '/kunjungi', '/panduan-seduh', '/blog', '/acara', '/tentang'])) {
+                    } elseif (in_array($href, ['/shop', '/cybr', '/shop/cybr', '/shop/byob', '/wholesale', '/jasa-roasting', '/roasting', '/training-barista', '/kursus-barista', '/kunjungi', '/blog', '/acara', '/tentang'])) {
                         $linkType = 'page';
                         $targetPage = $href;
                     } elseif (str_starts_with($href, '/shop?category=') || str_starts_with($href, '/shop?series=')) {
@@ -274,7 +274,6 @@ class ManageHeroSlider extends Page
                                             '/jasa-roasting' => 'Jasa Roasting Kopi Presisi (/jasa-roasting)',
                                             '/training-barista' => 'Training Barista & Sertifikasi (/training-barista)',
                                             '/kunjungi' => 'Roastery & Showroom Malang (/kunjungi)',
-                                            '/panduan-seduh' => 'Panduan Seduh (/panduan-seduh)',
                                             '/blog' => 'Artikel Blog & Catatan Roaster (/blog)',
                                             '/acara' => 'Jadwal Acara & Cupping (/acara)',
                                             '/tentang' => 'Tentang Alat Kopi Malang (/tentang)',

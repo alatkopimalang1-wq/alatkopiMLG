@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Filament\Pages\ManageEquipmentBrands;
-use App\Models\BrewGuide;
 use App\Models\Category;
 use App\Models\Post;
 use App\Models\Product;
@@ -49,7 +48,6 @@ class HomeController extends Controller
             ->orderBy('sort_order')
             ->get();
 
-        $brewGuides = BrewGuide::orderBy('sort_order')->take(4)->get();
         $latestPosts = Post::articles()->published()->latest('published_at')->take(6)->get();
 
         // Flash Sale items (Configured in admin or default seed)
@@ -158,7 +156,6 @@ class HomeController extends Controller
             'newReleaseProducts' => $newReleaseProducts,
             'backInStockProducts' => $backInStockProducts,
             'categories' => $categories,
-            'brewGuides' => $brewGuides,
             'latestPosts' => $latestPosts,
             'upcomingEvents' => [],
             'spotlightProduct' => null,

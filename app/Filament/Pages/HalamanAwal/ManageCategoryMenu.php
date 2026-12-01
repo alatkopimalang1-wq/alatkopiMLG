@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages\HalamanAwal;
 
+use App\Filament\Pages\ManageDesktopMegaMenu;
 use App\Models\Setting;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -89,7 +90,7 @@ class ManageCategoryMenu extends Page
                 'icon' => 'lucide-book-open',
                 'image' => null,
                 'link_type' => 'preset',
-                'preset_url' => '/panduan-seduh',
+                'preset_url' => '/blog',
                 'custom_url' => null,
                 'badge' => null,
             ],
@@ -120,6 +121,9 @@ class ManageCategoryMenu extends Page
             foreach ($existingItems as &$existingItem) {
                 if (! empty($existingItem['icon']) && ! str_contains($existingItem['icon'], '-')) {
                     $existingItem['icon'] = 'lucide-'.$existingItem['icon'];
+                }
+                if (empty($existingItem['category_url']) && ($existingItem['link_type'] ?? '') === 'category' && ! empty($existingItem['url'])) {
+                    $existingItem['category_url'] = $existingItem['url'];
                 }
             }
             unset($existingItem);
@@ -216,6 +220,7 @@ class ManageCategoryMenu extends Page
                                         ->label('Tujuan Tautan')
                                         ->options([
                                             'preset' => 'Pilih Halaman Alat Kopi Malang',
+                                            'category' => 'Pilih Kategori Produk',
                                             'custom' => 'Tautan Kustom Sendiri',
                                         ])
                                         ->default('preset')
@@ -233,16 +238,23 @@ class ManageCategoryMenu extends Page
                                             '/cybr' => 'Studio C.Y.B.R: Racik Blend Kopi Mandiri (/cybr)',
                                             '/shop/cybr' => 'Studio C.Y.B.R (/shop/cybr)',
                                             '/shop/byob' => 'Studio C.Y.B.R (Legacy /shop/byob)',
-                                            '/panduan-seduh' => 'Panduan Seduh: Resep & Teknik',
                                             '/wholesale' => 'Grosir B2B: Kemitraan & Pasokan Kafe',
                                             '/jasa-roasting' => 'Jasa Roasting: Layanan Sangrai Kopi (/jasa-roasting)',
                                             '/training-barista' => 'Training Barista: Kursus & Sertifikasi (/training-barista)',
                                             '/kunjungi' => 'Showroom: Kunjungan & Slow Bar Malang',
+                                            '/kategori' => 'Halaman Semua Kategori (/kategori)',
                                             '/shop' => 'Semua Katalog Kopi',
                                             '/tentang' => 'Tentang Alat Kopi Malang (/tentang)',
                                             '/tentang-kami' => 'Tentang Alat Kopi Malang (Legacy)',
                                         ])
                                         ->default('/shop'),
+
+                                    Select::make('category_url')
+                                        ->label('Pilih Kategori Produk')
+                                        ->visible(fn ($get) => ($get('link_type') ?? 'preset') === 'category')
+                                        ->searchable()
+                                        ->options(fn () => ManageDesktopMegaMenu::getCategoryUrlOptions())
+                                        ->placeholder('Cari atau pilih salah satu kategori produk...'),
 
                                     TextInput::make('custom_url')
                                         ->label('Ketik Alamat URL Tujuan')
@@ -267,9 +279,12 @@ class ManageCategoryMenu extends Page
                 $imagePath = is_array($item['image']) ? array_values($item['image'])[0] : $item['image'];
             }
 
-            $resolvedUrl = ($item['link_type'] ?? 'preset') === 'preset'
-                ? ($item['preset_url'] ?? '/shop')
-                : ($item['custom_url'] ?? '/shop');
+            $linkType = $item['link_type'] ?? 'preset';
+            $resolvedUrl = match ($linkType) {
+                'preset' => $item['preset_url'] ?? '/shop',
+                'category' => $item['category_url'] ?? '/shop',
+                default => $item['custom_url'] ?? '/shop',
+            };
 
             $badge = ! empty($item['badge']) ? trim($item['badge']) : null;
 
@@ -279,8 +294,9 @@ class ManageCategoryMenu extends Page
                 'visual_type' => $item['visual_type'] ?? 'icon',
                 'icon' => $item['icon'] ?? 'lucide-coffee',
                 'image' => $imagePath,
-                'link_type' => $item['link_type'] ?? 'preset',
+                'link_type' => $linkType,
                 'preset_url' => $item['preset_url'] ?? null,
+                'category_url' => $item['category_url'] ?? null,
                 'custom_url' => $item['custom_url'] ?? null,
                 'url' => $resolvedUrl,
                 'badge' => $badge,

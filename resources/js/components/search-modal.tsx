@@ -12,7 +12,7 @@ import {
     TrendingUp,
     X,
 } from 'lucide-react';
-import type { BrewGuide, Product } from '@/types/sanubari';
+import type { Product } from '@/types/sanubari';
 import { formatRupiah, t } from '@/lib/trans';
 
 interface SearchModalProps {
@@ -48,7 +48,6 @@ export const SearchModal: React.FC<SearchModalProps> = ({
     }, []);
     const [recommended, setRecommended] = useState<Product[]>([]);
     const [products, setProducts] = useState<Product[]>([]);
-    const [guides, setGuides] = useState<BrewGuide[]>([]);
 
     const inputRef = useRef<HTMLInputElement>(null);
     const debounceRef = useRef<NodeJS.Timeout | null>(null);
@@ -100,7 +99,6 @@ export const SearchModal: React.FC<SearchModalProps> = ({
         const trimmed = query.trim();
         if (!trimmed) {
             setProducts([]);
-            setGuides([]);
             setLoading(false);
             return;
         }
@@ -111,7 +109,6 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                 .then((res) => res.json())
                 .then((data) => {
                     setProducts(data.products || []);
-                    setGuides(data.guides || []);
                     setLoading(false);
                 })
                 .catch(() => {
@@ -421,42 +418,9 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                                         </div>
                                     )}
 
-                                    {/* Brew Guides Matches */}
-                                    {guides.length > 0 && (
-                                        <div>
-                                            <div className="mb-2 flex items-center gap-2 text-xs font-bold text-brand-700">
-                                                <BookOpen className="h-4 w-4 text-accent-copper" />
-                                                <span>
-                                                    Panduan Seduh Terkait
-                                                </span>
-                                            </div>
-                                            <div className="space-y-2">
-                                                {guides.map((guide) => (
-                                                    <Link
-                                                        key={guide.id}
-                                                        href={`/panduan-seduh/${guide.slug}`}
-                                                        onClick={onClose}
-                                                        className="group hover:bg-sand-100 flex items-center justify-between rounded-xl p-2.5 transition-colors duration-150 active:scale-[0.98]"
-                                                    >
-                                                        <div className="flex items-center gap-2.5">
-                                                            <Coffee className="h-4 w-4 text-accent-copper" />
-                                                            <span className="text-sm font-semibold text-brand-950 transition-colors group-hover:text-accent-copper">
-                                                                {t(guide.title)}
-                                                            </span>
-                                                        </div>
-                                                        <span className="text-xs font-medium text-brand-600">
-                                                            {guide.method}
-                                                        </span>
-                                                    </Link>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    )}
-
                                     {/* No Results Fallback */}
                                     {!loading &&
-                                        products.length === 0 &&
-                                        guides.length === 0 && (
+                                        products.length === 0 && (
                                             <div className="space-y-3 py-10 text-center">
                                                 <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-sand-200/60 text-brand-600">
                                                     <Search className="h-6 w-6" />

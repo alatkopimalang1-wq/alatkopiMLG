@@ -26,7 +26,6 @@ import {
 import { PublicLayout } from '@/layouts/public-layout';
 import type {
     BackInStockItem,
-    BrewGuide,
     Category,
     Event,
     FlashSaleProduct,
@@ -151,7 +150,6 @@ interface WelcomeProps {
     newReleaseProducts?: NewReleaseItem[];
     backInStockProducts?: BackInStockItem[];
     categories: Category[];
-    brewGuides: BrewGuide[];
     latestPosts: Post[];
     upcomingEvents: Event[];
     spotlightProduct?: Product;
@@ -222,7 +220,6 @@ export default function Welcome({
     newReleaseProducts = [],
     backInStockProducts = [],
     categories = [],
-    brewGuides = [],
     latestPosts = [],
     spotlightProduct,
     videoReels = [],
@@ -393,38 +390,7 @@ export default function Welcome({
         };
     });
 
-    const guideItems: EditorialItem[] = brewGuides.map((guide) => {
-        const title =
-            typeof guide.title === 'string'
-                ? guide.title
-                : (guide.title as any)?.id || '';
-        const excerpt =
-            typeof guide.description === 'string'
-                ? guide.description
-                : (guide.description as any)?.id ||
-                  `Metode seduh ${guide.method} rasio ${guide.ratio} dengan tingkat kesulitan ${guide.difficulty}.`;
-        return {
-            id: `guide-${guide.id}`,
-            type: 'guide',
-            badge: 'Panduan Seduh',
-            subBadge: guide.brew_time || guide.method,
-            title,
-            excerpt,
-            href: `/panduan-seduh/${guide.slug}`,
-            coverImage:
-                guide.cover_image ||
-                'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=800&q=80',
-            actionText: 'Lihat Panduan',
-        };
-    });
-
-    // Interleave posts and brew guides for dynamic editorial flow
-    const combinedEditorialItems: EditorialItem[] = [];
-    const maxEditorialLen = Math.max(postItems.length, guideItems.length);
-    for (let i = 0; i < maxEditorialLen; i++) {
-        if (i < postItems.length) combinedEditorialItems.push(postItems[i]);
-        if (i < guideItems.length) combinedEditorialItems.push(guideItems[i]);
-    }
+    const combinedEditorialItems: EditorialItem[] = postItems;
 
     const resolvedEditorialItems: EditorialItem[] = React.useMemo(() => {
         const isManual = settings?.home_editorial_source === 'manual';
@@ -507,10 +473,10 @@ export default function Welcome({
             },
             {
                 id: 'cat-5',
-                label: 'Panduan Seduh',
+                label: 'Blog Kopi',
                 iconKey: 'book-open',
                 image: null as string | null,
-                href: '/panduan-seduh',
+                href: '/blog',
                 badge: null as string | null,
             },
             {
@@ -1025,50 +991,6 @@ export default function Welcome({
                 />
 
                 {/* ============================================================== */}
-                {/* 2.8 PROMO BANNER ANIMASI: SANUBARI COFFEE CATERING (DI ATAS LARIS MANIS) */}
-                {/* Gambar animasi dengan judul & deskripsi floating mengarah ke   */}
-                {/* halaman coffee catering (/coffee-catering)                     */}
-                {/* ============================================================== */}
-                {(settings?.home_catering_banner_enable ?? true) && (
-                    <section className="mx-auto w-full max-w-7xl px-2.5 sm:px-6 lg:px-8">
-                        <Link
-                            href={
-                                settings?.home_catering_banner_href ||
-                                '/coffee-catering'
-                            }
-                            className="group relative block w-full overflow-hidden rounded-2xl border border-brand-200/60 shadow-md transition-all duration-500 hover:shadow-2xl sm:rounded-3xl"
-                        >
-                            {/* Background Container with Animated Zooming Image */}
-                            <div className="relative aspect-[21/9] w-full overflow-hidden bg-brand-950">
-                                <img
-                                    src={
-                                        resolveCategoryImageUrl(
-                                            settings?.home_catering_banner_image,
-                                        ) ||
-                                        settings?.home_catering_banner_image ||
-                                        'https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=1600&q=80'
-                                    }
-                                    alt={
-                                        settings?.home_catering_banner_title ||
-                                        'Sanubari Coffee Catering'
-                                    }
-                                    className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
-                                    loading="lazy"
-                                    onError={(e) => {
-                                        const target = e.currentTarget;
-                                        const fallback =
-                                            'https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=1600&q=80';
-                                        if (target.src !== fallback) {
-                                            target.src = fallback;
-                                        }
-                                    }}
-                                />
-                            </div>
-                        </Link>
-                    </section>
-                )}
-
-                {/* ============================================================== */}
                 {/* 3. LARIS MANIS (Artatix 1:1 "Laris Manis" Curated Banners)       */}
                 {/* Centered Heading + 3-Card Banner Display with Bottom Title Pill  */}
                 {/* ============================================================== */}
@@ -1374,51 +1296,7 @@ export default function Welcome({
                 )}
 
                 {/* ============================================================== */}
-                {/* 4.5 PROMO BANNER ANIMASI: BOOKING TEMPAT ACARA & KOMUNITAS     */}
-                {/* Gambar animasi dengan judul & deskripsi floating mengarah ke   */}
-                {/* halaman booking tempat (/booking-tempat)                       */}
-                {/* ============================================================== */}
-                {(settings?.home_booking_banner_enable ?? true) && (
-                    <section className="mx-auto w-full max-w-7xl px-2.5 sm:px-6 lg:px-8">
-                        <Link
-                            href={
-                                settings?.home_booking_banner_href ||
-                                '/booking-tempat'
-                            }
-                            className="group relative block w-full overflow-hidden rounded-2xl border border-brand-200/60 shadow-md transition-all duration-500 hover:shadow-2xl sm:rounded-3xl"
-                        >
-                            {/* Background Container with Animated Zooming Image */}
-                            <div className="relative aspect-[21/9] w-full overflow-hidden bg-brand-950">
-                                <img
-                                    src={
-                                        resolveCategoryImageUrl(
-                                            settings?.home_booking_banner_image,
-                                        ) ||
-                                        settings?.home_booking_banner_image ||
-                                        'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1600&q=80'
-                                    }
-                                    alt={
-                                        settings?.home_booking_banner_title ||
-                                        'Booking Tempat di Alat Kopi Malang'
-                                    }
-                                    className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
-                                    loading="lazy"
-                                    onError={(e) => {
-                                        const target = e.currentTarget;
-                                        const fallback =
-                                            'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1600&q=80';
-                                        if (target.src !== fallback) {
-                                            target.src = fallback;
-                                        }
-                                    }}
-                                />
-                            </div>
-                        </Link>
-                    </section>
-                )}
-
-                {/* ============================================================== */}
-                {/* 4.6 BACK IN STOCK SECTION (Max 4 Products, below Booking Tempat) */}
+                {/* 4.6 BACK IN STOCK SECTION (Max 4 Products) */}
                 {/* ============================================================== */}
                 <BackInStockSection
                     products={backInStockProducts}
@@ -1433,50 +1311,6 @@ export default function Welcome({
                         settings?.home_back_in_stock_is_active !== 0
                     }
                 />
-
-                {/* ============================================================== */}
-                {/* 5.05 PROMO BANNER ANIMASI: RESEP & PANDUAN SEDUH KOPI          */}
-                {/* Banner animasi dengan judul & deskripsi floating mengarah ke   */}
-                {/* halaman resep seduh (/panduan-seduh atau /resep-seduh)         */}
-                {/* ============================================================== */}
-                {(settings?.home_brew_banner_enable ?? true) && (
-                    <section className="mx-auto w-full max-w-7xl px-2.5 sm:px-6 lg:px-8">
-                        <Link
-                            href={
-                                settings?.home_brew_banner_href ||
-                                '/panduan-seduh'
-                            }
-                            className="group relative block w-full overflow-hidden rounded-2xl border border-brand-200/60 shadow-md transition-all duration-500 hover:shadow-2xl sm:rounded-3xl"
-                        >
-                            {/* Background Container with Animated Zooming Image */}
-                            <div className="relative aspect-[21/9] w-full overflow-hidden bg-brand-950">
-                                <img
-                                    src={
-                                        resolveCategoryImageUrl(
-                                            settings?.home_brew_banner_image,
-                                        ) ||
-                                        settings?.home_brew_banner_image ||
-                                        'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=1600&q=80'
-                                    }
-                                    alt={
-                                        settings?.home_brew_banner_title ||
-                                        'Resep Seduh Kopi Sanubari'
-                                    }
-                                    className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
-                                    loading="lazy"
-                                    onError={(e) => {
-                                        const target = e.currentTarget;
-                                        const fallback =
-                                            'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=1600&q=80';
-                                        if (target.src !== fallback) {
-                                            target.src = fallback;
-                                        }
-                                    }}
-                                />
-                            </div>
-                        </Link>
-                    </section>
-                )}
 
                 {/* ============================================================== */}
                 {/* 5.1 COVERFLOW SLIDER: MITRA KEDAI & RUANG KOPI (MALANG)        */}

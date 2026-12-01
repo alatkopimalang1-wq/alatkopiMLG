@@ -127,10 +127,7 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
         url.startsWith('/categories') ||
         url.startsWith('/shop');
     const isJournalActive =
-        url.startsWith('/blog') ||
-        url.startsWith('/en/blog') ||
-        url.startsWith('/panduan-seduh') ||
-        url.startsWith('/en/brew-guide');
+        url.startsWith('/blog') || url.startsWith('/en/blog');
     const isCartActive =
         isCartOpen || url.startsWith('/keranjang') || url.startsWith('/cart');
 
@@ -437,28 +434,6 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
                         >
                             {isEn ? 'Showroom Malang' : 'Showroom Malang'}
                         </Link>
-                        <Link
-                            href={isEn ? '/en/booking' : '/booking-tempat'}
-                            className="transition-colors hover:text-white"
-                        >
-                            {isEn ? 'Space Booking' : 'Booking Tempat'}
-                        </Link>
-                        <Link
-                            href={
-                                isEn
-                                    ? '/en/coffee-catering'
-                                    : '/coffee-catering'
-                            }
-                            className="transition-colors hover:text-white"
-                        >
-                            {isEn ? 'Coffee Catering' : 'Coffee Catering'}
-                        </Link>
-                        <Link
-                            href="/panduan-seduh"
-                            className="transition-colors hover:text-white"
-                        >
-                            {isEn ? 'Brew Guides & FAQ' : 'Panduan & FAQ'}
-                        </Link>
                     </div>
 
                     {/* Right: Location Link */}
@@ -764,46 +739,18 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
                                         >
                                             Showroom Mesin Alat Kopi Malang
                                         </Link>
-                                        <Link
-                                            href="/booking-tempat"
-                                            onClick={() =>
-                                                setMobileMenuOpen(false)
-                                            }
-                                            className="block py-1 text-sm font-bold text-accent-copper"
-                                        >
-                                            Booking Tempat Acara (50+ Orang)
-                                        </Link>
-                                        <Link
-                                            href="/coffee-catering"
-                                            onClick={() =>
-                                                setMobileMenuOpen(false)
-                                            }
-                                            className="block py-1 text-sm font-bold text-accent-copper"
-                                        >
-                                            Coffee Catering (Min. 200 Cup)
-                                        </Link>
                                     </div>
                                 </div>
 
-                                {/* Section 3: Cerita & Panduan */}
+                                {/* Section 3: Cerita & Artikel */}
                                 <div className="space-y-2">
                                     <span className="block text-xs font-extrabold tracking-wider text-brand-600 uppercase">
                                         3.{' '}
                                         {isEn
-                                            ? 'Story & Brew Guides'
-                                            : 'Cerita & Panduan'}
+                                            ? 'Story & Articles'
+                                            : 'Cerita & Artikel'}
                                     </span>
                                     <div className="space-y-1 pl-2">
-                                        <Link
-                                            href="/panduan-seduh"
-                                            onClick={() =>
-                                                setMobileMenuOpen(false)
-                                            }
-                                            className="block py-1.5 text-base font-bold text-brand-950"
-                                        >
-                                            Panduan Resep Seduh (V60, Espresso,
-                                            Cold Brew)
-                                        </Link>
                                         <Link
                                             href="/tentang"
                                             onClick={() =>
@@ -1062,12 +1009,6 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
 
                 const defaultCol3Links = [
                     {
-                        label: 'Resep & Panduan Seduh',
-                        url: isEn ? '/en/brew-guide' : '/panduan-seduh',
-                        is_external: false,
-                        is_active: true,
-                    },
-                    {
                         label: 'Flash Sale Kopi Pilihan',
                         url: isEn ? '/en/flash-sale' : '/flash-sale',
                         is_external: false,
@@ -1076,22 +1017,6 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
                     {
                         label: 'Public Cupping & Workshop',
                         url: isEn ? '/en/events' : '/acara',
-                        is_external: false,
-                        is_active: true,
-                    },
-                    {
-                        label: isEn
-                            ? 'Space & Venue Booking'
-                            : 'Booking Tempat Acara (50+ Orang)',
-                        url: isEn ? '/en/booking' : '/booking-tempat',
-                        is_external: false,
-                        is_active: true,
-                    },
-                    {
-                        label: isEn
-                            ? 'Coffee Catering (Min. 200 Cups)'
-                            : 'Coffee Catering (Min. 200 Cup)',
-                        url: isEn ? '/en/coffee-catering' : '/coffee-catering',
                         is_external: false,
                         is_active: true,
                     },

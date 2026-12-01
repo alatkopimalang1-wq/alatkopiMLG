@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Filament\Pages\ManageDesktopMegaMenu;
 use App\Filament\Pages\ManageEquipmentBrands;
-use App\Models\BrewGuide;
 use App\Models\Category;
 use App\Models\EquipmentBundle;
 use App\Models\FixedBundle;
@@ -275,15 +274,10 @@ class ShopController extends Controller
             ->get()
             ->map(fn (EquipmentBundle $b) => $b->toProductCardArray());
 
-        $guides = BrewGuide::where('title', 'like', "%{$q}%")
-            ->orWhere('brew_method', 'like', "%{$q}%")
-            ->take(3)
-            ->get();
-
         return response()->json([
             'query' => $q,
             'products' => $fixedBundles->concat($bundles)->concat($products)->take(10)->values(),
-            'guides' => $guides,
+            'guides' => [],
         ]);
     }
 }

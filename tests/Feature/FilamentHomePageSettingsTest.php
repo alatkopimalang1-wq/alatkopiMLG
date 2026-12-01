@@ -341,3 +341,37 @@ test('admin can choose jasa roasting as target page in category menu and hero sl
     $savedHeroSlides = Setting::get('home_hero_slides');
     expect($savedHeroSlides[0]['url'])->toBe('/jasa-roasting');
 });
+
+test('menu kategori dapat memilih kategori produk sebagai tautan tujuan', function () {
+    $user = User::factory()->create(['role' => 'admin']);
+    $this->actingAs($user);
+
+    $cat = \App\Models\Category::create([
+        'name' => ['id' => 'Timbangan Kopi', 'en' => 'Coffee Scales'],
+        'slug' => 'timbangan-kopi-uji',
+        'sort_order' => 1,
+    ]);
+
+    Livewire::test(ManageCategoryMenu::class)
+        ->assertSuccessful()
+        ->set('data.home_category_menu_items', [
+            [
+                'label' => 'Timbangan',
+                'visual_type' => 'icon',
+                'icon' => 'lucide-scale',
+                'image' => null,
+                'link_type' => 'category',
+                'category_url' => '/shop?category=timbangan-kopi-uji',
+                'preset_url' => null,
+                'custom_url' => null,
+                'badge' => null,
+            ],
+        ])
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $saved = Setting::get('home_category_menu_items');
+    expect($saved[0]['link_type'])->toBe('category')
+        ->and($saved[0]['category_url'])->toBe('/shop?category=timbangan-kopi-uji')
+        ->and($saved[0]['url'])->toBe('/shop?category=timbangan-kopi-uji');
+});

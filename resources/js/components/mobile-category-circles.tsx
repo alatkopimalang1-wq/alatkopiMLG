@@ -66,9 +66,9 @@ export const MobileCategoryCircles: React.FC = () => {
             icon: <Package className="h-6 w-6 text-emerald-600" />,
         },
         {
-            id: 'guide',
-            label: 'Panduan',
-            href: '/panduan-seduh',
+            id: 'blog',
+            label: 'Blog',
+            href: '/blog',
             icon: <Compass className="h-6 w-6 text-brand-700" />,
         },
     ];

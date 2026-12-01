@@ -17,7 +17,6 @@ use App\Http\Controllers\PosController;
 use App\Http\Controllers\ShippingController;
 use App\Http\Controllers\ShopController;
 use App\Http\Middleware\EnsurePosRole;
-use App\Models\BrewGuide;
 use App\Models\Category;
 use App\Models\Post;
 use App\Models\Product;
@@ -44,18 +43,8 @@ Route::get('/training-barista', [ContentController::class, 'baristaTraining'])->
 Route::get('/kursus-barista', [ContentController::class, 'baristaTraining'])->name('barista-training.kursus');
 Route::get('/barista-training', [ContentController::class, 'baristaTraining'])->name('barista-training.alias');
 Route::get('/kunjungi', [ContentController::class, 'visit'])->name('visit');
-Route::get('/booking-tempat', [ContentController::class, 'booking'])->name('booking');
-Route::get('/booking', [ContentController::class, 'booking'])->name('booking.alias');
-Route::get('/sewa-tempat', [ContentController::class, 'booking'])->name('booking.sewa');
-Route::get('/coffee-catering', [ContentController::class, 'coffeeCatering'])->name('coffee-catering');
-Route::get('/catering', [ContentController::class, 'coffeeCatering'])->name('coffee-catering.catering');
-Route::get('/catering-kopi', [ContentController::class, 'coffeeCatering'])->name('coffee-catering.kopi');
 Route::get('/kunjungi/{slug}', [ContentController::class, 'customVisit'])->name('visit.custom');
 Route::get('/halaman/{slug}', [ContentController::class, 'customVisit'])->name('visit.halaman');
-Route::get('/panduan-seduh', [ContentController::class, 'brewGuides'])->name('brew-guides.index');
-Route::get('/resep-seduh', [ContentController::class, 'brewGuides'])->name('brew-guides.resep');
-Route::get('/resep-seduh-v60-japanese-ice', [ContentController::class, 'brewGuides'])->name('brew-guides.v60-japanese');
-Route::get('/panduan-seduh/{slug}', [ContentController::class, 'brewGuideDetail'])->name('brew-guides.show');
 Route::get('/blog', [ContentController::class, 'blog'])->name('blog.index');
 Route::get('/blog/{slug}', [ContentController::class, 'blogDetail'])->name('blog.show');
 Route::get('/acara', [ContentController::class, 'events'])->name('events.index');
@@ -109,15 +98,7 @@ Route::prefix('en')->as('en.')->group(function () {
     Route::get('/barista-training', [ContentController::class, 'baristaTraining'])->name('barista-training');
     Route::get('/training-barista', [ContentController::class, 'baristaTraining'])->name('barista-training.alias');
     Route::get('/visit', [ContentController::class, 'visit'])->name('visit');
-    Route::get('/booking', [ContentController::class, 'booking'])->name('booking');
-    Route::get('/space-booking', [ContentController::class, 'booking'])->name('booking.space');
-    Route::get('/venue-rental', [ContentController::class, 'booking'])->name('booking.venue');
-    Route::get('/booking-tempat', [ContentController::class, 'booking'])->name('booking.id-alias');
-    Route::get('/coffee-catering', [ContentController::class, 'coffeeCatering'])->name('coffee-catering');
-    Route::get('/catering', [ContentController::class, 'coffeeCatering'])->name('coffee-catering.alias');
     Route::get('/visit/{slug}', [ContentController::class, 'customVisit'])->name('visit.custom');
-    Route::get('/brew-guide', [ContentController::class, 'brewGuides'])->name('brew-guides.index');
-    Route::get('/brew-guide/{slug}', [ContentController::class, 'brewGuideDetail'])->name('brew-guides.show');
     Route::get('/blog', [ContentController::class, 'blog'])->name('blog.index');
     Route::get('/blog/{slug}', [ContentController::class, 'blogDetail'])->name('blog.show');
     Route::get('/events', [ContentController::class, 'events'])->name('events.index');
@@ -134,7 +115,7 @@ Route::prefix('en')->as('en.')->group(function () {
 
 // Dynamic Custom Pages (Format /kunjungi) via Direct Slug
 Route::get('/{slug}', [ContentController::class, 'customVisit'])
-    ->where('slug', '^(?!admin|pos|api|auth|akun|account|dashboard|settings|storage|build|en|shop|cybr|byob|kategori|categories|tentang|wholesale|jasa-roasting|roasting|training-barista|kursus-barista|barista-training|kunjungi|halaman|booking-tempat|booking|sewa-tempat|coffee-catering|catering|catering-kopi|panduan-seduh|resep-seduh-v60-japanese-ice|blog|acara|video|reels|keranjang|checkout|pesanan|lacak-pesanan|legal|syarat-ketentuan-preorder|sitemap\.xml)[a-zA-Z0-9\-_]+$')
+    ->where('slug', '^(?!admin|pos|api|auth|akun|account|dashboard|settings|storage|build|en|shop|cybr|byob|kategori|categories|tentang|wholesale|jasa-roasting|roasting|training-barista|kursus-barista|barista-training|kunjungi|halaman|blog|acara|video|reels|keranjang|checkout|pesanan|lacak-pesanan|legal|syarat-ketentuan-preorder|sitemap\.xml)[a-zA-Z0-9\-_]+$')
     ->name('visit.direct');
 
 // XML Sitemap
@@ -142,14 +123,13 @@ Route::get('/sitemap.xml', function () {
     $products = Product::active()->get();
     $categories = Category::all();
     $posts = Post::published()->get();
-    $guides = BrewGuide::all();
 
     $xml = '<?xml version="1.0" encoding="UTF-8"?>';
     $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
 
     $staticRoutes = [
-        '/', '/flash-sale', '/shop', '/tentang', '/wholesale', '/jasa-roasting', '/roasting', '/training-barista', '/kunjungi', '/panduan-seduh', '/blog', '/acara', '/video', '/reels', '/keranjang',
-        '/en', '/en/flash-sale', '/en/shop', '/en/about', '/en/wholesale', '/en/roasting', '/en/barista-training', '/en/visit', '/en/brew-guide', '/en/blog', '/en/events', '/en/videos', '/en/reels', '/en/cart',
+        '/', '/flash-sale', '/shop', '/tentang', '/wholesale', '/jasa-roasting', '/roasting', '/training-barista', '/kunjungi', '/blog', '/acara', '/video', '/reels', '/keranjang',
+        '/en', '/en/flash-sale', '/en/shop', '/en/about', '/en/wholesale', '/en/roasting', '/en/barista-training', '/en/visit', '/en/blog', '/en/events', '/en/videos', '/en/reels', '/en/cart',
     ];
 
     foreach ($staticRoutes as $r) {
@@ -173,11 +153,6 @@ Route::get('/sitemap.xml', function () {
     foreach ($posts as $post) {
         $xml .= '<url><loc>'.url('/blog/'.$post->slug).'</loc><lastmod>'.$post->updated_at->toAtomString().'</lastmod><priority>0.7</priority></url>';
         $xml .= '<url><loc>'.url('/en/blog/'.$post->slug).'</loc><lastmod>'.$post->updated_at->toAtomString().'</lastmod><priority>0.7</priority></url>';
-    }
-
-    foreach ($guides as $guide) {
-        $xml .= '<url><loc>'.url('/panduan-seduh/'.$guide->slug).'</loc><priority>0.7</priority></url>';
-        $xml .= '<url><loc>'.url('/en/brew-guide/'.$guide->slug).'</loc><priority>0.7</priority></url>';
     }
 
     $xml .= '</urlset>';

@@ -265,7 +265,6 @@ class ManageDesktopMegaMenu extends Page
             '/jasa-roasting' => 'Layanan Jasa Roasting (/jasa-roasting)',
             '/kunjungi' => 'Showroom & Slow Bar Malang (/kunjungi)',
             '/tentang' => 'Tentang Alat Kopi Malang (/tentang)',
-            '/panduan-seduh' => 'Panduan Seduh Resep Kopi (/panduan-seduh)',
             '/blog' => 'Jurnal & Artikel Kopi (/blog)',
         ];
     }

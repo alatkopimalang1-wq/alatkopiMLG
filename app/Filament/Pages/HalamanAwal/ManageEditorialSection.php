@@ -56,14 +56,14 @@ class ManageEditorialSection extends Page
                 'actionText' => 'Baca Artikel',
             ],
             [
-                'badge' => 'PANDUAN SEDUH',
+                'badge' => 'ARTIKEL',
                 'subBadge' => '2:45 menit',
                 'title' => 'V60 Pour Over — Bersih, Terang & Manis',
-                'excerpt' => 'Resep andalan tim Alat Kopi Malang untuk mengeluarkan karakter floral dan fruity pada lini Filter Beans.',
+                'excerpt' => 'Catatan tim Alat Kopi Malang untuk mengeluarkan karakter floral dan fruity pada lini Filter Beans.',
                 'cover_url' => 'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=800&q=80',
                 'coverImage' => null,
-                'href' => '/panduan-seduh',
-                'actionText' => 'Lihat Panduan',
+                'href' => '/blog',
+                'actionText' => 'Baca Artikel',
             ],
             [
                 'badge' => null,
@@ -76,14 +76,14 @@ class ManageEditorialSection extends Page
                 'actionText' => 'Baca Artikel',
             ],
             [
-                'badge' => 'PANDUAN SEDUH',
+                'badge' => 'ARTIKEL',
                 'subBadge' => '2:00 menit',
                 'title' => 'AeroPress Inverted — Juicy',
                 'excerpt' => 'Metode inverted menghadirkan ekstraksi yang intens dan body yang mantap dengan keasaman segar.',
                 'cover_url' => 'https://images.unsplash.com/photo-1518832553480-cd0e625ed3e6?auto=format&fit=crop&w=800&q=80',
                 'coverImage' => null,
-                'href' => '/panduan-seduh',
-                'actionText' => 'Lihat Panduan',
+                'href' => '/blog',
+                'actionText' => 'Baca Artikel',
             ],
         ];
 

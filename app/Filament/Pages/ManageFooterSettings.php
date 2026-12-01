@@ -64,7 +64,6 @@ class ManageFooterSettings extends Page
             // Kolom 3: Menu Tautan 2
             'column_3_title' => 'Eksplorasi & Seduh',
             'column_3_links' => [
-                ['label' => 'Resep & Panduan Seduh', 'url' => '/panduan-seduh', 'is_external' => false, 'is_active' => true],
                 ['label' => 'C.Y.B.R Custom Blend', 'url' => '/cybr', 'is_external' => false, 'is_active' => true],
                 ['label' => 'Flash Sale Kopi Pilihan', 'url' => '/flash-sale', 'is_external' => false, 'is_active' => true],
                 ['label' => 'Public Cupping & Workshop', 'url' => '/acara', 'is_external' => false, 'is_active' => true],
@@ -260,11 +259,11 @@ class ManageFooterSettings extends Page
                                     TextInput::make('label')
                                         ->label('Nama Tautan')
                                         ->required()
-                                        ->placeholder('cth: Resep & Panduan Seduh'),
+                                        ->placeholder('cth: Jurnal & Blog Kopi'),
                                     TextInput::make('url')
                                         ->label('URL / Rute')
                                         ->required()
-                                        ->placeholder('/panduan-seduh atau https://...'),
+                                        ->placeholder('/blog atau https://...'),
                                     Toggle::make('is_external')
                                         ->label('Buka Tab Baru')
                                         ->inline(false)

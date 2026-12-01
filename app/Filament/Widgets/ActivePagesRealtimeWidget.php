@@ -48,11 +48,8 @@ class ActivePagesRealtimeWidget extends BaseWidget
                         $labels = [
                             '/' => '🏠 Beranda (Home)',
                             '/shop' => '☕ Katalog Produk & Kopi (/shop)',
-                            '/coffee-catering' => '🎉 Coffee Catering (/coffee-catering)',
                             '/byob' => '🎨 Custom Blend CYBR (/byob)',
                             '/cybr' => '🎨 Custom Blend CYBR (/cybr)',
-                            '/booking-tempat' => '🏢 Booking Tempat & Venue (/booking-tempat)',
-                            '/panduan-seduh' => '📖 Resep & Panduan Seduh (/panduan-seduh)',
                             '/kunjungi' => '📍 Kunjungi Kedai & Slow Bar (/kunjungi)',
                             '/wholesale' => '🤝 B2B & Wholesale (/wholesale)',
                             '/jasa-roasting' => '🔥 Jasa Roasting Kopi (/jasa-roasting)',
