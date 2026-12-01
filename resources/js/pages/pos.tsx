@@ -730,7 +730,7 @@ function PosContent({
         cashier.is_admin || cashier.role === 'admin' || cashier.id === 1,
     );
     const isStaffRestricted = Boolean(
-        cashier.is_staff_restricted ?? (!isOwner && !isAdmin && cashier.role === 'kasir'),
+        cashier.is_staff_restricted ?? !isOwner,
     );
     const canAccessProfitLoss = Boolean(
         cashier.can_view_profit_loss ?? (isOwner || isAdmin),

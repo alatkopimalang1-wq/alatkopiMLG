@@ -35,7 +35,7 @@ class PosController extends Controller
         $categories = $this->getPosCategories();
 
         $user = auth()->user();
-        $isStaffCashier = (bool) ($user && $user->isKasir() && ! $user->isAdmin() && ! $user->isOwner());
+        $isStaffCashier = (bool) ($user && ! $user->isOwner());
 
         $recentOrdersQuery = Order::where(function ($query) {
             $query->where('order_number', 'like', 'POS-%')
@@ -250,7 +250,7 @@ class PosController extends Controller
                 'is_staff_restricted' => $isStaffCashier,
                 'can_view_profit_loss' => auth()->user() && (auth()->user()->isAdmin() || auth()->user()->isOwner()),
             ],
-            'staffList' => (auth()->user() && (auth()->user()->isOwner() || auth()->user()->isAdmin()))
+            'staffList' => (auth()->user() && auth()->user()->isOwner())
                 ? User::query()
                     ->where(function ($q) {
                         $q->whereIn('pos_role', ['owner', 'admin', 'kasir'])
@@ -523,7 +523,7 @@ class PosController extends Controller
     public function reports(Request $request): JsonResponse
     {
         $user = auth()->user();
-        $isStaffCashier = (bool) ($user && $user->isKasir() && ! $user->isAdmin() && ! $user->isOwner());
+        $isStaffCashier = (bool) ($user && ! $user->isOwner());
 
         $period = $request->input('period', 'daily');
 
@@ -1182,7 +1182,7 @@ class PosController extends Controller
         }
 
         $user = auth()->user();
-        $isStaffCashier = (bool) ($user && $user->isKasir() && ! $user->isAdmin() && ! $user->isOwner());
+        $isStaffCashier = (bool) ($user && ! $user->isOwner());
 
         $flowsQuery = PosCashFlow::whereBetween('recorded_at', [$start, $end]);
         $cashInQuery = PosCashFlow::whereBetween('recorded_at', [$start, $end])->where('type', 'in')->where('payment_method', PosCashFlow::PAYMENT_TUNAI);
@@ -1307,12 +1307,10 @@ class PosController extends Controller
         if ($user && ! $user->isOwner()) {
             $inQuery->where('user_id', $user->id);
             $outQuery->where('user_id', $user->id);
-            if ($user->isKasir() && ! $user->isAdmin()) {
-                $cashSalesQuery->where(function ($q) use ($user) {
-                    $q->where('user_id', $user->id)
-                        ->orWhere('payment_details->cashier_id', $user->id);
-                });
-            }
+            $cashSalesQuery->where(function ($q) use ($user) {
+                $q->where('user_id', $user->id)
+                    ->orWhere('payment_details->cashier_id', $user->id);
+            });
         }
 
         $totalIn = (float) $inQuery->sum('amount');
@@ -1547,7 +1545,7 @@ class PosController extends Controller
     public function orders(Request $request): JsonResponse
     {
         $user = auth()->user();
-        $isStaffCashier = (bool) ($user && $user->isKasir() && ! $user->isAdmin() && ! $user->isOwner());
+        $isStaffCashier = (bool) ($user && ! $user->isOwner());
 
         $filter = $request->input('filter', 'today');
         $search = trim((string) $request->input('search', ''));
