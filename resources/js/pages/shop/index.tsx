@@ -362,7 +362,7 @@ export default function ShopIndex({
                                         : 'border border-sand-200/80 bg-cream-100/80 text-brand-700 hover:bg-cream-100'
                                 }`}
                             >
-                                Semua Alat Kopi
+                                Semua Produk
                             </button>
 
                             {/* Paket Bundling Custom */}
@@ -386,8 +386,10 @@ export default function ShopIndex({
                                 Paket Bundling
                             </button>
 
-                            {/* Dynamic Categories from Admin Dashboard */}
-                            {categories.map((cat) => {
+                            {/* Dynamic Parent Categories from Admin Dashboard */}
+                            {categories
+                                .filter((cat) => !cat.parent_id)
+                                .map((cat) => {
                                 const catName =
                                     typeof cat.name === 'string'
                                         ? cat.name

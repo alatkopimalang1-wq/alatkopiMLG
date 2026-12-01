@@ -157,6 +157,7 @@ class ShopController extends Controller
         }
 
         $categories = Category::withCount('products')
+            ->whereNull('parent_id')
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get()
