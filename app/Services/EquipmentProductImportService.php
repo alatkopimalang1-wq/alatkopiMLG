@@ -33,6 +33,26 @@ class EquipmentProductImportService
         'url_gambar',
     ];
 
+    public const HEADER_ALIASES = [
+        'nama_produk' => ['nama_produk', 'name', 'product_name', 'nama'],
+        'slug' => ['slug'],
+        'brand' => ['brand', 'merek'],
+        'kategori' => ['kategori', 'category', 'categories'],
+        'deskripsi' => ['deskripsi', 'description'],
+        'garansi' => ['garansi', 'warranty'],
+        'status' => ['status'],
+        'channel' => ['channel', 'chanel'],
+        'varian' => ['varian', 'variant'],
+        'sku' => ['sku'],
+        'berat_gram' => ['berat_gram', 'weight_gr', 'weight_grams', 'weight'],
+        'harga_modal_hpp' => ['harga_modal_hpp', 'buy_price', 'cost_price', 'hpp'],
+        'harga_jual' => ['harga_jual', 'sell_price', 'price'],
+        'harga_coret' => ['harga_coret', 'original_price'],
+        'stok' => ['stok', 'stock_qty', 'stock'],
+        'preorder' => ['preorder', 'is_preorder'],
+        'url_gambar' => ['url_gambar', 'photo_1', 'image_url', 'photo'],
+    ];
+
     /**
      * Generate UTF-8 BOM CSV template content with example rows.
      */
@@ -305,7 +325,7 @@ class EquipmentProductImportService
                 // Upsert variants
                 foreach ($rows as $row) {
                     $label = trim((string) ($row['varian'] ?? ''));
-                    if ($label === '') {
+                    if ($label === '' || strcasecmp($label, 'Standart') === 0) {
                         $label = 'Standard';
                     }
 
@@ -486,7 +506,14 @@ class EquipmentProductImportService
     {
         $assoc = [];
         foreach (self::HEADERS as $key) {
-            $idx = $headerMap[$key] ?? null;
+            $idx = null;
+            $aliases = self::HEADER_ALIASES[$key] ?? [$key];
+            foreach ($aliases as $alias) {
+                if (isset($headerMap[$alias])) {
+                    $idx = $headerMap[$alias];
+                    break;
+                }
+            }
             $assoc[$key] = $idx !== null ? ($row[$idx] ?? '') : '';
         }
 
