@@ -18,6 +18,7 @@ interface MoneyExchangeModalProps {
     isLoading?: boolean;
     isSaving?: boolean;
     defaultDate: string;
+    estimatedDrawerCash?: number;
     onSubmit: (payload: {
         direction: 'tunai_to_qris' | 'qris_to_tunai';
         amount: number;
@@ -36,6 +37,7 @@ export const MoneyExchangeModal: React.FC<MoneyExchangeModalProps> = ({
     isLoading = false,
     isSaving = false,
     defaultDate,
+    estimatedDrawerCash = 0,
     onSubmit,
     onDelete,
     isOwner = false,
@@ -50,11 +52,22 @@ export const MoneyExchangeModal: React.FC<MoneyExchangeModalProps> = ({
 
     if (!isOpen) return null;
 
+    const isInsufficientDrawerCash =
+        direction === 'tunai_to_qris' &&
+        amount !== '' &&
+        Number(amount) > estimatedDrawerCash;
+
     const handleFormSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         const amt = Number(amount) || 0;
         if (amt <= 0) {
             alert('Nominal tukar uang harus lebih dari 0');
+            return;
+        }
+        if (direction === 'tunai_to_qris' && amt > estimatedDrawerCash) {
+            alert(
+                `Estimasi Kas di Laci (Rp ${formatRp(Math.max(0, estimatedDrawerCash))}) kurang dari nominal yang ditukar.`,
+            );
             return;
         }
         await onSubmit({
@@ -169,6 +182,21 @@ export const MoneyExchangeModal: React.FC<MoneyExchangeModalProps> = ({
                                 </button>
                             ))}
                         </div>
+                        {direction === 'tunai_to_qris' && (
+                            <div className="mt-2 flex items-center justify-between rounded-lg bg-stone-100 px-2.5 py-1.5 text-[11px] dark:bg-stone-800">
+                                <span className="text-stone-600 dark:text-stone-300">
+                                    Estimasi Kas di Laci:
+                                </span>
+                                <span className="font-bold text-emerald-700 dark:text-emerald-400">
+                                    Rp {formatRp(Math.max(0, estimatedDrawerCash))}
+                                </span>
+                            </div>
+                        )}
+                        {isInsufficientDrawerCash && (
+                            <p className="mt-1.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                                Estimasi Kas di Laci kurang dari nominal yang ditukar.
+                            </p>
+                        )}
                     </div>
 
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -200,8 +228,8 @@ export const MoneyExchangeModal: React.FC<MoneyExchangeModalProps> = ({
 
                     <button
                         type="submit"
-                        disabled={isSaving}
-                        className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-700 py-2.5 font-bold text-white shadow-sm transition hover:bg-brand-800 active:scale-95 disabled:opacity-50"
+                        disabled={isSaving || isInsufficientDrawerCash}
+                        className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-700 py-2.5 font-bold text-white shadow-sm transition hover:bg-brand-800 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         {isSaving ? (
                             <>

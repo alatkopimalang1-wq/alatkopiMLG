@@ -1463,6 +1463,53 @@ class PosController extends Controller
             }
         }
 
+        if ($validated['direction'] === PosMoneyExchange::DIRECTION_TUNAI_TO_QRIS) {
+            $user = auth()->user();
+            $targetDateStr = $exchangedAt->format('Y-m-d');
+
+            $cashSalesQuery = Order::where(function ($q) {
+                $q->where('order_number', 'like', 'POS-%')->orWhere('payment_details->source', 'pos');
+            })
+                ->where('payment_method', 'cash')
+                ->where('payment_status', 'paid')
+                ->whereDate('created_at', $targetDateStr);
+
+            $cashInQuery = PosCashFlow::whereDate('recorded_at', $targetDateStr)
+                ->where('type', 'in')
+                ->where('payment_method', PosCashFlow::PAYMENT_TUNAI);
+
+            $cashOutQuery = PosCashFlow::whereDate('recorded_at', $targetDateStr)
+                ->where('type', 'out')
+                ->where('payment_method', PosCashFlow::PAYMENT_TUNAI);
+
+            $exQuery = PosMoneyExchange::whereDate('exchanged_at', $targetDateStr);
+
+            if ($user && ! $user->isOwner()) {
+                $cashSalesQuery->where(function ($q) use ($user) {
+                    $q->where('user_id', $user->id)
+                        ->orWhere('payment_details->cashier_id', $user->id);
+                });
+                $cashInQuery->where('user_id', $user->id);
+                $cashOutQuery->where('user_id', $user->id);
+                $exQuery->where('user_id', $user->id);
+            }
+
+            $cashSales = (float) $cashSalesQuery->sum('total_amount');
+            $cashIn = (float) $cashInQuery->sum('amount');
+            $cashOut = (float) $cashOutQuery->sum('amount');
+            $exNet = (float) (clone $exQuery)->where('direction', PosMoneyExchange::DIRECTION_QRIS_TO_TUNAI)->sum('amount')
+                - (float) (clone $exQuery)->where('direction', PosMoneyExchange::DIRECTION_TUNAI_TO_QRIS)->sum('amount');
+
+            $estimatedDrawerCash = $cashSales + $cashIn - $cashOut + $exNet;
+
+            if ((float) $validated['amount'] > $estimatedDrawerCash) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Estimasi Kas di Laci (Rp ' . number_format(max(0, $estimatedDrawerCash), 0, ',', '.') . ') kurang dari nominal yang ditukar (Rp ' . number_format((float) $validated['amount'], 0, ',', '.') . ').',
+                ], 422);
+            }
+        }
+
         $exchange = PosMoneyExchange::create([
             'user_id' => auth()->id(),
             'direction' => $validated['direction'],

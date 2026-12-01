@@ -80,3 +80,41 @@ test('tukar uang tunai ke qris dan sebaliknya mengubah rincian metode pembayaran
         ->and($data['rekening_total'])->toBe(40000.0)
         ->and($data['grand_total'])->toBe(110000.0);
 });
+
+test('tukar uang tunai ke qris ditolak jika estimasi kas di laci kurang dari nominal', function () {
+    $kasir = User::factory()->create(['role' => 'kasir']);
+
+    Order::create([
+        'order_number' => 'POS-EX-LIMIT-1',
+        'user_id' => $kasir->id,
+        'customer_name' => 'Pelanggan',
+        'customer_phone' => '-',
+        'customer_address' => 'Toko',
+        'payment_method' => 'cash',
+        'payment_status' => 'paid',
+        'status' => 'completed',
+        'subtotal' => 100000,
+        'shipping_cost' => 0,
+        'total_amount' => 100000,
+        'payment_details' => ['source' => 'pos', 'cashier_id' => $kasir->id],
+    ]);
+
+    // Kas di laci = 100.000, coba tukar tunai -> QRIS Rp 150.000 harus ditolak (422)
+    $this->actingAs($kasir)
+        ->postJson('/pos/money-exchanges', [
+            'direction' => 'tunai_to_qris',
+            'amount' => 150000,
+        ])
+        ->assertStatus(422)
+        ->assertJsonPath('success', false);
+
+    expect(PosMoneyExchange::count())->toBe(0);
+
+    // QRIS -> Tunai tetap diperbolehkan karena menambah uang tunai di laci
+    $this->actingAs($kasir)
+        ->postJson('/pos/money-exchanges', [
+            'direction' => 'qris_to_tunai',
+            'amount' => 150000,
+        ])
+        ->assertSuccessful();
+});

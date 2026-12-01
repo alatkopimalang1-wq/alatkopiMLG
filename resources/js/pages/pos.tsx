@@ -6518,6 +6518,11 @@ function PosContent({
                 defaultDate={
                     activeTab === 'reports' ? reportDate : cashFlowDate
                 }
+                estimatedDrawerCash={
+                    activeTab === 'reports' && reportData?.cash_drawer
+                        ? Number(reportData.cash_drawer.net_cash ?? 0)
+                        : Number(cashDrawer?.net_cash ?? 0)
+                }
                 onSubmit={handleStoreMoneyExchange}
                 onDelete={handleDeleteMoneyExchange}
                 isOwner={isOwner}
