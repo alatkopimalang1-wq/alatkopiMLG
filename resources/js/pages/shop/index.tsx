@@ -606,7 +606,7 @@ export default function ShopIndex({
                     <>
                         <div
                             onClickCapture={saveCatalogSnapshot}
-                            className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4"
+                            className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-5 lg:grid-cols-5 lg:gap-4"
                         >
                             {allProducts.map((product) => (
                                 <ProductCard
@@ -618,7 +618,7 @@ export default function ShopIndex({
                             {/* Lazy load skeleton placeholder cards */}
                             {isLoadingMore && (
                                 <>
-                                    {[1, 2, 3, 4].map((i) => (
+                                    {[1, 2, 3, 4, 5].map((i) => (
                                         <div
                                             key={`lazy-skeleton-${i}`}
                                             className="animate-pulse space-y-3 rounded-2xl border border-sand-200/60 bg-white p-4 sm:p-5"

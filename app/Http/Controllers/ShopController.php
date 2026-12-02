@@ -140,7 +140,7 @@ class ShopController extends Controller
                 default => $query->orderBy('is_featured', 'desc')->orderBy('id', 'desc'),
             };
 
-            $products = $query->paginate(24)->withQueryString();
+            $products = $query->paginate(25)->withQueryString();
 
             if ($products->currentPage() === 1 && $bundleCards->isNotEmpty()) {
                 $merged = $bundleCards->concat($products->getCollection())->values();
