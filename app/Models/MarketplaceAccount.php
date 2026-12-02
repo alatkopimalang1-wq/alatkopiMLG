@@ -46,6 +46,15 @@ class MarketplaceAccount extends Model
         'refresh_token' => 'encrypted',
     ];
 
+    public function getAttributeValue($key)
+    {
+        try {
+            return parent::getAttributeValue($key);
+        } catch (\Illuminate\Contracts\Encryption\DecryptException) {
+            return null;
+        }
+    }
+
     public function isConnected(): bool
     {
         return ! empty($this->access_token) && (! empty($this->shop_cipher) || ! empty($this->shop_id));

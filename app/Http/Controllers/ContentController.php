@@ -49,6 +49,13 @@ class ContentController extends Controller
         ]);
     }
 
+    public function machineService(): Response
+    {
+        return Inertia::render('machine-service', [
+            'page' => Setting::get('page_machine_service', []),
+        ]);
+    }
+
     public function baristaTraining(): Response
     {
         return Inertia::render('barista-training', [

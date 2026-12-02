@@ -2153,8 +2153,8 @@ export default function CartPage({
                                                 : 'border-sand-200 bg-white hover:border-sand-300'
                                         }`}
                                     >
-                                        <div className="flex items-start justify-between gap-3">
-                                            <div className="flex items-start gap-3.5 sm:gap-3">
+                                        <div className="flex items-center justify-between gap-3">
+                                            <div className="flex items-center gap-3.5 sm:gap-3">
                                                 <div
                                                     className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl sm:h-8 sm:w-8 sm:rounded-lg ${
                                                         paymentMethod ===
@@ -2167,19 +2167,12 @@ export default function CartPage({
                                                 </div>
                                                 <div>
                                                     <span className="text-sm font-bold text-brand-950 sm:text-sm">
-                                                        Pesan via WhatsApp (Chat
-                                                        Roaster)
+                                                        Pesan Via Whatsapp
                                                     </span>
-                                                    <p className="mt-1 text-xs leading-snug text-brand-600 sm:mt-0.5 sm:text-[11px]">
-                                                        Untuk Anda yang ingin
-                                                        konsultasi seduhan,
-                                                        custom racikan, atau
-                                                        kargo volume besar.
-                                                    </p>
                                                 </div>
                                             </div>
                                             <div
-                                                className={`mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full border-2 sm:h-4 sm:w-4 ${
+                                                className={`flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full border-2 sm:h-4 sm:w-4 ${
                                                     paymentMethod === 'whatsapp'
                                                         ? 'border-[#25D366] bg-[#25D366] text-white'
                                                         : 'border-sand-300 bg-white'

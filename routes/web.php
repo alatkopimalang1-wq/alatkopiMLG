@@ -39,6 +39,9 @@ Route::get('/tentang', [ContentController::class, 'about'])->name('about');
 Route::get('/wholesale', [ContentController::class, 'wholesale'])->name('wholesale');
 Route::get('/jasa-roasting', [ContentController::class, 'roasting'])->name('roasting');
 Route::get('/roasting', [ContentController::class, 'roasting'])->name('roasting.alias');
+Route::get('/jasa-servis', [ContentController::class, 'machineService'])->name('machine-service');
+Route::get('/servis-mesin', [ContentController::class, 'machineService'])->name('machine-service.alias');
+Route::get('/jasa-servis-mesin-grinder', [ContentController::class, 'machineService'])->name('machine-service.long');
 Route::get('/training-barista', [ContentController::class, 'baristaTraining'])->name('barista-training');
 Route::get('/kursus-barista', [ContentController::class, 'baristaTraining'])->name('barista-training.kursus');
 Route::get('/barista-training', [ContentController::class, 'baristaTraining'])->name('barista-training.alias');
@@ -95,6 +98,8 @@ Route::prefix('en')->as('en.')->group(function () {
     Route::get('/wholesale', [ContentController::class, 'wholesale'])->name('wholesale');
     Route::get('/roasting', [ContentController::class, 'roasting'])->name('roasting');
     Route::get('/jasa-roasting', [ContentController::class, 'roasting'])->name('roasting.alias');
+    Route::get('/machine-service', [ContentController::class, 'machineService'])->name('machine-service');
+    Route::get('/jasa-servis', [ContentController::class, 'machineService'])->name('machine-service.alias');
     Route::get('/barista-training', [ContentController::class, 'baristaTraining'])->name('barista-training');
     Route::get('/training-barista', [ContentController::class, 'baristaTraining'])->name('barista-training.alias');
     Route::get('/visit', [ContentController::class, 'visit'])->name('visit');
@@ -115,7 +120,7 @@ Route::prefix('en')->as('en.')->group(function () {
 
 // Dynamic Custom Pages (Format /kunjungi) via Direct Slug
 Route::get('/{slug}', [ContentController::class, 'customVisit'])
-    ->where('slug', '^(?!admin|pos|api|auth|akun|account|dashboard|settings|storage|build|en|shop|cybr|byob|kategori|categories|tentang|wholesale|jasa-roasting|roasting|training-barista|kursus-barista|barista-training|kunjungi|halaman|blog|acara|video|reels|keranjang|checkout|pesanan|lacak-pesanan|legal|syarat-ketentuan-preorder|sitemap\.xml)[a-zA-Z0-9\-_]+$')
+    ->where('slug', '^(?!admin|pos|api|auth|akun|account|dashboard|settings|storage|build|en|shop|cybr|byob|kategori|categories|tentang|wholesale|jasa-roasting|roasting|jasa-servis|servis-mesin|jasa-servis-mesin-grinder|training-barista|kursus-barista|barista-training|kunjungi|halaman|blog|acara|video|reels|keranjang|checkout|pesanan|lacak-pesanan|legal|syarat-ketentuan-preorder|sitemap\.xml)[a-zA-Z0-9\-_]+$')
     ->name('visit.direct');
 
 // XML Sitemap
@@ -128,8 +133,8 @@ Route::get('/sitemap.xml', function () {
     $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
 
     $staticRoutes = [
-        '/', '/flash-sale', '/shop', '/tentang', '/wholesale', '/jasa-roasting', '/roasting', '/training-barista', '/kunjungi', '/blog', '/acara', '/video', '/reels', '/keranjang',
-        '/en', '/en/flash-sale', '/en/shop', '/en/about', '/en/wholesale', '/en/roasting', '/en/barista-training', '/en/visit', '/en/blog', '/en/events', '/en/videos', '/en/reels', '/en/cart',
+        '/', '/flash-sale', '/shop', '/tentang', '/wholesale', '/jasa-roasting', '/roasting', '/jasa-servis', '/training-barista', '/kunjungi', '/blog', '/acara', '/video', '/reels', '/keranjang',
+        '/en', '/en/flash-sale', '/en/shop', '/en/about', '/en/wholesale', '/en/roasting', '/en/machine-service', '/en/barista-training', '/en/visit', '/en/blog', '/en/events', '/en/videos', '/en/reels', '/en/cart',
     ];
 
     foreach ($staticRoutes as $r) {

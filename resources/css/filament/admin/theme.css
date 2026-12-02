@@ -5,12 +5,18 @@
 @source '../../../../vendor/wallacemartinss/filament-icon-picker/resources/views/**/*';
 
 /* ==========================================================================
-   Alat Kopi Malang Admin Theme — Artisanal, Clean, & Ultra Mobile-Friendly
+   ArchitectUI Pro-Inspired Admin Theme — Alat Kopi Malang
+   Clean #f1f4f6 canvas, #fafbfc shadowed topbar, #3f6ad8 royal-blue accents,
+   #e0f3ff active sidebar pills, and multi-layered soft card elevation.
    ========================================================================== */
 
 /* 1. Global Typography & Smooth Rendering */
 :root {
     --font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
+    --architect-blue: #3f6ad8;
+    --architect-blue-hover: #2955c8;
+    --architect-sky-bg: #e0f3ff;
+    --architect-shadow: 0 0.46875rem 2.1875rem rgba(4, 9, 20, 0.03), 0 0.9375rem 1.40625rem rgba(4, 9, 20, 0.03), 0 0.25rem 0.53125rem rgba(4, 9, 20, 0.05), 0 0.125rem 0.1875rem rgba(4, 9, 20, 0.03);
 }
 
 html, body, .fi-body, table, button, input, select, textarea {
@@ -20,13 +26,13 @@ html, body, .fi-body, table, button, input, select, textarea {
     -moz-osx-font-smoothing: grayscale;
 }
 
-/* 2. Seamless Full-Width Backgrounds & Maximum Space */
+/* 2. ArchitectUI Canvas & Layered Surface Hierarchy */
 html.dark body,
 html.dark .fi-layout,
 html.dark .fi-main,
 html.dark .fi-main-ctn,
 html.dark .fi-page {
-    background-color: #12100e !important;
+    background-color: #11151c !important;
 }
 
 html:not(.dark) body,
@@ -34,14 +40,15 @@ html:not(.dark) .fi-layout,
 html:not(.dark) .fi-main,
 html:not(.dark) .fi-main-ctn,
 html:not(.dark) .fi-page {
-    background-color: #ffffff !important;
+    background-color: #f1f4f6 !important;
 }
 
-/* Maksimalkan lebar konten & hilangkan padding tepi yang menyempitkan layar */
+/* Ruang konten lega & proporsional di desktop */
 .fi-main-ctn {
-    padding-left: 0.75rem !important;
-    padding-right: 0.75rem !important;
-    padding-top: 0.5rem !important;
+    padding-left: 1.5rem !important;
+    padding-right: 1.5rem !important;
+    padding-top: 1.25rem !important;
+    padding-bottom: 2.25rem !important;
     width: 100% !important;
     max-width: 100% !important;
 }
@@ -57,25 +64,85 @@ html:not(.dark) .fi-page {
     width: 100% !important;
 }
 
-/* Tabel Kontainer Luas & Menyatu (Edge-to-Edge Full Width, Tanpa Frame Kotak Sempit) */
+/* ArchitectUI Page Title Strip (.app-page-title) */
+html:not(.dark) .fi-header {
+    background: rgba(255, 255, 255, 0.58) !important;
+    margin: -1.25rem -1.5rem 1.5rem -1.5rem !important;
+    padding: 1.25rem 1.5rem !important;
+    border-bottom: 1px solid rgba(26, 54, 126, 0.08) !important;
+}
+
+html.dark .fi-header {
+    background: rgba(26, 32, 44, 0.65) !important;
+    margin: -1.25rem -1.5rem 1.5rem -1.5rem !important;
+    padding: 1.25rem 1.5rem !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
+}
+
+/* Tipografi Judul Halaman yang Tegas & Modern */
+.fi-header-heading {
+    font-weight: 700 !important;
+    letter-spacing: -0.02em !important;
+    color: #343a40 !important;
+}
+
+html.dark .fi-header-heading {
+    color: #f1f5f9 !important;
+}
+
+.fi-breadcrumbs {
+    font-size: 0.75rem !important;
+    font-weight: 500 !important;
+}
+
+/* Tabel Kontainer ArchitectUI Card */
 .fi-ta-ctn {
     width: 100% !important;
     max-width: 100% !important;
     border-radius: 0.5rem !important;
-    box-shadow: none !important;
-    border: 1px solid rgba(0, 0, 0, 0.06) !important;
+    transition: box-shadow 0.2s ease !important;
 }
 
 html.dark .fi-ta-ctn {
-    background-color: #141210 !important;
-    border-color: rgba(255, 255, 255, 0.07) !important;
-    box-shadow: none !important;
+    background-color: #1a202c !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.45) !important;
 }
 
 html:not(.dark) .fi-ta-ctn {
     background-color: #ffffff !important;
-    border-color: #f0ede6 !important;
-    box-shadow: none !important;
+    border: 1px solid rgba(26, 54, 126, 0.12) !important;
+    box-shadow: var(--architect-shadow) !important;
+}
+
+/* Header & Baris Tabel Desktop */
+html:not(.dark) .fi-ta-table > thead {
+    background-color: #f8f9fa !important;
+    border-bottom: 2px solid #e9ecef !important;
+}
+
+html.dark .fi-ta-table > thead {
+    background-color: #212938 !important;
+}
+
+.fi-ta-header-cell-label {
+    font-size: 0.75rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.03em !important;
+    text-transform: uppercase !important;
+    color: #495057 !important;
+}
+
+html.dark .fi-ta-header-cell-label {
+    color: #cbd5e1 !important;
+}
+
+html:not(.dark) .fi-ta-row:hover {
+    background-color: #f3f7ff !important;
+}
+
+html.dark .fi-ta-row:hover {
+    background-color: rgba(63, 106, 216, 0.08) !important;
 }
 
 /* Kartu & Container Form/Modal */
@@ -83,10 +150,10 @@ html.dark .fi-section,
 html.dark .fi-wi-stats-overview-stat,
 html.dark .fi-modal-window,
 html.dark .fi-dropdown-panel {
-    background-color: #1a1714 !important;
-    border-color: rgba(255, 255, 255, 0.08) !important;
-    box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.4) !important;
-    border-radius: 0.75rem !important;
+    background-color: #1a202c !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    box-shadow: 0 6px 24px -4px rgba(0, 0, 0, 0.5) !important;
+    border-radius: 0.5rem !important;
 }
 
 html:not(.dark) .fi-section,
@@ -94,9 +161,17 @@ html:not(.dark) .fi-wi-stats-overview-stat,
 html:not(.dark) .fi-modal-window,
 html:not(.dark) .fi-dropdown-panel {
     background-color: #ffffff !important;
-    border-color: #eae4da !important;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04) !important;
-    border-radius: 0.75rem !important;
+    border: 1px solid rgba(26, 54, 126, 0.12) !important;
+    box-shadow: var(--architect-shadow) !important;
+    border-radius: 0.5rem !important;
+}
+
+.fi-section-header {
+    border-bottom: 1px solid rgba(26, 54, 126, 0.08) !important;
+}
+
+html.dark .fi-section-header {
+    border-bottom-color: rgba(255, 255, 255, 0.07) !important;
 }
 
 /* Hilangkan efek backdrop-blur pada seluruh modal Filament agar ringan, cepat, dan tidak lag */
@@ -110,138 +185,241 @@ html:not(.dark) .fi-dropdown-panel {
     filter: none !important;
 }
 
-/* 3. Topbar Header Biru Alat Kopi Malang (Sesuai Tema Website: bg-brand-900 / #092b66) */
-.fi-topbar {
-    background-color: #092b66 !important;
-    border-bottom: 1px solid #0b316e !important;
-    color: #ffffff !important;
-    box-shadow: 0 2px 10px rgba(7, 32, 77, 0.25) !important;
-}
-
+/* 3. ArchitectUI Topbar Header (.app-header.header-shadow) */
+.fi-topbar,
 html.dark .fi-topbar,
 html:not(.dark) .fi-topbar {
-    background-color: #092b66 !important;
-    border-bottom: 1px solid #0b316e !important;
+    background: #fafbfc !important;
+    border-bottom: 1px solid rgba(26, 54, 126, 0.08) !important;
+    color: #495057 !important;
+    box-shadow: var(--architect-shadow) !important;
 }
 
-/* Teks & Ikon di dalam Header */
-.fi-topbar .fi-icon-btn,
-.fi-topbar .fi-icon-btn svg,
-.fi-topbar button,
-.fi-topbar a {
-    color: #dfeafa !important;
+html.dark .fi-topbar {
+    background: #1a202c !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+    color: #e2e8f0 !important;
+}
+
+/* Teks & Ikon di dalam Topbar */
+html:not(.dark) .fi-topbar .fi-icon-btn,
+html:not(.dark) .fi-topbar .fi-icon-btn svg,
+html:not(.dark) .fi-topbar button,
+html:not(.dark) .fi-topbar a {
+    color: #495057 !important;
     transition: color 0.15s ease, background-color 0.15s ease !important;
 }
 
-.fi-topbar .fi-icon-btn:hover,
-.fi-topbar button:hover,
-.fi-topbar a:hover {
+html:not(.dark) .fi-topbar .fi-icon-btn:hover,
+html:not(.dark) .fi-topbar button:hover,
+html:not(.dark) .fi-topbar a:hover {
+    color: #3f6ad8 !important;
+    background-color: #e0f3ff !important;
+}
+
+html.dark .fi-topbar .fi-icon-btn,
+html.dark .fi-topbar .fi-icon-btn svg,
+html.dark .fi-topbar button,
+html.dark .fi-topbar a {
+    color: #cbd5e1 !important;
+}
+
+html.dark .fi-topbar .fi-icon-btn:hover,
+html.dark .fi-topbar button:hover,
+html.dark .fi-topbar a:hover {
     color: #ffffff !important;
-    background-color: rgba(255, 255, 255, 0.1) !important;
+    background-color: rgba(63, 106, 216, 0.2) !important;
 }
 
-/* Kolom Pencarian (Search Input) di Header */
-.fi-topbar .fi-global-search-field .fi-input-wrp,
-.fi-topbar .fi-input-wrp {
-    background-color: rgba(255, 255, 255, 0.12) !important;
-    border: 1px solid rgba(255, 255, 255, 0.2) !important;
-    color: #ffffff !important;
-    border-radius: 0.5rem !important;
-}
-
-.fi-topbar input {
-    color: #ffffff !important;
-}
-
-.fi-topbar input::placeholder {
-    color: #84aae3 !important;
-}
-
-.fi-topbar .fi-input-wrp svg {
-    color: #b8cff2 !important;
-}
-
-/* Avatar Pengguna di Header Hijau */
-.fi-topbar .fi-avatar,
-.fi-topbar .fi-user-menu {
-    border: 2px solid rgba(255, 255, 255, 0.25) !important;
+/* Kolom Pencarian (Search Input) di Header ala ArchitectUI */
+html:not(.dark) .fi-topbar .fi-global-search-field .fi-input-wrp,
+html:not(.dark) .fi-topbar .fi-input-wrp {
+    background-color: #f1f4f6 !important;
+    border: 1px solid #dee2e6 !important;
+    color: #495057 !important;
     border-radius: 9999px !important;
 }
 
-/* 4. Sidebar Navigasi yang Elegan */
+html.dark .fi-topbar .fi-global-search-field .fi-input-wrp,
+html.dark .fi-topbar .fi-input-wrp {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    color: #ffffff !important;
+    border-radius: 9999px !important;
+}
+
+html:not(.dark) .fi-topbar input {
+    color: #343a40 !important;
+}
+
+html:not(.dark) .fi-topbar input::placeholder {
+    color: #6c757d !important;
+}
+
+html:not(.dark) .fi-topbar .fi-input-wrp svg {
+    color: #3f6ad8 !important;
+}
+
+html.dark .fi-topbar input {
+    color: #ffffff !important;
+}
+
+html.dark .fi-topbar input::placeholder {
+    color: #94a3b8 !important;
+}
+
+html.dark .fi-topbar .fi-input-wrp svg {
+    color: #94bcff !important;
+}
+
+/* Avatar Pengguna di Header */
+.fi-topbar .fi-avatar,
+.fi-topbar .fi-user-menu {
+    border: 2px solid rgba(63, 106, 216, 0.25) !important;
+    border-radius: 9999px !important;
+}
+
+/* 4. ArchitectUI Sidebar (.app-sidebar.sidebar-shadow) */
 html.dark .fi-sidebar {
-    background-color: #141210 !important;
-    border-right: 1px solid rgba(255, 255, 255, 0.06) !important;
+    background-color: #161b26 !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.07) !important;
+    box-shadow: 7px 0 60px rgba(0, 0, 0, 0.35) !important;
 }
 
 html:not(.dark) .fi-sidebar {
     background-color: #ffffff !important;
-    border-right: 1px solid #eae4da !important;
+    border-right: 1px solid rgba(26, 54, 126, 0.08) !important;
+    box-shadow: 7px 0 60px rgba(0, 0, 0, 0.05) !important;
 }
 
-/* Label Grup Menu */
+/* Label Grup Menu (Biru ArchitectUI) */
 .fi-sidebar-group-label span {
     text-transform: uppercase !important;
-    font-size: 0.6875rem !important;
-    letter-spacing: 0.08em !important;
+    font-size: 0.72rem !important;
+    letter-spacing: 0.05em !important;
     font-weight: 700 !important;
-    color: #a8a29e !important;
+    color: #3f6ad8 !important;
 }
 
-/* Item Menu Aktif */
-.fi-sidebar-item-active .fi-sidebar-item-btn {
-    background: linear-gradient(90deg, rgba(217, 119, 6, 0.16) 0%, rgba(217, 119, 6, 0.04) 100%) !important;
-    color: #f59e0b !important;
-    border-left: 3px solid #d97706 !important;
-    font-weight: 600 !important;
-    border-radius: 0.5rem !important;
+html.dark .fi-sidebar-group-label span {
+    color: #7ea6ff !important;
 }
 
-.fi-sidebar-item-active .fi-sidebar-item-icon {
-    color: #f59e0b !important;
+/* Item Menu Sidebar */
+.fi-sidebar-item-btn {
+    border-radius: 0.375rem !important;
+    transition: background-color 0.15s ease, color 0.15s ease !important;
+}
+
+html:not(.dark) .fi-sidebar-item:not(.fi-sidebar-item-active) .fi-sidebar-item-btn {
+    color: #343a40 !important;
+}
+
+html:not(.dark) .fi-sidebar-item:not(.fi-sidebar-item-active) .fi-sidebar-item-btn:hover {
+    background-color: #e0f3ff !important;
+    color: #3f6ad8 !important;
+}
+
+html.dark .fi-sidebar-item:not(.fi-sidebar-item-active) .fi-sidebar-item-btn:hover {
+    background-color: rgba(63, 106, 216, 0.14) !important;
+}
+
+/* Item Menu Aktif (ArchitectUI Sky Pill) */
+html:not(.dark) .fi-sidebar-item-active .fi-sidebar-item-btn {
+    background: #e0f3ff !important;
+    color: #3f6ad8 !important;
+    border-left: none !important;
+    font-weight: 700 !important;
+    border-radius: 0.375rem !important;
+}
+
+html.dark .fi-sidebar-item-active .fi-sidebar-item-btn {
+    background: rgba(63, 106, 216, 0.22) !important;
+    color: #94bcff !important;
+    border-left: none !important;
+    font-weight: 700 !important;
+    border-radius: 0.375rem !important;
+}
+
+html:not(.dark) .fi-sidebar-item-active .fi-sidebar-item-icon {
+    color: #3f6ad8 !important;
+}
+
+html.dark .fi-sidebar-item-active .fi-sidebar-item-icon {
+    color: #94bcff !important;
 }
 
 /* 5. Widget Kartu Statistik (Stats Overview) */
 .fi-wi-stats-overview-stat {
-    border-radius: 1rem !important;
+    border-radius: 0.5rem !important;
     transition: transform 0.2s ease, box-shadow 0.2s ease !important;
 }
 
 .fi-wi-stats-overview-stat:hover {
     transform: translateY(-2px) !important;
-    box-shadow: 0 8px 24px -4px rgba(217, 119, 6, 0.18) !important;
+    box-shadow: 0 10px 26px -6px rgba(63, 106, 216, 0.18) !important;
 }
 
 .fi-wi-stats-overview-stat-value {
-    font-weight: 800 !important;
+    font-weight: 700 !important;
     font-variant-numeric: tabular-nums !important;
     letter-spacing: -0.02em !important;
 }
 
-/* 6. Tombol & Badge Aksi */
-.fi-btn-color-primary:not(.fi-btn-outlined):not(.fi-btn-link) {
-    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%) !important;
-    color: #ffffff !important;
-    border: none !important;
+/* 6. Tombol, Tabs, Badge & Input Controls (ArchitectUI Royal Blue) */
+.fi-btn {
+    border-radius: 0.375rem !important;
     font-weight: 600 !important;
-    box-shadow: 0 2px 8px rgba(217, 119, 6, 0.28) !important;
     transition: all 0.15s ease-in-out !important;
-    border-radius: 0.5rem !important;
+}
+
+.fi-btn-color-primary:not(.fi-btn-outlined):not(.fi-btn-link) {
+    background: #3f6ad8 !important;
+    color: #ffffff !important;
+    border: 1px solid #3f6ad8 !important;
+    font-weight: 600 !important;
+    box-shadow: 0 0.125rem 0.625rem rgba(63, 106, 216, 0.35), 0 0.0625rem 0.125rem rgba(63, 106, 216, 0.25) !important;
+    transition: all 0.15s ease-in-out !important;
+    border-radius: 0.375rem !important;
 }
 
 .fi-btn-color-primary:not(.fi-btn-outlined):not(.fi-btn-link):hover {
-    filter: brightness(1.08) !important;
+    background: #2955c8 !important;
+    border-color: #2651be !important;
     transform: translateY(-1px) !important;
+    box-shadow: 0 0.25rem 0.875rem rgba(63, 106, 216, 0.45) !important;
 }
 
 .fi-btn-color-primary:not(.fi-btn-outlined):not(.fi-btn-link):active {
     transform: scale(0.98) !important;
 }
 
-/* Input Fields & Form Controls */
+.fi-badge {
+    border-radius: 9999px !important;
+    font-weight: 600 !important;
+}
+
+/* Tabs Modern */
+.fi-tabs {
+    border-radius: 0.5rem !important;
+    padding: 0.25rem !important;
+}
+
+.fi-tabs-item {
+    border-radius: 0.375rem !important;
+    font-weight: 600 !important;
+    transition: background-color 0.15s ease, color 0.15s ease !important;
+}
+
+/* Input Fields & Form Controls (ala ArchitectUI Datepicker/Forms) */
 .fi-input-wrp {
-    border-radius: 0.625rem !important;
+    border-radius: 0.375rem !important;
     transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+.fi-input-wrp:focus-within {
+    border-color: #84a3eb !important;
+    box-shadow: 0 0 0 0.2rem rgba(63, 106, 216, 0.22) !important;
 }
 
 /* Scrollbar Minimalis */
@@ -678,8 +856,8 @@ html:not(.dark) ::-webkit-scrollbar-thumb {
 }
 
 html.dark .fi-ta-header-ctn:has(.fi-ta-filters-above-content-ctn) .fi-ta-header-toolbar {
-    background-color: #141210 !important;
-    border-bottom-color: rgba(255, 255, 255, 0.07) !important;
+    background-color: #161920 !important;
+    border-bottom-color: rgba(255, 255, 255, 0.08) !important;
 }
 
 .fi-ta-header-ctn:has(.fi-ta-filters-above-content-ctn) .fi-ta-header-toolbar > div:has(.fi-ta-search-field) {

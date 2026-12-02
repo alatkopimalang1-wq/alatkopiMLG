@@ -50,6 +50,7 @@ class ManageContentPages extends Page
         $pageWholesale = $settings['page_wholesale'] ?? [];
         $pageVisit = $settings['page_visit'] ?? [];
         $pageRoasting = $settings['page_roasting'] ?? [];
+        $pageService = $settings['page_machine_service'] ?? [];
         $pageBarista = $settings['page_barista_training'] ?? [];
         $pageEvents = $settings['page_events'] ?? [];
         $pageBlog = $settings['page_blog'] ?? [];
@@ -246,6 +247,21 @@ class ManageContentPages extends Page
             ],
         ];
 
+        $defaultServiceGallery = [
+            [
+                'image' => 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=800&q=80',
+                'caption' => 'Kalibrasi Tekanan & Ekstraksi Mesin Espresso di Workshop Alat Kopi Malang',
+            ],
+            [
+                'image' => 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=800&q=80',
+                'caption' => 'Pembersihan Mendalam Burr & Alignment Grinder Komersial',
+            ],
+            [
+                'image' => 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=800&q=80',
+                'caption' => 'Pengujian Kualitas Seduh & Steam Setelah Perawatan Mesin',
+            ],
+        ];
+
         $defaultEventsGallery = [
             [
                 'image' => 'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=800&q=80',
@@ -434,6 +450,40 @@ class ManageContentPages extends Page
             'roasting_whatsapp_number' => $pageRoasting['whatsapp_number'] ?? ($settings['whatsapp'] ?? '6282132095241'),
             'roasting_form_title' => $pageRoasting['form_title'] ?? 'Formulir Konsultasi Jasa Roasting',
             'roasting_form_subtitle' => $pageRoasting['form_subtitle'] ?? 'Isi detail biji kopi dan kebutuhan sangrai Anda untuk langsung terhubung dengan head roaster kami.',
+
+            // --- 4b. Jasa Servis Mesin & Grinder ---
+            'service_hero_badge' => $pageService['hero_badge'] ?? 'Teknisi Mesin Kopi & Grinder Profesional',
+            'service_hero_title' => $pageService['hero_title'] ?? 'Jasa Servis Mesin Espresso & Kalibrasi Grinder',
+            'service_hero_description' => $pageService['hero_description'] ?? 'Jaga performa mesin espresso dan grinder kedai maupun rumahan Anda tetap prima. Ditangani teknisi berpengalaman dengan diagnosa transparan, suku cadang terjamin, dan layanan antar-jemput area Malang.',
+            'service_hero_image' => (! empty($pageService['hero_image']) && ! str_starts_with($pageService['hero_image'], 'http')) ? str_replace('/storage/', '', $pageService['hero_image']) : null,
+            'service_hero_image_url' => (! empty($pageService['hero_image']) && str_starts_with($pageService['hero_image'], 'http')) ? $pageService['hero_image'] : null,
+            'service_gallery_title' => $pageService['gallery_title'] ?? 'Galeri Workshop & Pengerjaan Teknisi',
+            'service_gallery_subtitle' => $pageService['gallery_subtitle'] ?? 'Dokumentasi perawatan mesin espresso, penggantian sparepart, dan kalibrasi grinder di workshop kami.',
+            'service_grid_desktop' => (string) ($pageService['grid_desktop'] ?? '3'),
+            'service_grid_tablet' => (string) ($pageService['grid_tablet'] ?? '2'),
+            'service_grid_mobile' => (string) ($pageService['grid_mobile'] ?? '1'),
+            'service_image_aspect' => $pageService['image_aspect'] ?? 'aspect-4/3',
+            'service_gallery_images' => ! empty($pageService['gallery_images'])
+                ? array_map(function ($item) {
+                    $img = $item['image'] ?? null;
+                    $isHttp = ! empty($img) && str_starts_with($img, 'http');
+
+                    return [
+                        'image_upload' => (! empty($img) && ! $isHttp) ? str_replace('/storage/', '', $img) : null,
+                        'image_url' => $isHttp ? $img : null,
+                        'caption' => $item['caption'] ?? '',
+                    ];
+                }, $pageService['gallery_images'])
+                : array_map(function ($item) {
+                    return [
+                        'image_upload' => null,
+                        'image_url' => $item['image'],
+                        'caption' => $item['caption'] ?? '',
+                    ];
+                }, $defaultServiceGallery),
+            'service_whatsapp_number' => $pageService['whatsapp_number'] ?? ($settings['whatsapp'] ?? '6282132095241'),
+            'service_form_title' => $pageService['form_title'] ?? 'Formulir Booking Servis Mesin & Grinder',
+            'service_form_subtitle' => $pageService['form_subtitle'] ?? 'Tuliskan merek mesin/grinder dan keluhan Anda agar tim teknisi kami segera menyiapkan estimasi waktu dan biaya.',
 
             // --- 5. Training Barista ---
             'barista_hero_badge' => $pageBarista['hero_badge'] ?? 'Kelas Barista Profesional & Sertifikasi',
@@ -1262,6 +1312,123 @@ class ManageContentPages extends Page
                                     ]),
                             ]),
 
+                        // TAB 4b: Halaman Jasa Servis Mesin & Grinder
+                        Tab::make('Halaman Jasa Servis Mesin & Grinder (/jasa-servis)')
+                            ->icon(Heroicon::WrenchScrewdriver)
+                            ->schema([
+                                Section::make('Banner Atas (Hero Jasa Servis Mesin & Grinder)')
+                                    ->description('Judul, slogan, deskripsi, dan foto utama untuk halaman layanan servis mesin espresso dan grinder.')
+                                    ->schema([
+                                        Grid::make(2)->schema([
+                                            TextInput::make('service_hero_badge')
+                                                ->label('Label Tag / Eyebrow')
+                                                ->placeholder('Contoh: Teknisi Mesin Kopi & Grinder Profesional')
+                                                ->required(),
+                                            TextInput::make('service_hero_title')
+                                                ->label('Judul Utama Hero')
+                                                ->placeholder('Contoh: Jasa Servis Mesin Espresso & Kalibrasi Grinder')
+                                                ->required(),
+                                        ]),
+                                        Textarea::make('service_hero_description')
+                                            ->label('Deskripsi Singkat')
+                                            ->rows(3)
+                                            ->required(),
+                                        Grid::make(2)->schema([
+                                            FileUpload::make('service_hero_image')
+                                                ->label('Unggah Foto Utama Workshop / Teknisi')
+                                                ->disk('public')
+                                                ->directory('pages/machine-service')
+                                                ->image()
+                                                ->imageEditor()
+                                                ->maxSize(5120)
+                                                ->helperText('Format JPG, PNG, WEBP (maks. 5MB)'),
+                                            TextInput::make('service_hero_image_url')
+                                                ->label('Atau URL Foto Eksternal')
+                                                ->placeholder('https://images.unsplash.com/...'),
+                                        ]),
+                                    ]),
+
+                                Section::make('Galeri Foto Workshop Servis & Pengaturan Grid')
+                                    ->description('Kelola dokumentasi foto pengerjaan teknisi dengan pengaturan kolom Grid responsif untuk Desktop, Tablet, dan Mobile.')
+                                    ->schema([
+                                        Grid::make(2)->schema([
+                                            TextInput::make('service_gallery_title')
+                                                ->label('Judul Bagian Galeri')
+                                                ->required(),
+                                            TextInput::make('service_gallery_subtitle')
+                                                ->label('Subjudul Bagian Galeri'),
+                                        ]),
+                                        Grid::make(4)->schema([
+                                            Select::make('service_grid_desktop')
+                                                ->label('Kolom Desktop')
+                                                ->options(['1' => '1 Kolom', '2' => '2 Kolom', '3' => '3 Kolom', '4' => '4 Kolom', '5' => '5 Kolom', '6' => '6 Kolom'])
+                                                ->default('3')
+                                                ->required(),
+                                            Select::make('service_grid_tablet')
+                                                ->label('Kolom Tablet')
+                                                ->options(['1' => '1 Kolom', '2' => '2 Kolom', '3' => '3 Kolom', '4' => '4 Kolom'])
+                                                ->default('2')
+                                                ->required(),
+                                            Select::make('service_grid_mobile')
+                                                ->label('Kolom Mobile')
+                                                ->options(['1' => '1 Kolom', '2' => '2 Kolom'])
+                                                ->default('1')
+                                                ->required(),
+                                            Select::make('service_image_aspect')
+                                                ->label('Rasio Aspek Foto')
+                                                ->options([
+                                                    'aspect-16/9' => '16:9 (Landscape Lebar)',
+                                                    'aspect-4/3' => '4:3 (Standar)',
+                                                    'aspect-square' => '1:1 (Persegi)',
+                                                    'aspect-auto' => 'Asli (Mengikuti Ukuran Foto)',
+                                                ])
+                                                ->default('aspect-4/3')
+                                                ->required(),
+                                        ]),
+                                        Repeater::make('service_gallery_images')
+                                            ->label('Daftar Foto Workshop Servis')
+                                            ->itemLabel(fn (array $state): ?string => $state['caption'] ?? 'Foto Servis')
+                                            ->schema([
+                                                Grid::make(2)->schema([
+                                                    FileUpload::make('image_upload')
+                                                        ->label('Unggah Foto')
+                                                        ->disk('public')
+                                                        ->directory('pages/machine-service/gallery')
+                                                        ->image()
+                                                        ->imageEditor()
+                                                        ->maxSize(5120),
+                                                    TextInput::make('image_url')
+                                                        ->label('Atau URL Foto Eksternal')
+                                                        ->placeholder('https://images.unsplash.com/...'),
+                                                ]),
+                                                TextInput::make('caption')
+                                                    ->label('Keterangan / Caption Foto'),
+                                            ])
+                                            ->addActionLabel('Tambah Foto Workshop')
+                                            ->defaultItems(3)
+                                            ->collapsible(),
+                                    ]),
+
+                                Section::make('Kontak & Formulir Booking Servis WhatsApp')
+                                    ->description('Atur nomor WhatsApp teknisi tujuan dan teks pembuka formulir booking servis mesin & grinder.')
+                                    ->schema([
+                                        TextInput::make('service_whatsapp_number')
+                                            ->label('Nomor WhatsApp Teknisi (Tanpa tanda +)')
+                                            ->placeholder('Contoh: 6282132095241')
+                                            ->required(),
+                                        Grid::make(2)->schema([
+                                            TextInput::make('service_form_title')
+                                                ->label('Judul Kotak Formulir')
+                                                ->default('Formulir Booking Servis Mesin & Grinder')
+                                                ->required(),
+                                            TextInput::make('service_form_subtitle')
+                                                ->label('Subjudul Kotak Formulir')
+                                                ->default('Tuliskan merek mesin/grinder dan keluhan Anda agar tim teknisi kami segera menyiapkan estimasi waktu dan biaya.')
+                                                ->required(),
+                                        ]),
+                                    ]),
+                            ]),
+
                         // TAB 5: Halaman Training Barista
                         Tab::make('Halaman Training Barista (/training-barista)')
                             ->icon(Heroicon::AcademicCap)
@@ -2003,6 +2170,61 @@ class ManageContentPages extends Page
             'form_title' => $data['roasting_form_title'] ?? '',
             'form_subtitle' => $data['roasting_form_subtitle'] ?? '',
         ];
+
+        // 4b. Process page_machine_service
+        $serviceHeroUpload = $data['service_hero_image'] ?? null;
+        if (is_array($serviceHeroUpload)) {
+            $serviceHeroUpload = ! empty($serviceHeroUpload) ? array_values($serviceHeroUpload)[0] : null;
+        }
+        if (! empty($serviceHeroUpload) && is_string($serviceHeroUpload)) {
+            $finalServiceHero = (str_starts_with($serviceHeroUpload, 'http') || str_starts_with($serviceHeroUpload, '/'))
+                ? $serviceHeroUpload
+                : '/storage/'.$serviceHeroUpload;
+        } else {
+            $finalServiceHero = $data['service_hero_image_url'] ?? null;
+        }
+
+        $serviceGalleryImages = [];
+        if (! empty($data['service_gallery_images']) && is_array($data['service_gallery_images'])) {
+            foreach ($data['service_gallery_images'] as $item) {
+                $imgUpload = $item['image_upload'] ?? null;
+                if (is_array($imgUpload)) {
+                    $imgUpload = ! empty($imgUpload) ? array_values($imgUpload)[0] : null;
+                }
+                if (! empty($imgUpload) && is_string($imgUpload)) {
+                    $finalImg = (str_starts_with($imgUpload, 'http') || str_starts_with($imgUpload, '/'))
+                        ? $imgUpload
+                        : '/storage/'.$imgUpload;
+                } else {
+                    $finalImg = $item['image_url'] ?? null;
+                }
+
+                if (! empty($finalImg)) {
+                    $serviceGalleryImages[] = [
+                        'image' => $finalImg,
+                        'caption' => $item['caption'] ?? '',
+                    ];
+                }
+            }
+        }
+
+        $pageService = [
+            'hero_badge' => $data['service_hero_badge'] ?? '',
+            'hero_title' => $data['service_hero_title'] ?? '',
+            'hero_description' => $data['service_hero_description'] ?? '',
+            'hero_image' => $finalServiceHero,
+            'gallery_title' => $data['service_gallery_title'] ?? 'Galeri Workshop & Pengerjaan Teknisi',
+            'gallery_subtitle' => $data['service_gallery_subtitle'] ?? '',
+            'grid_desktop' => (int) ($data['service_grid_desktop'] ?? 3),
+            'grid_tablet' => (int) ($data['service_grid_tablet'] ?? 2),
+            'grid_mobile' => (int) ($data['service_grid_mobile'] ?? 1),
+            'image_aspect' => $data['service_image_aspect'] ?? 'aspect-4/3',
+            'gallery_images' => $serviceGalleryImages,
+            'whatsapp_number' => $data['service_whatsapp_number'] ?? '',
+            'form_title' => $data['service_form_title'] ?? '',
+            'form_subtitle' => $data['service_form_subtitle'] ?? '',
+        ];
+        Setting::set('page_machine_service', $pageService);
 
         // 5. Process page_barista_training
         $baristaHeroUpload = $data['barista_hero_image'] ?? null;
