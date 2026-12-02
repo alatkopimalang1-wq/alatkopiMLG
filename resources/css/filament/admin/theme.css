@@ -185,97 +185,89 @@ html.dark .fi-section-header {
     filter: none !important;
 }
 
-/* 3. ArchitectUI Topbar Header (.app-header.header-shadow) */
+/* 3. ArchitectUI Topbar Header (.app-header.header-shadow) — Royal Blue */
 .fi-topbar,
-html.dark .fi-topbar,
 html:not(.dark) .fi-topbar {
-    background: #fafbfc !important;
-    border-bottom: 1px solid rgba(26, 54, 126, 0.08) !important;
-    color: #495057 !important;
-    box-shadow: var(--architect-shadow) !important;
+    background: linear-gradient(135deg, #3f6ad8 0%, #2955c8 100%) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 20px rgba(41, 85, 200, 0.22) !important;
 }
 
 html.dark .fi-topbar {
-    background: #1a202c !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
-    color: #e2e8f0 !important;
+    background: linear-gradient(135deg, #2748a0 0%, #1b3478 100%) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35) !important;
 }
 
 /* Teks & Ikon di dalam Topbar */
-html:not(.dark) .fi-topbar .fi-icon-btn,
-html:not(.dark) .fi-topbar .fi-icon-btn svg,
-html:not(.dark) .fi-topbar button,
-html:not(.dark) .fi-topbar a {
-    color: #495057 !important;
+.fi-topbar .fi-icon-btn,
+.fi-topbar .fi-icon-btn svg,
+.fi-topbar .fi-topbar-open-sidebar-btn,
+.fi-topbar .fi-topbar-close-sidebar-btn,
+.fi-topbar .fi-topbar-collapse-sidebar-btn,
+.fi-topbar > nav > button,
+.fi-topbar > nav > a,
+.fi-topbar > nav > div > button,
+.fi-topbar > nav > div > a {
+    color: #ffffff !important;
     transition: color 0.15s ease, background-color 0.15s ease !important;
 }
 
-html:not(.dark) .fi-topbar .fi-icon-btn:hover,
-html:not(.dark) .fi-topbar button:hover,
-html:not(.dark) .fi-topbar a:hover {
-    color: #3f6ad8 !important;
-    background-color: #e0f3ff !important;
-}
-
-html.dark .fi-topbar .fi-icon-btn,
-html.dark .fi-topbar .fi-icon-btn svg,
-html.dark .fi-topbar button,
-html.dark .fi-topbar a {
-    color: #cbd5e1 !important;
-}
-
-html.dark .fi-topbar .fi-icon-btn:hover,
-html.dark .fi-topbar button:hover,
-html.dark .fi-topbar a:hover {
+.fi-topbar .fi-icon-btn:hover,
+.fi-topbar .fi-topbar-open-sidebar-btn:hover,
+.fi-topbar .fi-topbar-close-sidebar-btn:hover,
+.fi-topbar .fi-topbar-collapse-sidebar-btn:hover,
+.fi-topbar > nav > button:hover,
+.fi-topbar > nav > a:hover,
+.fi-topbar > nav > div > button:hover,
+.fi-topbar > nav > div > a:hover {
     color: #ffffff !important;
-    background-color: rgba(63, 106, 216, 0.2) !important;
+    background-color: rgba(255, 255, 255, 0.16) !important;
 }
 
 /* Kolom Pencarian (Search Input) di Header ala ArchitectUI */
+.fi-topbar .fi-global-search-field .fi-input-wrp,
+.fi-topbar .fi-input-wrp,
 html:not(.dark) .fi-topbar .fi-global-search-field .fi-input-wrp,
-html:not(.dark) .fi-topbar .fi-input-wrp {
-    background-color: #f1f4f6 !important;
-    border: 1px solid #dee2e6 !important;
-    color: #495057 !important;
-    border-radius: 9999px !important;
-}
-
+html:not(.dark) .fi-topbar .fi-input-wrp,
 html.dark .fi-topbar .fi-global-search-field .fi-input-wrp,
 html.dark .fi-topbar .fi-input-wrp {
-    background-color: rgba(255, 255, 255, 0.08) !important;
-    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    background-color: rgba(255, 255, 255, 0.16) !important;
+    border: 1px solid rgba(255, 255, 255, 0.28) !important;
     color: #ffffff !important;
     border-radius: 9999px !important;
+    box-shadow: none !important;
 }
 
-html:not(.dark) .fi-topbar input {
-    color: #343a40 !important;
+.fi-topbar .fi-input-wrp:focus-within {
+    background-color: rgba(255, 255, 255, 0.24) !important;
+    border-color: rgba(255, 255, 255, 0.55) !important;
 }
 
-html:not(.dark) .fi-topbar input::placeholder {
-    color: #6c757d !important;
-}
-
-html:not(.dark) .fi-topbar .fi-input-wrp svg {
-    color: #3f6ad8 !important;
-}
-
+.fi-topbar input,
+html:not(.dark) .fi-topbar input,
 html.dark .fi-topbar input {
     color: #ffffff !important;
 }
 
+.fi-topbar input::placeholder,
+html:not(.dark) .fi-topbar input::placeholder,
 html.dark .fi-topbar input::placeholder {
-    color: #94a3b8 !important;
+    color: rgba(255, 255, 255, 0.78) !important;
 }
 
+.fi-topbar .fi-input-wrp svg,
+html:not(.dark) .fi-topbar .fi-input-wrp svg,
 html.dark .fi-topbar .fi-input-wrp svg {
-    color: #94bcff !important;
+    color: rgba(255, 255, 255, 0.9) !important;
 }
 
 /* Avatar Pengguna di Header */
 .fi-topbar .fi-avatar,
 .fi-topbar .fi-user-menu {
-    border: 2px solid rgba(63, 106, 216, 0.25) !important;
+    border: 2px solid rgba(255, 255, 255, 0.5) !important;
     border-radius: 9999px !important;
 }
 
