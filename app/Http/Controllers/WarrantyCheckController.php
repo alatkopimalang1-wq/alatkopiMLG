@@ -55,6 +55,34 @@ class WarrantyCheckController extends Controller
         ]);
     }
 
+    public function printLabel(Request $request)
+    {
+        $ids = collect(explode(',', (string) $request->query('ids', '')))
+            ->map(fn ($id) => (int) trim($id))
+            ->filter(fn ($id) => $id > 0)
+            ->values();
+
+        $serialCode = trim((string) $request->query('serial', ''));
+        $type = $request->query('type') === 'qrcode' ? 'qrcode' : 'code128';
+
+        $query = ProductSerial::query()->orderBy('id');
+        if ($ids->isNotEmpty()) {
+            $query->whereIn('id', $ids);
+        } elseif ($serialCode !== '') {
+            $query->whereRaw('UPPER(serial_number) = ?', [strtoupper($serialCode)]);
+        } else {
+            $query->latest('id')->limit(1);
+        }
+
+        $serials = $query->get();
+        abort_if($serials->isEmpty(), 404, 'Data serial tidak ditemukan.');
+
+        return view('admin.product-serials.print-label', [
+            'serials' => $serials,
+            'type' => $type,
+        ]);
+    }
+
     private function findSerial(string $serialNumber): ?ProductSerial
     {
         $normalized = strtoupper(trim($serialNumber));

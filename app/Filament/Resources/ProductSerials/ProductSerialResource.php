@@ -12,9 +12,11 @@ use App\Models\ProductSerial;
 use App\Models\ProductVariant;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Illuminate\Database\Eloquent\Collection;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -281,10 +283,26 @@ class ProductSerialResource extends Resource
                     }),
             ])
             ->recordActions([
+                Action::make('printLabel')
+                    ->label('Label 50x30')
+                    ->icon(Heroicon::Printer)
+                    ->color('gray')
+                    ->url(fn (ProductSerial $record): string => route('admin.serials.print-label', ['ids' => $record->id]))
+                    ->openUrlInNewTab(),
                 EditAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    BulkAction::make('printSelectedLabels')
+                        ->label('Cetak Label Terpilih (50x30mm)')
+                        ->icon(Heroicon::Printer)
+                        ->color('success')
+                        ->action(function (Collection $records) {
+                            $ids = $records->pluck('id')->implode(',');
+
+                            return redirect()->away(route('admin.serials.print-label', ['ids' => $ids]));
+                        })
+                        ->deselectRecordsAfterCompletion(),
                     DeleteBulkAction::make(),
                 ]),
             ]);

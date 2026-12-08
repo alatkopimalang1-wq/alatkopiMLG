@@ -161,3 +161,31 @@ test('order show and invoice pages include recorded serial numbers on order item
             ->where('order.items.0.serials.0.serial_number', 'SN-WEB-2026-888')
         );
 });
+
+test('authenticated admin can render 50mm x 30mm warranty serial label print view', function () {
+    $admin = User::factory()->create(['role' => 'owner']);
+    $serial = ProductSerial::create([
+        'serial_number' => 'AKM-261208-LBL50',
+        'product_name' => 'Electric Grinder Gustino Bravio 64 mm',
+        'variant_label' => 'Standard',
+        'customer_name' => 'Pelanggan Kasir',
+        'source' => 'pos',
+        'status' => 'sold',
+        'warranty_label' => '6 Bulan',
+        'warranty_started_at' => now(),
+        'warranty_expires_at' => now()->addMonths(6),
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.serials.print-label', ['ids' => $serial->id, 'type' => 'code128']))
+        ->assertOk()
+        ->assertSee('50mm 30mm')
+        ->assertSee('AKM-261208-LBL50')
+        ->assertSee('GARANSI 6 BULAN');
+
+    $this->actingAs($admin)
+        ->get(route('admin.serials.print-label', ['ids' => $serial->id, 'type' => 'qrcode']))
+        ->assertOk()
+        ->assertSee('<svg', false)
+        ->assertSee('AKM-261208-LBL50');
+});

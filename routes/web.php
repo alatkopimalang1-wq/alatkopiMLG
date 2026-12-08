@@ -248,6 +248,10 @@ Route::middleware(['auth'])->group(function () {
         return view('admin.stock-documents.print', ['doc' => $stockDocument]);
     })->name('admin.stock-documents.print');
 
+    // Printable 50mm x 30mm Warranty Serial Labels
+    Route::get('/admin/serial-garansi/cetak-label', [WarrantyCheckController::class, 'printLabel'])
+        ->name('admin.serials.print-label');
+
     // Printable Consignment Settlement Note view
     Route::get('/admin/consignment-settlements/{settlement}/print', function (\App\Models\ConsignmentSettlement $settlement) {
         $settlement->load(['consignor', 'items', 'user']);
