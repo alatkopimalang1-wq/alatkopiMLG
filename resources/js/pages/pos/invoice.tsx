@@ -156,7 +156,7 @@ export default function PosDigitalInvoicePage({
                             </p>
                             <p className="max-w-sm pt-1 text-[11px] leading-relaxed text-stone-500">
                                 {settings.address ||
-                                    'Jl. Candi Mendut No. 3, Lowokwaru, Kota Malang, Jawa Timur 65141'}
+                                    'Ruko Tlogomas Square Kav.34 Lowokwaru Kota Malang'}
                                 <br />
                                 WhatsApp: {settings.phone || '0821-3209-5241'} ·
                                 Email:{' '}

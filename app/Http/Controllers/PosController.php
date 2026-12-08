@@ -97,7 +97,7 @@ class PosController extends Controller
             'paper_width' => '80mm',
             'store_name' => $settings['store_name'] ?? 'Alat Kopi Malang',
             'tagline' => $settings['store_tagline'] ?? 'Menyentuh Hati, Merangkai Cerita',
-            'address' => $settings['address'] ?? $settings['store_address'] ?? 'Jl. Candi Mendut No. 3, Lowokwaru, Kota Malang',
+            'address' => $settings['address'] ?? $settings['store_address'] ?? 'Ruko Tlogomas Square Kav.34 Lowokwaru Kota Malang',
             'phone' => $settings['whatsapp_number'] ?? $settings['phone'] ?? '0821-3209-5241',
             'instagram' => $settings['instagram_handle'] ?? '@alat_kopi_malang',
             'receipt_footer' => "Terima kasih atas kunjungan Anda!\nFreshly Roasted with Heart.",
@@ -2125,7 +2125,7 @@ class PosController extends Controller
             $siteSettings = [
                 'site_name' => Setting::get('site_name', 'Alat Kopi Malang'),
                 'tagline' => Setting::get('site_tagline', 'Menyentuh Hati, Merangkai Cerita'),
-                'address' => Setting::get('contact_address', 'Jl. Candi Mendut No. 3, Lowokwaru, Kota Malang, Jawa Timur 65141'),
+                'address' => Setting::get('contact_address', 'Ruko Tlogomas Square Kav.34 Lowokwaru Kota Malang'),
                 'phone' => Setting::get('contact_phone', '0821-3209-5241'),
                 'email' => Setting::get('contact_email', 'halo@sanubariroastery.id'),
             ];
@@ -2739,7 +2739,7 @@ class PosController extends Controller
             'store' => [
                 'name' => $printerSettings['store_name'] ?? 'Alat Kopi Malang',
                 'tagline' => $printerSettings['tagline'] ?? 'Menyentuh Hati, Merangkai Cerita',
-                'address' => $printerSettings['address'] ?? 'Jl. Candi Mendut No. 3, Lowokwaru, Kota Malang',
+                'address' => $printerSettings['address'] ?? 'Ruko Tlogomas Square Kav.34 Lowokwaru Kota Malang',
                 'phone' => $printerSettings['phone'] ?? '0821-3209-5241',
                 'instagram' => $printerSettings['instagram'] ?? '@alat_kopi_malang',
             ],

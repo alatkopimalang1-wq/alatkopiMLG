@@ -290,7 +290,7 @@ const defaultPrinterSettings: PrinterSettings = {
     paper_width: '80mm',
     store_name: 'Alat Kopi Malang',
     tagline: 'Menyentuh Hati, Merangkai Cerita',
-    address: 'Jl. Candi Mendut No. 3, Lowokwaru, Kota Malang',
+    address: 'Ruko Tlogomas Square Kav.34 Lowokwaru Kota Malang',
     phone: '0821-3209-5241',
     instagram: '@alat_kopi_malang',
     receipt_footer:
