@@ -89,7 +89,6 @@ class ProductSerialResource extends Resource
                                 ->label('Produk')
                                 ->relationship('product', 'name')
                                 ->searchable()
-                                ->preload()
                                 ->live()
                                 ->afterStateUpdated(function ($state, Set $set, Get $get) {
                                     $product = $state ? Product::find($state) : null;

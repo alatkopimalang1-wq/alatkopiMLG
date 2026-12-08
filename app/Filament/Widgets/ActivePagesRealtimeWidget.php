@@ -77,6 +77,7 @@ class ActivePagesRealtimeWidget extends BaseWidget
                     ->sortable(),
             ])
             ->paginated([5, 10, 25])
-            ->defaultPaginationPageOption(5);
+            ->defaultPaginationPageOption(5)
+            ->deferLoading();
     }
 }
