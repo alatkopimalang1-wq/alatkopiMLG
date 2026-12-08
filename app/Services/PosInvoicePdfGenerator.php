@@ -9,6 +9,7 @@ class PosInvoicePdfGenerator
 
     /**
      * Generate a complete A4 PDF-1.4 binary string for a POS Invoice / Pre-Bill.
+     * Supports automatic multi-page pagination when items or totals exceed one A4 page.
      *
      * @param  array<string, mixed>  $data
      */
@@ -35,12 +36,49 @@ class PosInvoicePdfGenerator
 
         $isPaid = str_contains(strtolower($notes), 'no. struk:') || ! empty($data['is_paid']);
 
+        $pages = [];
         $ops = [];
         $marginX = 42.0;
         $contentWidth = self::PAGE_WIDTH - ($marginX * 2); // 511.28
         $rightX = self::PAGE_WIDTH - $marginX; // 553.28
 
-        // White page background
+        // Columns X coordinates
+        $colDescX = $marginX + 34;
+        $colPriceRight = $rightX - 155;
+        $colQtyCenter = $rightX - 110;
+        $colSubRight = $rightX - 4;
+
+        $drawTableHeader = static function (array &$targetOps, float $topY) use ($marginX, $rightX, $colDescX, $colPriceRight, $colQtyCenter, $colSubRight): float {
+            $targetOps[] = self::textCentered($marginX, 28, $topY, 'NO', 'F2', 8.0, [0.294, 0.333, 0.388]);
+            $targetOps[] = self::text($colDescX, $topY, 'DESKRIPSI PRODUK & VARIAN', 'F2', 8.0, [0.294, 0.333, 0.388]);
+            $targetOps[] = self::textRight($colPriceRight, $topY, 'HARGA', 'F2', 8.0, [0.294, 0.333, 0.388]);
+            $targetOps[] = self::textCentered($colQtyCenter - 20, 40, $topY, 'QTY', 'F2', 8.0, [0.294, 0.333, 0.388]);
+            $targetOps[] = self::textRight($colSubRight, $topY, 'JUMLAH (IDR)', 'F2', 8.0, [0.294, 0.333, 0.388]);
+
+            $lineY = $topY + 8;
+            $targetOps[] = self::line($marginX, $lineY, $rightX, $lineY, [0.820, 0.835, 0.859], 1.3);
+
+            return $lineY;
+        };
+
+        $startContinuationPage = static function (bool $withTableHeader) use (&$pages, &$ops, $marginX, $rightX, $storeName, $customerName, $date, $drawTableHeader): float {
+            if (! empty($ops)) {
+                $pages[] = $ops;
+            }
+            $ops = [];
+            $ops[] = self::rect(0, 0, self::PAGE_WIDTH, self::PAGE_HEIGHT, [1, 1, 1], null);
+            $ops[] = self::text($marginX, 46, $storeName.' — LANJUTAN INVOICE', 'F2', 11.0, [0.067, 0.094, 0.153]);
+            $ops[] = self::textRight($rightX, 46, $customerName.' | '.$date.' WIB', 'F1', 8.5, [0.420, 0.447, 0.502]);
+            $ops[] = self::line($marginX, 56, $rightX, 56, [0.067, 0.094, 0.153], 1.2);
+
+            if ($withTableHeader) {
+                return $drawTableHeader($ops, 74.0);
+            }
+
+            return 72.0;
+        };
+
+        // White page background for page 1
         $ops[] = self::rect(0, 0, self::PAGE_WIDTH, self::PAGE_HEIGHT, [1, 1, 1], null);
 
         // --- 1. HEADER SECTION ---
@@ -127,28 +165,11 @@ class PosInvoicePdfGenerator
 
         // --- 3. ITEMS TABLE ---
         $tableTopY = max($custExtraY + 12, $custTopY + 46);
+        $rowY = $drawTableHeader($ops, $tableTopY);
 
-        // Columns X coordinates
-        $colNoCenter = $marginX + 14;
-        $colDescX = $marginX + 34;
-        $colPriceRight = $rightX - 155;
-        $colQtyCenter = $rightX - 110;
-        $colSubRight = $rightX - 4;
-
-        // Table Header Text
-        $ops[] = self::textCentered($marginX, 28, $tableTopY, 'NO', 'F2', 8.0, [0.294, 0.333, 0.388]);
-        $ops[] = self::text($colDescX, $tableTopY, 'DESKRIPSI PRODUK & VARIAN', 'F2', 8.0, [0.294, 0.333, 0.388]);
-        $ops[] = self::textRight($colPriceRight, $tableTopY, 'HARGA', 'F2', 8.0, [0.294, 0.333, 0.388]);
-        $ops[] = self::textCentered($colQtyCenter - 20, 40, $tableTopY, 'QTY', 'F2', 8.0, [0.294, 0.333, 0.388]);
-        $ops[] = self::textRight($colSubRight, $tableTopY, 'JUMLAH (IDR)', 'F2', 8.0, [0.294, 0.333, 0.388]);
-
-        $rowY = $tableTopY + 8;
-        $ops[] = self::line($marginX, $rowY, $rightX, $rowY, [0.820, 0.835, 0.859], 1.3);
+        $pageBottomLimit = self::PAGE_HEIGHT - 56.0;
 
         foreach ($items as $idx => $item) {
-            if ($rowY > self::PAGE_HEIGHT - 190) {
-                break; // Keep single page A4 clean
-            }
             $num = (string) ($idx + 1);
             $prodName = trim((string) ($item['product_name'] ?? 'Produk Kopi'));
             $rawVarLabel = trim((string) ($item['variant_label'] ?? ''));
@@ -159,23 +180,30 @@ class PosInvoicePdfGenerator
             $itemSub = (float) ($item['subtotal'] ?? ($price * $qty));
 
             $prodLines = self::wrapText($prodName, 44);
+            $varLines = $varLabel !== '' ? self::wrapText('Varian: '.$varLabel, 48) : [];
+            $noteLines = (! empty($item['custom_notes']) && ! preg_match('/^Bundling:/i', (string) $item['custom_notes']))
+                ? self::wrapText((string) $item['custom_notes'], 54)
+                : [];
+
+            $estimatedTextH = 14 + (count($prodLines) * 12) + (count($varLines) * 11) + (count($noteLines) * 10);
+            $rowH = max(30, $estimatedTextH + 4);
+
+            if ($rowY + $rowH > $pageBottomLimit) {
+                $rowY = $startContinuationPage(true);
+            }
+
             $descY = $rowY + 14;
             foreach ($prodLines as $pLine) {
                 $ops[] = self::text($colDescX, $descY, $pLine, 'F2', 10.0, [0.067, 0.094, 0.153]);
                 $descY += 12;
             }
-            if ($varLabel !== '') {
-                $varLines = self::wrapText('Varian: '.$varLabel, 48);
-                foreach ($varLines as $vLine) {
-                    $ops[] = self::text($colDescX, $descY, $vLine, 'F1', 8.5, [0.420, 0.447, 0.502]);
-                    $descY += 11;
-                }
+            foreach ($varLines as $vLine) {
+                $ops[] = self::text($colDescX, $descY, $vLine, 'F1', 8.5, [0.420, 0.447, 0.502]);
+                $descY += 11;
             }
-            if (! empty($item['custom_notes']) && ! preg_match('/^Bundling:/i', (string) $item['custom_notes'])) {
-                foreach (self::wrapText((string) $item['custom_notes'], 54) as $nl) {
-                    $ops[] = self::text($colDescX, $descY, $nl, 'F1', 7.8, [0.012, 0.412, 0.631]);
-                    $descY += 10;
-                }
+            foreach ($noteLines as $nl) {
+                $ops[] = self::text($colDescX, $descY, $nl, 'F1', 7.8, [0.012, 0.412, 0.631]);
+                $descY += 10;
             }
 
             $ops[] = self::textCentered($marginX, 28, $rowY + 14, $num, 'F4', 9.0, [0.420, 0.447, 0.502]);
@@ -183,31 +211,50 @@ class PosInvoicePdfGenerator
             $ops[] = self::textCentered($colQtyCenter - 20, 40, $rowY + 14, (string) $qty, 'F2', 9.5, [0.067, 0.094, 0.153]);
             $ops[] = self::textRight($colSubRight, $rowY + 14, 'Rp '.self::formatRp($itemSub), 'F2', 9.5, [0.067, 0.094, 0.153]);
 
-            $rowH = max(30, ($descY - $rowY) + 4);
             $rowY += $rowH;
             $ops[] = self::line($marginX, $rowY, $rightX, $rowY, [0.898, 0.906, 0.922], 0.7);
         }
 
         // --- 4. BOTTOM TWO-COLUMN SECTION (PAYMENT / STAMP & TOTALS) ---
-        $bottomTopY = $rowY + 18;
+        $bankLines = [];
+        if ($bankInfo !== '') {
+            foreach (self::wrapText('Rekening Bank: '.$bankInfo, 44) as $bl) {
+                $bankLines[] = $bl;
+            }
+        }
+        if ($qrisInstructions !== '') {
+            foreach (self::wrapText('QRIS: '.$qrisInstructions, 44) as $ql) {
+                $bankLines[] = $ql;
+            }
+        }
+        $bankBoxH = ! empty($bankLines) ? (26 + (count($bankLines) * 13) + 14) : 0;
+        $stampH = 44.0;
+        $leftTotalH = $bankBoxH + $stampH;
+
+        $totalsRows = 1;
+        if ($discountAmount > 0) {
+            $totalsRows++;
+        }
+        if ($shippingCost > 0) {
+            $totalsRows++;
+        }
+        $totalsBoxH = 46 + ($totalsRows * 16);
+
+        $neededBottomH = max($leftTotalH, $totalsBoxH) + 56.0;
+
+        if ($rowY + 18 + $neededBottomH > self::PAGE_HEIGHT - 24.0) {
+            $bottomTopY = $startContinuationPage(false) + 10.0;
+        } else {
+            $bottomTopY = $rowY + 18;
+        }
+
         $leftColW = $contentWidth * 0.55; // ~281pt
         $rightColW = $contentWidth * 0.40; // ~204pt
         $rightColX = $rightX - $rightColW;
 
         $leftCursorY = $bottomTopY;
 
-        if ($bankInfo !== '' || $qrisInstructions !== '') {
-            $bankLines = [];
-            if ($bankInfo !== '') {
-                foreach (self::wrapText('Rekening Bank: '.$bankInfo, 44) as $bl) {
-                    $bankLines[] = $bl;
-                }
-            }
-            if ($qrisInstructions !== '') {
-                foreach (self::wrapText('QRIS: '.$qrisInstructions, 44) as $ql) {
-                    $bankLines[] = $ql;
-                }
-            }
+        if (! empty($bankLines)) {
             $boxH = 26 + (count($bankLines) * 13);
             $ops[] = self::rect($marginX, $leftCursorY, $leftColW, $boxH, [0.976, 0.980, 0.984], [0.898, 0.906, 0.922], 0.8);
             $ops[] = self::text($marginX + 10, $leftCursorY + 15, 'PETUNJUK PEMBAYARAN TRANSFER / QRIS:', 'F2', 8.5, [0.024, 0.373, 0.275]);
@@ -221,7 +268,6 @@ class PosInvoicePdfGenerator
 
         // Official Stamp Box
         $stampW = 148.0;
-        $stampH = 44.0;
         $ops[] = self::rect($marginX, $leftCursorY, $stampW, $stampH, [1, 1, 1], [0.122, 0.161, 0.216], 1.4);
         $ops[] = self::textCentered($marginX, $stampW, $leftCursorY + 12, 'ALAT KOPI MALANG', 'F2', 7.0, [0.420, 0.447, 0.502]);
         $ops[] = self::textCentered(
@@ -236,14 +282,6 @@ class PosInvoicePdfGenerator
         $ops[] = self::textCentered($marginX, $stampW, $leftCursorY + 38, 'MALANG - '.$date, 'F4', 6.8, [0.612, 0.639, 0.686]);
 
         // Right Totals Box
-        $totalsRows = 1; // Subtotal
-        if ($discountAmount > 0) {
-            $totalsRows++;
-        }
-        if ($shippingCost > 0) {
-            $totalsRows++;
-        }
-        $totalsBoxH = 46 + ($totalsRows * 16);
         $ops[] = self::rect($rightColX, $bottomTopY, $rightColW, $totalsBoxH, [0.976, 0.980, 0.984], [0.898, 0.906, 0.922], 0.8);
 
         $tY = $bottomTopY + 18;
@@ -269,14 +307,30 @@ class PosInvoicePdfGenerator
         $ops[] = self::textRight($rightX - 12, $tY + 15, 'Rp '.self::formatRp($totalAmount), 'F2', 14.5, [0.067, 0.094, 0.153]);
 
         // --- 5. FOOTER ---
-        $footerY = max($leftCursorY + $stampH + 34, $bottomTopY + $totalsBoxH + 34);
+        $footerY = max($leftCursorY + $stampH + 30, $bottomTopY + $totalsBoxH + 30);
         $ops[] = self::line($marginX, $footerY, $rightX, $footerY, [0.898, 0.906, 0.922], 0.8);
         $footerMsg = 'Terima kasih telah memesan di Alat Kopi Malang! Dokumen ini adalah faktur digital resmi format A4 yang diterbitkan oleh sistem POS Sanubari.';
         $ops[] = self::textCentered($marginX, $contentWidth, $footerY + 16, $footerMsg, 'F1', 8.0, [0.612, 0.639, 0.686]);
 
-        $stream = implode("\n", $ops);
+        $pages[] = $ops;
 
-        return self::compilePdfDocument($stream);
+        $totalPages = count($pages);
+        $streams = [];
+        foreach ($pages as $pageIndex => $pageOps) {
+            if ($totalPages > 1) {
+                $pageOps[] = self::textRight(
+                    $rightX,
+                    self::PAGE_HEIGHT - 22.0,
+                    'Halaman '.($pageIndex + 1).' dari '.$totalPages,
+                    'F1',
+                    8.0,
+                    [0.420, 0.447, 0.502]
+                );
+            }
+            $streams[] = implode("\n", $pageOps);
+        }
+
+        return self::compilePdfDocument($streams);
     }
 
     private static function formatRp(float $amount): string
@@ -442,21 +496,42 @@ class PosInvoicePdfGenerator
         );
     }
 
-    private static function compilePdfDocument(string $stream): string
+    /**
+     * @param  array<int, string>  $streams
+     */
+    private static function compilePdfDocument(array $streams): string
     {
         $objects = [];
         $objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
-        $objects[2] = '<< /Type /Pages /Kids [3 0 R] /Count 1 >>';
-        $objects[3] = sprintf(
-            '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2f %.2f] /Resources << /Font << /F1 4 0 R /F2 5 0 R /F3 6 0 R /F4 7 0 R >> >> /Contents 8 0 R >>',
-            self::PAGE_WIDTH,
-            self::PAGE_HEIGHT
+        $objects[2] = ''; // Placeholder for /Pages
+        $objects[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+        $objects[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+        $objects[5] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>';
+        $objects[6] = '<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>';
+
+        $pageRefs = [];
+        $nextId = 7;
+
+        foreach ($streams as $stream) {
+            $pageId = $nextId++;
+            $contentId = $nextId++;
+
+            $pageRefs[] = "{$pageId} 0 R";
+            $objects[$pageId] = sprintf(
+                '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2f %.2f] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> >> /Contents %d 0 R >>',
+                self::PAGE_WIDTH,
+                self::PAGE_HEIGHT,
+                $contentId
+            );
+            $objects[$contentId] = "<< /Length ".strlen($stream)." >>\nstream\n{$stream}\nendstream";
+        }
+
+        $objects[2] = sprintf(
+            '<< /Type /Pages /Kids [%s] /Count %d >>',
+            implode(' ', $pageRefs),
+            count($pageRefs)
         );
-        $objects[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
-        $objects[5] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
-        $objects[6] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>';
-        $objects[7] = '<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>';
-        $objects[8] = "<< /Length ".strlen($stream)." >>\nstream\n{$stream}\nendstream";
+        ksort($objects);
 
         $pdf = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n";
         $offsets = [];
