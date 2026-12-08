@@ -526,6 +526,9 @@ const POS_CACHED_CATALOG_STORAGE_KEY = 'sanubari_pos_cached_catalog_v7';
 const POS_DEVICE_PRINTER_STORAGE_KEY = 'sanubari_pos_device_printer_v1';
 
 export const normalizePosProduct = (p: any): Product => {
+    const isPreorder = Boolean(p.is_preorder || p.stock_status === 'pre_order');
+    const isPreorderOut = isPreorder && p.stock_status === 'out_of_stock';
+
     const variants = Array.isArray(p.variants)
         ? p.variants.map((v: any) => {
               const vStock = Number(v.stock ?? 0);
@@ -537,7 +540,13 @@ export const normalizePosProduct = (p: any): Product => {
                           ? Number(v.cost_price) || 0
                           : 0,
                   stock: vStock,
-                  stock_status: vStock > 0 ? 'in_stock' : 'out_of_stock',
+                  stock_status: isPreorder
+                      ? v.stock_status === 'out_of_stock'
+                          ? 'out_of_stock'
+                          : 'pre_order'
+                      : vStock > 0
+                        ? 'in_stock'
+                        : 'out_of_stock',
               };
           })
         : [];
@@ -575,9 +584,16 @@ export const normalizePosProduct = (p: any): Product => {
         ...p,
         min_price: minPrice,
         max_price: maxPrice,
+        is_preorder: isPreorder,
         stock: totalStock,
-        stock_status: totalStock > 0 ? 'in_stock' : 'out_of_stock',
-        is_out_of_stock: totalStock <= 0,
+        stock_status: isPreorder
+            ? isPreorderOut
+                ? 'out_of_stock'
+                : 'pre_order'
+            : totalStock > 0
+              ? 'in_stock'
+              : 'out_of_stock',
+        is_out_of_stock: isPreorder ? isPreorderOut : totalStock <= 0,
         image: img,
         category_ids: Array.isArray(p.category_ids)
             ? p.category_ids
@@ -3380,6 +3396,7 @@ function PosContent({
                         const itemsForProd = cart.filter((c) => c.product_id === prod.id);
                         if (itemsForProd.length === 0) return prod;
 
+                        const isPreProd = Boolean(prod.is_preorder || prod.stock_status === 'pre_order');
                         const updatedVars = (prod.variants || []).map((v) => {
                             const cItem = itemsForProd.find((c) => c.variant_id === v.id);
                             if (!cItem) return v;
@@ -3387,7 +3404,13 @@ function PosContent({
                             return {
                                 ...v,
                                 stock: newVStock,
-                                stock_status: newVStock > 0 ? 'in_stock' : 'out_of_stock',
+                                stock_status: isPreProd
+                                    ? v.stock_status === 'out_of_stock'
+                                        ? 'out_of_stock'
+                                        : 'pre_order'
+                                    : newVStock > 0
+                                      ? 'in_stock'
+                                      : 'out_of_stock',
                             };
                         });
 
@@ -3398,8 +3421,14 @@ function PosContent({
                         return {
                             ...prod,
                             stock: newPStock,
-                            stock_status: newPStock > 0 ? 'in_stock' : 'out_of_stock',
-                            is_out_of_stock: newPStock <= 0,
+                            stock_status: isPreProd
+                                ? prod.stock_status === 'out_of_stock'
+                                    ? 'out_of_stock'
+                                    : 'pre_order'
+                                : newPStock > 0
+                                  ? 'in_stock'
+                                  : 'out_of_stock',
+                            is_out_of_stock: isPreProd ? prod.stock_status === 'out_of_stock' : newPStock <= 0,
                             variants: updatedVars,
                         };
                     });

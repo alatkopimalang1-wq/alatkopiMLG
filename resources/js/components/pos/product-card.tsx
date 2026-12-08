@@ -170,6 +170,7 @@ export const ProductCard = React.memo(ProductCardComponent, (prev, next) => {
     return (
         prev.product.id === next.product.id &&
         prev.product.is_out_of_stock === next.product.is_out_of_stock &&
+        prev.product.is_preorder === next.product.is_preorder &&
         prev.product.min_price === next.product.min_price &&
         prev.product.max_price === next.product.max_price &&
         prev.product.name === next.product.name &&
