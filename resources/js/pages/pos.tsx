@@ -28,6 +28,7 @@ import {
     Tag,
     Share2,
     Receipt,
+    ShieldCheck,
     CheckCircle2,
     Coffee,
     Store,
@@ -143,6 +144,7 @@ import { BarcodeScannerWidget } from '@/components/pos/barcode-scanner-widget';
 import { QueueTab } from '@/components/pos/tabs/queue-tab';
 import { TransactionsTab } from '@/components/pos/tabs/transactions-tab';
 import { InventoryTab } from '@/components/pos/tabs/inventory-tab';
+import { WarrantyTab } from '@/components/pos/tabs/warranty-tab';
 import { CashFlowTab } from '@/components/pos/tabs/cash-flow-tab';
 import { ReportsTab } from '@/components/pos/tabs/reports-tab';
 import { ProfitLossTab } from '@/components/pos/tabs/profit-loss-tab';
@@ -490,6 +492,7 @@ type PosActiveTab =
     | 'transactions'
     | 'queue'
     | 'inventory'
+    | 'warranty'
     | 'cash_flow'
     | 'reports'
     | 'profit_loss'
@@ -1060,6 +1063,7 @@ function PosContent({
                 'queue',
                 'transactions',
                 'inventory',
+                'warranty',
                 'cash_flow',
                 'reports',
                 'profit_loss',
@@ -1102,6 +1106,7 @@ function PosContent({
                 'queue',
                 'transactions',
                 'inventory',
+                'warranty',
                 'cash_flow',
                 'reports',
                 'profit_loss',
@@ -5154,6 +5159,20 @@ function PosContent({
                                 </span>
                             </button>
 
+                            {/* 3b. Garansi & Servis */}
+                            <button
+                                type="button"
+                                onClick={() => navigateToTab('warranty')}
+                                className={`flex w-full cursor-pointer items-center gap-4 px-5 py-3.5 text-left text-sm font-semibold transition ${
+                                    activeTab === 'warranty'
+                                        ? 'bg-[#f0f2f5] font-bold text-stone-900 dark:bg-stone-800 dark:text-stone-100'
+                                        : 'text-stone-800 hover:bg-stone-50 dark:text-stone-200 dark:hover:bg-stone-800/60'
+                                }`}
+                            >
+                                <ShieldCheck className="h-5 w-5 shrink-0 stroke-[2.2] text-stone-800 dark:text-stone-300" />
+                                <span>Garansi &amp; Servis</span>
+                            </button>
+
                             {/* 4. Kas Masuk-Keluar */}
                             <button
                                 type="button"
@@ -6547,6 +6566,11 @@ function PosContent({
                 onSyncStock={() => pullLatestCatalogData(false)}
                 isSyncingStock={isDownloadingCatalog}
                 lastStockSync={lastCatalogSync}
+            />
+
+            <WarrantyTab
+                isActive={activeTab === 'warranty'}
+                showToast={showToast}
             />
 
             {/* ========================================================================= */}

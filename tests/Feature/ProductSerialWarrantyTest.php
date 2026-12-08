@@ -256,3 +256,47 @@ test('staff admin, cashier, and editor can access ProductSerialResource menu', f
             ->toBeTrue();
     }
 });
+
+test('pos warranties endpoint lists serials and allows creating and updating service claims', function () {
+    $cashier = User::factory()->create(['role' => 'kasir']);
+    $serial = ProductSerial::create([
+        'serial_number' => 'AKM-POS-CLAIM-01',
+        'product_name' => 'Espresso Machine POS Test',
+        'variant_label' => 'Black',
+        'customer_name' => 'Dika Pratama',
+        'customer_phone' => '081233344455',
+        'source' => 'pos',
+        'status' => 'sold',
+        'warranty_label' => '1 Tahun',
+        'warranty_started_at' => now(),
+        'warranty_expires_at' => now()->addYear(),
+    ]);
+
+    $this->actingAs($cashier)
+        ->getJson('/pos/warranties?search=AKM-POS-CLAIM-01')
+        ->assertOk()
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('serials.0.serial_number', 'AKM-POS-CLAIM-01');
+
+    $createRes = $this->actingAs($cashier)
+        ->postJson("/pos/warranties/{$serial->id}/claims", [
+            'issue_description' => 'Pompa tidak menyedot air',
+            'diagnosis' => 'Periksa solenoid valve',
+        ])
+        ->assertOk()
+        ->assertJsonPath('success', true);
+
+    $claimId = $createRes->json('claim.id');
+    expect($serial->fresh()->status)->toBe('in_service');
+
+    $this->actingAs($cashier)
+        ->patchJson("/pos/warranties/claims/{$claimId}", [
+            'status' => 'completed',
+            'resolution' => 'Ganti seal & bersihkan valve',
+        ])
+        ->assertOk()
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('claim.status', 'completed');
+
+    expect($serial->fresh()->status)->toBe('sold');
+});

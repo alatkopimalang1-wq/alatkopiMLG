@@ -217,6 +217,9 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/pos/staff', [PosController::class, 'listStaff'])->name('pos.staff.index');
         Route::post('/pos/staff', [PosController::class, 'storeStaff'])->name('pos.staff.store');
         Route::delete('/pos/staff/{id}', [PosController::class, 'destroyStaff'])->name('pos.staff.destroy');
+        Route::get('/pos/warranties', [PosController::class, 'warranties'])->name('pos.warranties.index');
+        Route::post('/pos/warranties/{serial}/claims', [PosController::class, 'storeWarrantyClaim'])->name('pos.warranties.claims.store');
+        Route::patch('/pos/warranties/claims/{claim}', [PosController::class, 'updateWarrantyClaim'])->name('pos.warranties.claims.update');
     });
 });
 

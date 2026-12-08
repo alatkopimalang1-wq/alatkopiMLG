@@ -2753,4 +2753,142 @@ class PosController extends Controller
             'promo_slides' => $promoSlides,
         ]);
     }
+
+    /**
+     * List & search product serials with warranty status and claims for POS.
+     */
+    public function warranties(Request $request): JsonResponse
+    {
+        $search = trim((string) $request->query('search', ''));
+        $statusFilter = trim((string) $request->query('status', 'all'));
+
+        $query = \App\Models\ProductSerial::query()
+            ->with(['order:id,order_number', 'claims' => fn ($q) => $q->latest('reported_at')]);
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('serial_number', 'like', "%{$search}%")
+                    ->orWhere('product_name', 'like', "%{$search}%")
+                    ->orWhere('customer_name', 'like', "%{$search}%")
+                    ->orWhere('customer_phone', 'like', "%{$search}%")
+                    ->orWhereHas('order', fn ($oq) => $oq->where('order_number', 'like', "%{$search}%"));
+            });
+        }
+
+        if ($statusFilter === 'active') {
+            $query->where('status', '!=', 'void')->where('warranty_expires_at', '>', now());
+        } elseif ($statusFilter === 'expired') {
+            $query->where('warranty_expires_at', '<=', now());
+        } elseif ($statusFilter === 'in_service') {
+            $query->where('status', 'in_service');
+        }
+
+        $serials = $query->latest('id')
+            ->take(100)
+            ->get()
+            ->map(fn (\App\Models\ProductSerial $s) => [
+                'id' => $s->id,
+                'serial_number' => $s->serial_number,
+                'product_name' => $s->product_name,
+                'variant_label' => $s->variant_label,
+                'customer_name' => $s->customer_name,
+                'customer_phone' => $s->customer_phone,
+                'order_number' => $s->order?->order_number,
+                'source' => $s->source,
+                'source_label' => \App\Models\ProductSerial::SOURCES[$s->source] ?? $s->source,
+                'status' => $s->status,
+                'status_label' => \App\Models\ProductSerial::STATUSES[$s->status] ?? $s->status,
+                'warranty_label' => $s->warranty_label ?: 'Tidak ada',
+                'warranty_status' => $s->warranty_status,
+                'is_warranty_active' => $s->is_warranty_active,
+                'remaining_days' => $s->remaining_days,
+                'warranty_started_at' => $s->warranty_started_at?->format('d M Y'),
+                'warranty_expires_at' => $s->warranty_expires_at?->format('d M Y'),
+                'print_url' => route('admin.serials.print-label', ['ids' => $s->id]),
+                'claims' => $s->claims->map(fn (\App\Models\WarrantyClaim $c) => [
+                    'id' => $c->id,
+                    'claim_number' => $c->claim_number,
+                    'reported_at' => $c->reported_at?->format('d M Y H:i'),
+                    'completed_at' => $c->completed_at?->format('d M Y H:i'),
+                    'status' => $c->status,
+                    'status_label' => \App\Models\WarrantyClaim::STATUSES[$c->status] ?? $c->status,
+                    'issue_description' => $c->issue_description,
+                    'diagnosis' => $c->diagnosis,
+                    'resolution' => $c->resolution,
+                    'customer_name' => $c->customer_name,
+                    'customer_phone' => $c->customer_phone,
+                ])->values()->all(),
+            ]);
+
+        $summary = [
+            'total' => \App\Models\ProductSerial::count(),
+            'active' => \App\Models\ProductSerial::where('status', '!=', 'void')->where('warranty_expires_at', '>', now())->count(),
+            'expired' => \App\Models\ProductSerial::where('warranty_expires_at', '<=', now())->count(),
+            'in_service' => \App\Models\ProductSerial::where('status', 'in_service')->count(),
+        ];
+
+        return response()->json([
+            'success' => true,
+            'serials' => $serials,
+            'summary' => $summary,
+        ]);
+    }
+
+    /**
+     * Store a new warranty service claim from POS.
+     */
+    public function storeWarrantyClaim(Request $request, \App\Models\ProductSerial $serial): JsonResponse
+    {
+        $validated = $request->validate([
+            'issue_description' => 'required|string|max:1000',
+            'diagnosis' => 'nullable|string|max:1000',
+            'customer_name' => 'nullable|string|max:150',
+            'customer_phone' => 'nullable|string|max:40',
+            'status' => 'nullable|string|in:received,diagnosing,repairing',
+        ]);
+
+        $claim = $serial->claims()->create([
+            'customer_name' => $validated['customer_name'] ?? $serial->customer_name,
+            'customer_phone' => $validated['customer_phone'] ?? $serial->customer_phone,
+            'issue_description' => trim($validated['issue_description']),
+            'diagnosis' => isset($validated['diagnosis']) ? trim($validated['diagnosis']) : null,
+            'status' => $validated['status'] ?? 'received',
+            'reported_at' => now(),
+            'handled_by' => auth()->id(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => "Klaim servis {$claim->claim_number} berhasil dicatat.",
+            'claim' => $claim,
+        ]);
+    }
+
+    /**
+     * Update an existing warranty claim status/resolution from POS.
+     */
+    public function updateWarrantyClaim(Request $request, \App\Models\WarrantyClaim $claim): JsonResponse
+    {
+        $validated = $request->validate([
+            'status' => 'required|string|in:received,diagnosing,repairing,completed,rejected',
+            'diagnosis' => 'nullable|string|max:1000',
+            'resolution' => 'nullable|string|max:1000',
+        ]);
+
+        $isClosing = in_array($validated['status'], ['completed', 'rejected'], true);
+
+        $claim->update([
+            'status' => $validated['status'],
+            'diagnosis' => array_key_exists('diagnosis', $validated) ? $validated['diagnosis'] : $claim->diagnosis,
+            'resolution' => array_key_exists('resolution', $validated) ? $validated['resolution'] : $claim->resolution,
+            'completed_at' => $isClosing ? ($claim->completed_at ?: now()) : null,
+            'handled_by' => auth()->id(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => "Status klaim {$claim->claim_number} diperbarui.",
+            'claim' => $claim->fresh(),
+        ]);
+    }
 }
