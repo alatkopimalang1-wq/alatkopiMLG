@@ -319,34 +319,22 @@ export default function PosDigitalInvoicePage({
                 <div className="grid grid-cols-1 items-start gap-6 border-t-2 border-stone-200 pt-4 sm:grid-cols-2">
                     {/* Left: Payment details instructions & Official Stamp */}
                     <div className="space-y-4">
-                        {(order.bank_info || order.qris_instructions) && (
+                        {order.bank_info && (
                             <div className="space-y-2 rounded-xl border border-stone-200 bg-stone-50 p-3.5 text-xs">
                                 <span className="block flex items-center gap-1.5 text-[11px] font-black tracking-wide text-stone-900 uppercase">
                                     <Building2 className="h-4 w-4 text-emerald-700" />
                                     <span>
-                                        Petunjuk Pembayaran Transfer / QRIS:
+                                        Petunjuk Pembayaran Transfer:
                                     </span>
                                 </span>
-                                {order.bank_info && (
-                                    <div className="text-stone-800">
-                                        <span className="block text-[10px] text-stone-500">
-                                            Rekening Bank:
-                                        </span>
-                                        <b className="font-mono text-xs text-stone-900">
-                                            {order.bank_info}
-                                        </b>
-                                    </div>
-                                )}
-                                {order.qris_instructions && (
-                                    <div className="text-stone-800">
-                                        <span className="block text-[10px] text-stone-500">
-                                            Petunjuk QRIS:
-                                        </span>
-                                        <span className="text-[11px] text-stone-700">
-                                            {order.qris_instructions}
-                                        </span>
-                                    </div>
-                                )}
+                                <div className="text-stone-800">
+                                    <span className="block text-[10px] text-stone-500">
+                                        Rekening Bank:
+                                    </span>
+                                    <b className="font-mono text-xs text-stone-900">
+                                        {order.bank_info}
+                                    </b>
+                                </div>
                             </div>
                         )}
 

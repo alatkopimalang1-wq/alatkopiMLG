@@ -3006,7 +3006,8 @@ export function buildA4InvoicePdfBytes(preBill: PreBillData): Uint8Array {
     const customerName = (preBill.customer_name || '').trim() || 'Pelanggan Sanubari';
     const isPaid = Boolean(preBill.notes && preBill.notes.toLowerCase().includes('no. struk:'));
 
-    const ops: string[] = [];
+    const pages: string[][] = [];
+    let ops: string[] = [];
     ops.push(rectOp(0, 0, PAGE_W, PAGE_H, [1, 1, 1], null));
 
     const topY = 42.0;
@@ -3134,27 +3135,55 @@ export function buildA4InvoicePdfBytes(preBill: PreBillData): Uint8Array {
     const colQtyCenter = rightX - 110;
     const colSubRight = rightX - 4;
 
-    ops.push(textCenterOp(marginX, 28, tableTopY, 'NO', 'F2', 8.0, [0.294, 0.333, 0.388]));
-    ops.push(
-        textOp(colDescX, tableTopY, 'DESKRIPSI PRODUK & VARIAN', 'F2', 8.0, [0.294, 0.333, 0.388]),
-    );
-    ops.push(textRightOp(colPriceRight, tableTopY, 'HARGA', 'F2', 8.0, [0.294, 0.333, 0.388]));
-    ops.push(
-        textCenterOp(colQtyCenter - 20, 40, tableTopY, 'QTY', 'F2', 8.0, [0.294, 0.333, 0.388]),
-    );
-    ops.push(
-        textRightOp(colSubRight, tableTopY, 'JUMLAH (IDR)', 'F2', 8.0, [0.294, 0.333, 0.388]),
-    );
+    const drawTableHeader = (targetOps: string[], headerTopY: number): number => {
+        targetOps.push(textCenterOp(marginX, 28, headerTopY, 'NO', 'F2', 8.0, [0.294, 0.333, 0.388]));
+        targetOps.push(
+            textOp(colDescX, headerTopY, 'DESKRIPSI PRODUK & VARIAN', 'F2', 8.0, [0.294, 0.333, 0.388]),
+        );
+        targetOps.push(textRightOp(colPriceRight, headerTopY, 'HARGA', 'F2', 8.0, [0.294, 0.333, 0.388]));
+        targetOps.push(
+            textCenterOp(colQtyCenter - 20, 40, headerTopY, 'QTY', 'F2', 8.0, [0.294, 0.333, 0.388]),
+        );
+        targetOps.push(
+            textRightOp(colSubRight, headerTopY, 'JUMLAH (IDR)', 'F2', 8.0, [0.294, 0.333, 0.388]),
+        );
+        const lineY = headerTopY + 8;
+        targetOps.push(lineOp(marginX, lineY, rightX, lineY, [0.82, 0.835, 0.859], 1.3));
+        return lineY;
+    };
 
-    let rowY = tableTopY + 8;
-    ops.push(lineOp(marginX, rowY, rightX, rowY, [0.82, 0.835, 0.859], 1.3));
+    const startContinuationPage = (withTableHeader: boolean): number => {
+        if (ops.length > 0) {
+            pages.push(ops);
+        }
+        ops = [];
+        ops.push(rectOp(0, 0, PAGE_W, PAGE_H, [1, 1, 1], null));
+        ops.push(textOp(marginX, 46, `${storeName} - LANJUTAN INVOICE`, 'F2', 11.0, [0.067, 0.094, 0.153]));
+        ops.push(textRightOp(rightX, 46, `${customerName} | ${date} WIB`, 'F1', 8.5, [0.42, 0.447, 0.502]));
+        ops.push(lineOp(marginX, 56, rightX, 56, [0.067, 0.094, 0.153], 1.2));
+        return withTableHeader ? drawTableHeader(ops, 74.0) : 72.0;
+    };
+
+    let rowY = drawTableHeader(ops, tableTopY);
+    const pageBottomLimit = PAGE_H - 56.0;
 
     const groupedA4Entries = groupReceiptItemsForDisplay(preBill.items);
     for (let idx = 0; idx < groupedA4Entries.length; idx++) {
-        if (rowY > PAGE_H - 190) break;
         const entry = groupedA4Entries[idx];
         if (entry.type === 'bundle') {
             const bundleLines = wrapText(entry.bundleName, 44);
+            const allSubLines: string[] = [];
+            entry.items.forEach((bi, bIdx) => {
+                const cleanVar = cleanVariantLabelForReceipt(bi.variant_label);
+                const showVar = Boolean(cleanVar);
+                const label = `ITEM ${bIdx + 1}: ${bi.product_name}${showVar ? ` (${cleanVar})` : ''} (${bi.unit_qty}x @ Rp ${formatRp(bi.discounted_line_price)})`;
+                allSubLines.push(...wrapText(label, 58));
+            });
+            const estBundleH = Math.max(30, 14 + bundleLines.length * 12 + 1 + allSubLines.length * 10 + 4);
+            if (rowY + estBundleH > pageBottomLimit) {
+                rowY = startContinuationPage(true);
+            }
+
             let bDescY = rowY + 14;
             for (const bl of bundleLines) {
                 ops.push(
@@ -3170,18 +3199,12 @@ export function buildA4InvoicePdfBytes(preBill: PreBillData): Uint8Array {
                 bDescY += 12;
             }
             let subY = bDescY + 1;
-            entry.items.forEach((bi, bIdx) => {
-                const cleanVar = cleanVariantLabelForReceipt(bi.variant_label);
-                const showVar = Boolean(cleanVar);
-                const label = `ITEM ${bIdx + 1}: ${bi.product_name}${showVar ? ` (${cleanVar})` : ''} (${bi.unit_qty}x @ Rp ${formatRp(bi.discounted_line_price)})`;
-                const subLines = wrapText(label, 58);
-                for (const sl of subLines) {
-                    ops.push(
-                        textOp(colDescX, subY, sl, 'F1', 8.0, [0.35, 0.38, 0.44]),
-                    );
-                    subY += 10;
-                }
-            });
+            for (const sl of allSubLines) {
+                ops.push(
+                    textOp(colDescX, subY, sl, 'F1', 8.0, [0.35, 0.38, 0.44]),
+                );
+                subY += 10;
+            }
             ops.push(
                 textCenterOp(marginX, 28, rowY + 14, String(idx + 1), 'F4', 9.0, [0.42, 0.447, 0.502]),
             );
@@ -3222,6 +3245,20 @@ export function buildA4InvoicePdfBytes(preBill: PreBillData): Uint8Array {
         }
         const item = entry.item;
         const prodLines = wrapText(item.product_name, 44);
+        const cleanVar = cleanVariantLabelForReceipt(item.variant_label);
+        const varLines = cleanVar ? wrapText(`Varian: ${cleanVar}`, 48) : [];
+        const noteLines =
+            item.custom_notes && !/^Bundling:/i.test(item.custom_notes)
+                ? wrapText(item.custom_notes, 54)
+                : [];
+        const estItemH = Math.max(
+            30,
+            14 + prodLines.length * 12 + varLines.length * 11 + noteLines.length * 10 + 4,
+        );
+        if (rowY + estItemH > pageBottomLimit) {
+            rowY = startContinuationPage(true);
+        }
+
         let curDescY = rowY + 14;
         for (const pl of prodLines) {
             ops.push(
@@ -3237,33 +3274,26 @@ export function buildA4InvoicePdfBytes(preBill: PreBillData): Uint8Array {
             curDescY += 12;
         }
 
-        const cleanVar = cleanVariantLabelForReceipt(item.variant_label);
-        if (cleanVar) {
-            const varLines = wrapText(`Varian: ${cleanVar}`, 48);
-            for (const vl of varLines) {
-                ops.push(
-                    textOp(
-                        colDescX,
-                        curDescY,
-                        vl,
-                        'F1',
-                        8.5,
-                        [0.42, 0.447, 0.502],
-                    ),
-                );
-                curDescY += 11;
-            }
+        for (const vl of varLines) {
+            ops.push(
+                textOp(
+                    colDescX,
+                    curDescY,
+                    vl,
+                    'F1',
+                    8.5,
+                    [0.42, 0.447, 0.502],
+                ),
+            );
+            curDescY += 11;
         }
 
         let itemNoteY = curDescY;
-        if (item.custom_notes && !/^Bundling:/i.test(item.custom_notes)) {
-            const noteLines = wrapText(item.custom_notes, 54);
-            for (const nl of noteLines) {
-                ops.push(
-                    textOp(colDescX, itemNoteY, nl, 'F1', 7.8, [0.012, 0.412, 0.631]),
-                );
-                itemNoteY += 10;
-            }
+        for (const nl of noteLines) {
+            ops.push(
+                textOp(colDescX, itemNoteY, nl, 'F1', 7.8, [0.012, 0.412, 0.631]),
+            );
+            itemNoteY += 10;
         }
 
         ops.push(
@@ -3304,20 +3334,33 @@ export function buildA4InvoicePdfBytes(preBill: PreBillData): Uint8Array {
         ops.push(lineOp(marginX, rowY, rightX, rowY, [0.898, 0.906, 0.922], 0.7));
     }
 
-    const bottomTopY = rowY + 18;
+    const bankLines: string[] = [];
+    if (preBill.bank_info) {
+        bankLines.push(...wrapText(`Rekening Bank: ${preBill.bank_info}`, 44));
+    }
+    const stampH = 44.0;
+    const bankBoxTotalH = bankLines.length > 0 ? 26 + bankLines.length * 13 + 14 : 0;
+    const leftTotalH = bankBoxTotalH + stampH;
+
+    const dpSumPdf = extractDpSummaryFromItems(preBill.items);
+    let totalsRows = 1;
+    if (dpSumPdf) totalsRows += 3;
+    if (preBill.discount_amount > 0) totalsRows++;
+    if ((preBill.shipping_cost || 0) > 0) totalsRows++;
+    const totalsBoxH = 46 + totalsRows * 16;
+
+    const neededBottomH = Math.max(leftTotalH, totalsBoxH) + 56.0;
+    const bottomTopY =
+        rowY + 18 + neededBottomH > PAGE_H - 24.0
+            ? startContinuationPage(false) + 10.0
+            : rowY + 18;
+
     const leftColW = contentWidth * 0.55;
     const rightColW = contentWidth * 0.4;
     const rightColX = rightX - rightColW;
     let leftCursorY = bottomTopY;
 
-    if (preBill.bank_info || preBill.qris_instructions) {
-        const bankLines: string[] = [];
-        if (preBill.bank_info) {
-            bankLines.push(...wrapText(`Rekening Bank: ${preBill.bank_info}`, 44));
-        }
-        if (preBill.qris_instructions) {
-            bankLines.push(...wrapText(`QRIS: ${preBill.qris_instructions}`, 44));
-        }
+    if (bankLines.length > 0) {
         const boxH = 26 + bankLines.length * 13;
         ops.push(
             rectOp(
@@ -3334,7 +3377,7 @@ export function buildA4InvoicePdfBytes(preBill: PreBillData): Uint8Array {
             textOp(
                 marginX + 10,
                 leftCursorY + 15,
-                'PETUNJUK PEMBAYARAN TRANSFER / QRIS:',
+                'PETUNJUK PEMBAYARAN TRANSFER:',
                 'F2',
                 8.5,
                 [0.024, 0.373, 0.275],
@@ -3349,7 +3392,6 @@ export function buildA4InvoicePdfBytes(preBill: PreBillData): Uint8Array {
     }
 
     const stampW = 148.0;
-    const stampH = 44.0;
     ops.push(
         rectOp(marginX, leftCursorY, stampW, stampH, [1, 1, 1], [0.122, 0.161, 0.216], 1.4),
     );
@@ -3386,13 +3428,6 @@ export function buildA4InvoicePdfBytes(preBill: PreBillData): Uint8Array {
             [0.612, 0.639, 0.686],
         ),
     );
-
-    const dpSumPdf = extractDpSummaryFromItems(preBill.items);
-    let totalsRows = 1;
-    if (dpSumPdf) totalsRows += 3;
-    if (preBill.discount_amount > 0) totalsRows++;
-    if ((preBill.shipping_cost || 0) > 0) totalsRows++;
-    const totalsBoxH = 46 + totalsRows * 16;
 
     ops.push(
         rectOp(
@@ -3536,17 +3571,43 @@ export function buildA4InvoicePdfBytes(preBill: PreBillData): Uint8Array {
         ),
     );
 
-    const stream = ops.join('\n');
+    pages.push(ops);
+
+    const totalPages = pages.length;
     const objects: string[] = [
         '<< /Type /Catalog /Pages 2 0 R >>',
-        '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W.toFixed(2)} ${PAGE_H.toFixed(2)}] /Resources << /Font << /F1 4 0 R /F2 5 0 R /F3 6 0 R /F4 7 0 R >> >> /Contents 8 0 R >>`,
+        '', // placeholder for Pages
         '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
         '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
         '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>',
         '<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>',
-        `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
     ];
+
+    const pageRefs: string[] = [];
+    for (let pIdx = 0; pIdx < totalPages; pIdx++) {
+        const pageOps = [...pages[pIdx]];
+        if (totalPages > 1) {
+            pageOps.push(
+                textRightOp(
+                    rightX,
+                    PAGE_H - 22.0,
+                    `Halaman ${pIdx + 1} dari ${totalPages}`,
+                    'F1',
+                    8.0,
+                    [0.42, 0.447, 0.502],
+                ),
+            );
+        }
+        const stream = pageOps.join('\n');
+        const pageObjNum = objects.length + 1;
+        const contentObjNum = objects.length + 2;
+        pageRefs.push(`${pageObjNum} 0 R`);
+        objects.push(
+            `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W.toFixed(2)} ${PAGE_H.toFixed(2)}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> >> /Contents ${contentObjNum} 0 R >>`,
+        );
+        objects.push(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
+    }
+    objects[1] = `<< /Type /Pages /Kids [${pageRefs.join(' ')}] /Count ${pageRefs.length} >>`;
 
     let pdfStr = '%PDF-1.4\n';
     const offsets: number[] = [];

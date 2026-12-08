@@ -2592,30 +2592,23 @@ class PosController extends Controller
     }
 
     /**
-     * Get normalized POS categories.
+     * Get normalized POS main/parent categories only.
      */
     protected function getPosCategories()
     {
-        $posAllowedCategorySlugs = [
-            'filter-beans',
-            'arabica',
-            'houseblend',
-            'robusta',
-        ];
-
-        $categories = Category::whereIn('slug', $posAllowedCategorySlugs)
+        $categories = Category::query()
+            ->whereNull('parent_id')
+            ->with('children:id,parent_id')
             ->orderBy('sort_order')
             ->get();
-
-        if ($categories->isEmpty()) {
-            $categories = Category::orderBy('sort_order')->get();
-        }
 
         return $categories->map(fn (Category $c) => [
             'id' => $c->id,
             'name' => $c->getTranslation('name', 'id') ?? $c->slug,
             'slug' => $c->slug,
             'icon' => $c->icon,
+            'parent_id' => $c->parent_id,
+            'child_ids' => $c->children->pluck('id')->values()->all(),
         ]);
     }
 

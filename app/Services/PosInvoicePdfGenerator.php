@@ -222,11 +222,6 @@ class PosInvoicePdfGenerator
                 $bankLines[] = $bl;
             }
         }
-        if ($qrisInstructions !== '') {
-            foreach (self::wrapText('QRIS: '.$qrisInstructions, 44) as $ql) {
-                $bankLines[] = $ql;
-            }
-        }
         $bankBoxH = ! empty($bankLines) ? (26 + (count($bankLines) * 13) + 14) : 0;
         $stampH = 44.0;
         $leftTotalH = $bankBoxH + $stampH;
@@ -257,7 +252,7 @@ class PosInvoicePdfGenerator
         if (! empty($bankLines)) {
             $boxH = 26 + (count($bankLines) * 13);
             $ops[] = self::rect($marginX, $leftCursorY, $leftColW, $boxH, [0.976, 0.980, 0.984], [0.898, 0.906, 0.922], 0.8);
-            $ops[] = self::text($marginX + 10, $leftCursorY + 15, 'PETUNJUK PEMBAYARAN TRANSFER / QRIS:', 'F2', 8.5, [0.024, 0.373, 0.275]);
+            $ops[] = self::text($marginX + 10, $leftCursorY + 15, 'PETUNJUK PEMBAYARAN TRANSFER:', 'F2', 8.5, [0.024, 0.373, 0.275]);
             $bY = $leftCursorY + 29;
             foreach ($bankLines as $bLine) {
                 $ops[] = self::text($marginX + 10, $bY, $bLine, 'F1', 8.5, [0.067, 0.094, 0.153]);

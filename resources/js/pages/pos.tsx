@@ -19,6 +19,7 @@ import {
     RefreshCw,
     X,
     Check,
+    ChevronLeft,
     ChevronRight,
     ArrowLeft,
     Clock,
@@ -181,6 +182,8 @@ interface Category {
     name: string;
     slug: string;
     icon: string | null;
+    parent_id?: number | null;
+    child_ids?: number[];
 }
 
 interface PosRecentOrder {
@@ -1667,40 +1670,84 @@ function PosContent({
 
     // Search Input Auto-focus ref
     const searchInputRef = useRef<HTMLInputElement>(null);
+    const categoryScrollRef = useRef<HTMLDivElement>(null);
+    const categoryDragRef = useRef<{ isDown: boolean; startX: number; scrollLeft: number; dragged: boolean }>({
+        isDown: false,
+        startX: 0,
+        scrollLeft: 0,
+        dragged: false,
+    });
 
-    // Categories allowed on POS (Semua Kopi, Filter Beans, Arabica Espresso, Houseblend, Fine Robusta)
+    const handleCategoryMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+        const el = categoryScrollRef.current;
+        if (!el) return;
+        categoryDragRef.current = {
+            isDown: true,
+            startX: e.pageX - el.offsetLeft,
+            scrollLeft: el.scrollLeft,
+            dragged: false,
+        };
+    };
+
+    const handleCategoryMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+        const el = categoryScrollRef.current;
+        if (!el || !categoryDragRef.current.isDown) return;
+        const x = e.pageX - el.offsetLeft;
+        const walk = x - categoryDragRef.current.startX;
+        if (Math.abs(walk) > 5) {
+            categoryDragRef.current.dragged = true;
+            e.preventDefault();
+            el.scrollLeft = categoryDragRef.current.scrollLeft - walk;
+        }
+    };
+
+    const handleCategoryMouseUpOrLeave = () => {
+        categoryDragRef.current.isDown = false;
+        setTimeout(() => {
+            categoryDragRef.current.dragged = false;
+        }, 0);
+    };
+
+    const handleCategoryWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+        const el = categoryScrollRef.current;
+        if (!el) return;
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+            el.scrollLeft += e.deltaY;
+        }
+    };
+
+    const scrollCategoriesBy = (delta: number) => {
+        categoryScrollRef.current?.scrollBy({ left: delta, behavior: 'smooth' });
+    };
+
+    // Main / parent categories only on POS
     const posCategories = useMemo(() => {
-        const allowedSlugs = [
-            'filter-beans',
-            'arabica',
-            'houseblend',
-            'robusta',
-        ];
-        const allowedNames = [
-            'filter beans',
-            'arabica espresso',
-            'houseblend',
-            'fine robusta',
-        ];
-        const filtered = categories.filter(
-            (c) =>
-                allowedSlugs.includes((c.slug || '').toLowerCase()) ||
-                allowedNames.some((n) =>
-                    (c.name || '').toLowerCase().includes(n),
-                ),
-        );
-        return filtered.length > 0 ? filtered : categories;
+        return categories.filter((c) => c.parent_id === null || c.parent_id === undefined);
     }, [categories]);
+
+    const productMatchesCategory = (product: Product, cat: Category): boolean => {
+        const matchIds = new Set<number>([cat.id, ...(Array.isArray(cat.child_ids) ? cat.child_ids : [])]);
+        if (Array.isArray(product.category_ids)) {
+            return product.category_ids.some((cid) => matchIds.has(cid));
+        }
+        const singleId = (product as any)?.category_id;
+        return typeof singleId === 'number' && matchIds.has(singleId);
+    };
 
     // Filtered Products for Cashier View
     const filteredProducts = useMemo(() => {
         let list = Array.isArray(products) ? products : [];
         if (selectedCategoryId !== 'all') {
-            list = list.filter((p) =>
-                Array.isArray(p.category_ids)
-                    ? p.category_ids.includes(selectedCategoryId)
-                    : ((p as any)?.category_id === selectedCategoryId),
-            );
+            const activeCat = posCategories.find((c) => c.id === selectedCategoryId);
+            if (activeCat) {
+                list = list.filter((p) => productMatchesCategory(p, activeCat));
+            } else {
+                list = list.filter((p) =>
+                    Array.isArray(p.category_ids)
+                        ? p.category_ids.includes(selectedCategoryId)
+                        : ((p as any)?.category_id === selectedCategoryId),
+                );
+            }
         }
         if (searchQuery.trim()) {
             const q = searchQuery.toLowerCase();
@@ -5547,42 +5594,73 @@ function PosContent({
 
                             {/* Category Selector Pills & Quick Layout Controls */}
                             <div className="flex items-center justify-between gap-2">
-                                <div className="flex min-w-0 flex-1 scrollbar-none touch-pan-x items-center gap-1.5 overflow-x-auto pb-1 text-xs">
+                                <div className="flex min-w-0 flex-1 items-center gap-1 pb-1">
                                     <button
                                         type="button"
-                                        onClick={() => setSelectedCategoryId('all')}
-                                        className={`cursor-pointer rounded-lg px-3 py-1.5 font-medium whitespace-nowrap transition ${
-                                            selectedCategoryId === 'all'
-                                                ? 'bg-brand-700 font-bold text-white shadow-xs'
-                                                : 'border border-stone-200 bg-white text-stone-600 hover:bg-stone-50 hover:text-stone-900 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700 dark:hover:text-white'
-                                        }`}
+                                        onClick={() => scrollCategoriesBy(-180)}
+                                        className="hidden h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-500 transition hover:bg-stone-50 hover:text-stone-900 sm:inline-flex dark:border-stone-700 dark:bg-stone-800 dark:text-stone-400 dark:hover:bg-stone-700 dark:hover:text-white"
+                                        title="Geser kategori ke kiri"
                                     >
-                                        Semua Produk ({products.length})
+                                        <ChevronLeft className="h-3.5 w-3.5" />
                                     </button>
-                                    {posCategories.map((cat) => {
-                                        const count = products.filter((p) =>
-                                            Array.isArray(p.category_ids)
-                                                ? p.category_ids.includes(cat.id)
-                                                : ((p as any)?.category_id === cat.id),
-                                        ).length;
-                                        if (count === 0) return null;
-                                        return (
-                                            <button
-                                                key={cat.id}
-                                                type="button"
-                                                onClick={() =>
-                                                    setSelectedCategoryId(cat.id)
+                                    <div
+                                        ref={categoryScrollRef}
+                                        onMouseDown={handleCategoryMouseDown}
+                                        onMouseMove={handleCategoryMouseMove}
+                                        onMouseUp={handleCategoryMouseUpOrLeave}
+                                        onMouseLeave={handleCategoryMouseUpOrLeave}
+                                        onWheel={handleCategoryWheel}
+                                        className="flex min-w-0 flex-1 cursor-grab touch-pan-x items-center gap-1.5 overflow-x-auto select-none active:cursor-grabbing text-xs [&::-webkit-scrollbar]:hidden"
+                                        style={{ scrollbarWidth: 'none' }}
+                                    >
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                if (!categoryDragRef.current.dragged) {
+                                                    setSelectedCategoryId('all');
                                                 }
-                                                className={`cursor-pointer rounded-lg px-3 py-1.5 font-medium whitespace-nowrap transition ${
-                                                    selectedCategoryId === cat.id
-                                                        ? 'bg-brand-700 font-bold text-white shadow-xs'
-                                                        : 'border border-stone-200 bg-white text-stone-600 hover:bg-stone-50 hover:text-stone-900 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700 dark:hover:text-white'
-                                                }`}
-                                            >
-                                                {cat.name} ({count})
-                                            </button>
-                                        );
-                                    })}
+                                            }}
+                                            className={`shrink-0 cursor-pointer rounded-lg px-3 py-1.5 font-medium whitespace-nowrap transition ${
+                                                selectedCategoryId === 'all'
+                                                    ? 'bg-brand-700 font-bold text-white shadow-xs'
+                                                    : 'border border-stone-200 bg-white text-stone-600 hover:bg-stone-50 hover:text-stone-900 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700 dark:hover:text-white'
+                                            }`}
+                                        >
+                                            Semua Produk ({products.length})
+                                        </button>
+                                        {posCategories.map((cat) => {
+                                            const count = products.filter((p) =>
+                                                productMatchesCategory(p, cat),
+                                            ).length;
+                                            if (count === 0) return null;
+                                            return (
+                                                <button
+                                                    key={cat.id}
+                                                    type="button"
+                                                    onClick={() => {
+                                                        if (!categoryDragRef.current.dragged) {
+                                                            setSelectedCategoryId(cat.id);
+                                                        }
+                                                    }}
+                                                    className={`shrink-0 cursor-pointer rounded-lg px-3 py-1.5 font-medium whitespace-nowrap transition ${
+                                                        selectedCategoryId === cat.id
+                                                            ? 'bg-brand-700 font-bold text-white shadow-xs'
+                                                            : 'border border-stone-200 bg-white text-stone-600 hover:bg-stone-50 hover:text-stone-900 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700 dark:hover:text-white'
+                                                    }`}
+                                                >
+                                                    {cat.name} ({count})
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => scrollCategoriesBy(180)}
+                                        className="hidden h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-500 transition hover:bg-stone-50 hover:text-stone-900 sm:inline-flex dark:border-stone-700 dark:bg-stone-800 dark:text-stone-400 dark:hover:bg-stone-700 dark:hover:text-white"
+                                        title="Geser kategori ke kanan"
+                                    >
+                                        <ChevronRight className="h-3.5 w-3.5" />
+                                    </button>
                                 </div>
 
                                 {/* Quick Layout Density & Column Toggle */}
