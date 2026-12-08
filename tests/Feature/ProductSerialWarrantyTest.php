@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductSerial;
 use App\Models\ProductVariant;
@@ -108,4 +109,55 @@ test('public warranty check lookup returns masked warranty info and claim histor
     $this->postJson('/api/warranty-check', [
         'serial_number' => 'NOT-FOUND-999',
     ])->assertStatus(404);
+});
+
+test('order show and invoice pages include recorded serial numbers on order items', function () {
+    $order = Order::create([
+        'order_number' => 'AKM-TEST-SN01',
+        'customer_name' => 'Rina Kartika',
+        'customer_phone' => '081299988877',
+        'customer_address' => 'Malang',
+        'payment_method' => 'qris',
+        'payment_status' => 'paid',
+        'status' => 'shipped',
+        'subtotal' => 2500000,
+        'total_amount' => 2500000,
+        'paid_at' => now(),
+    ]);
+
+    $item = $order->items()->create([
+        'product_name' => 'Grinder Test Serial',
+        'variant_label' => 'Black',
+        'price' => 2500000,
+        'quantity' => 1,
+        'subtotal' => 2500000,
+    ]);
+
+    ProductSerial::create([
+        'serial_number' => 'SN-WEB-2026-888',
+        'order_id' => $order->id,
+        'order_item_id' => $item->id,
+        'product_name' => $item->product_name,
+        'variant_label' => $item->variant_label,
+        'customer_name' => $order->customer_name,
+        'source' => 'web',
+        'status' => 'sold',
+        'warranty_label' => '1 Tahun',
+        'warranty_started_at' => now(),
+        'warranty_expires_at' => now()->addYear(),
+    ]);
+
+    $this->get("/pesanan/{$order->order_number}")
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('order/show')
+            ->where('order.items.0.serials.0.serial_number', 'SN-WEB-2026-888')
+        );
+
+    $this->get("/pesanan/{$order->order_number}/invoice")
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('order/invoice')
+            ->where('order.items.0.serials.0.serial_number', 'SN-WEB-2026-888')
+        );
 });

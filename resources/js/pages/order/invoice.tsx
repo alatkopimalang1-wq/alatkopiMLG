@@ -27,6 +27,11 @@ interface InvoiceItem {
     quantity: number;
     subtotal: number;
     is_preorder?: boolean;
+    serials?: Array<{
+        serial_number: string;
+        warranty_label?: string | null;
+        warranty_expires_at?: string | null;
+    }>;
 }
 
 interface InvoiceOrder {
@@ -442,6 +447,20 @@ export default function OrderInvoicePage({ order, settings }: InvoiceProps) {
                                                         </div>
                                                     );
                                                 })()}
+                                                {Array.isArray(item.serials) && item.serials.length > 0 && (
+                                                    <div className="mt-1.5 rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 py-1.5 text-[11px] text-emerald-950">
+                                                        <span className="font-bold">S/N Garansi: </span>
+                                                        <span className="font-mono font-semibold">
+                                                            {item.serials
+                                                                .map((s) =>
+                                                                    s.warranty_expires_at
+                                                                        ? `${s.serial_number} (s/d ${s.warranty_expires_at})`
+                                                                        : s.serial_number,
+                                                                )
+                                                                .join(', ')}
+                                                        </span>
+                                                    </div>
+                                                )}
                                             </td>
                                             <td className="px-3 py-3.5 text-center font-bold text-brand-950">
                                                 {item.quantity}

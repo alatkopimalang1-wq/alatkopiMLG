@@ -433,7 +433,7 @@ class CheckoutController extends Controller
      */
     public function show(string $orderNumber): Response
     {
-        $order = Order::with(['items.product', 'items.variant'])
+        $order = Order::with(['items.product', 'items.variant', 'items.serials'])
             ->where('order_number', $orderNumber)
             ->firstOrFail();
 
@@ -519,6 +519,12 @@ class CheckoutController extends Controller
                     'subtotal' => (float) $item->subtotal,
                     'is_preorder' => (bool) ($item->product?->is_preorder ?? false) || $item->product?->stock_status === 'pre_order' || $item->variant?->stock_status === 'pre_order',
                     'image' => $item->variant?->image_url ?? $item->product?->primaryImage?->path,
+                    'serials' => $item->serials->map(fn ($s) => [
+                        'serial_number' => $s->serial_number,
+                        'warranty_label' => $s->warranty_label,
+                        'warranty_expires_at' => $s->warranty_expires_at?->format('d M Y'),
+                        'is_warranty_active' => $s->is_warranty_active,
+                    ])->values()->all(),
                 ]),
             ],
             'paymentConfig' => [
@@ -543,7 +549,7 @@ class CheckoutController extends Controller
      */
     public function invoice(string $orderNumber): Response
     {
-        $order = Order::with(['items.product', 'items.variant'])
+        $order = Order::with(['items.product', 'items.variant', 'items.serials'])
             ->where('order_number', $orderNumber)
             ->firstOrFail();
 
@@ -605,6 +611,11 @@ class CheckoutController extends Controller
                     'quantity' => $item->quantity,
                     'subtotal' => (float) $item->subtotal,
                     'is_preorder' => (bool) ($item->product?->is_preorder ?? false) || $item->product?->stock_status === 'pre_order',
+                    'serials' => $item->serials->map(fn ($s) => [
+                        'serial_number' => $s->serial_number,
+                        'warranty_label' => $s->warranty_label,
+                        'warranty_expires_at' => $s->warranty_expires_at?->format('d M Y'),
+                    ])->values()->all(),
                 ]),
             ],
             'settings' => [
@@ -624,7 +635,7 @@ class CheckoutController extends Controller
      */
     public function shippingLabel(string $orderNumber): View
     {
-        $order = Order::with(['items.product', 'items.variant'])
+        $order = Order::with(['items.product', 'items.variant', 'items.serials'])
             ->where('order_number', $orderNumber)
             ->firstOrFail();
 

@@ -954,6 +954,40 @@ export default function OrderShowPage({
                                                     </p>
                                                 </div>
                                             )}
+                                            {Array.isArray((item as any).serials) &&
+                                                (item as any).serials.length > 0 && (
+                                                    <div className="mt-2 rounded-xl border border-emerald-200/80 bg-emerald-50/70 p-2.5 text-xs">
+                                                        <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-emerald-800 uppercase">
+                                                            <ShieldCheck className="h-3.5 w-3.5" />
+                                                            <span>Nomor Seri &amp; Garansi Resmi</span>
+                                                        </div>
+                                                        <div className="mt-1.5 space-y-1">
+                                                            {(item as any).serials.map((sn: any) => (
+                                                                <div
+                                                                    key={sn.serial_number}
+                                                                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/80 px-2.5 py-1.5"
+                                                                >
+                                                                    <div>
+                                                                        <span className="font-mono font-bold text-brand-950">
+                                                                            {sn.serial_number}
+                                                                        </span>
+                                                                        {sn.warranty_expires_at && (
+                                                                            <span className="ml-2 text-[11px] text-emerald-700">
+                                                                                (s/d {sn.warranty_expires_at})
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
+                                                                    <Link
+                                                                        href={`/cek-garansi?serial=${encodeURIComponent(sn.serial_number)}`}
+                                                                        className="inline-flex items-center gap-1 rounded-md bg-emerald-700 px-2 py-0.5 text-[10px] font-bold text-white transition hover:bg-emerald-800"
+                                                                    >
+                                                                        <span>Cek Garansi</span>
+                                                                    </Link>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                )}
                                         </div>
                                     </div>
 
