@@ -328,6 +328,25 @@ class ManageDesktopMegaMenu extends Page
         $categories = ! empty($existing) && is_array($existing) ? $existing : static::getDefaultCategories();
 
         foreach ($categories as &$cat) {
+            $catExistingUrl = $cat['url'] ?? '';
+            if (empty($cat['link_type'])) {
+                if (! empty($catExistingUrl) && array_key_exists($catExistingUrl, $categoryOptions)) {
+                    $cat['link_type'] = 'category';
+                    $cat['category_url'] = $catExistingUrl;
+                    $cat['custom_url'] = $catExistingUrl;
+                } else {
+                    $cat['link_type'] = 'custom';
+                    $cat['custom_url'] = ! empty($catExistingUrl) ? $catExistingUrl : '/shop';
+                }
+            } else {
+                if (empty($cat['custom_url'])) {
+                    $cat['custom_url'] = ! empty($catExistingUrl) ? $catExistingUrl : '/shop';
+                }
+                if (empty($cat['category_url']) && ! empty($catExistingUrl) && array_key_exists($catExistingUrl, $categoryOptions)) {
+                    $cat['category_url'] = $catExistingUrl;
+                }
+            }
+
             if (! empty($cat['subcategories']) && is_array($cat['subcategories'])) {
                 foreach ($cat['subcategories'] as &$sub) {
                     if (empty($sub['visual_type'])) {
@@ -411,7 +430,7 @@ class ManageDesktopMegaMenu extends Page
                             ->cloneable()
                             ->addActionLabel('Tambah Kategori Utama')
                             ->schema([
-                                Grid::make(3)->schema([
+                                Grid::make(2)->schema([
                                     TextInput::make('name')
                                         ->label('Nama Kategori Utama')
                                         ->placeholder('Misal: Coffee, Grinders, Tea...')
@@ -427,11 +446,34 @@ class ManageDesktopMegaMenu extends Page
                                         ->label('Slug / ID Kunci')
                                         ->placeholder('Misal: coffee, grinders')
                                         ->required(),
+                                ]),
 
-                                    TextInput::make('url')
-                                        ->label('Tautan "Lihat Semua" (URL)')
+                                Grid::make(2)->schema([
+                                    Select::make('link_type')
+                                        ->label('Tipe Tautan "Lihat Semua"')
+                                        ->options([
+                                            'category' => 'Pilih Kategori Produk',
+                                            'custom' => 'Tautan Kustom (Custom URL)',
+                                        ])
+                                        ->default('custom')
+                                        ->live(),
+
+                                    Select::make('category_url')
+                                        ->label('Pilih Kategori Produk')
+                                        ->visible(fn ($get) => ($get('link_type') ?? 'custom') === 'category')
+                                        ->searchable()
+                                        ->options(fn () => static::getCategoryUrlOptions())
+                                        ->placeholder('Cari atau pilih kategori produk...')
+                                        ->required(fn ($get) => ($get('link_type') ?? 'custom') === 'category' && empty($get('url'))),
+
+                                    TextInput::make('custom_url')
+                                        ->label('Tautan "Lihat Semua" (Custom URL)')
+                                        ->visible(fn ($get) => ($get('link_type') ?? 'custom') !== 'category')
                                         ->placeholder('Misal: /shop?category=coffee')
-                                        ->required(),
+                                        ->helperText('Bisa berupa URL internal (/shop?...) atau tautan eksternal (https://...)')
+                                        ->required(fn ($get) => ($get('link_type') ?? 'custom') !== 'category' && empty($get('url'))),
+
+                                    Hidden::make('url'),
                                 ]),
 
                                 Grid::make(1)->schema([
@@ -554,6 +596,15 @@ class ManageDesktopMegaMenu extends Page
         $categoryOptions = static::getCategoryUrlOptions();
 
         foreach ($defaults as &$cat) {
+            $catExistingUrl = $cat['url'] ?? '';
+            if (array_key_exists($catExistingUrl, $categoryOptions)) {
+                $cat['link_type'] = 'category';
+                $cat['category_url'] = $catExistingUrl;
+            } else {
+                $cat['link_type'] = 'custom';
+            }
+            $cat['custom_url'] = $catExistingUrl;
+
             if (! empty($cat['subcategories']) && is_array($cat['subcategories'])) {
                 foreach ($cat['subcategories'] as &$sub) {
                     $existingUrl = $sub['url'] ?? '';
@@ -626,11 +677,20 @@ class ManageDesktopMegaMenu extends Page
                 }
             }
 
+            $catLinkType = $cat['link_type'] ?? 'custom';
+            $catResolvedUrl = match ($catLinkType) {
+                'category' => $cat['category_url'] ?? $cat['url'] ?? '/shop',
+                default => $cat['custom_url'] ?? $cat['url'] ?? '/shop',
+            };
+
             $savedCategories[] = [
                 'id' => $catId,
                 'name' => trim($cat['name'] ?? ''),
                 'slug' => $catId,
-                'url' => trim($cat['url'] ?? '/shop'),
+                'url' => trim($catResolvedUrl),
+                'link_type' => $catLinkType,
+                'category_url' => $cat['category_url'] ?? null,
+                'custom_url' => $cat['custom_url'] ?? $catResolvedUrl,
                 'is_active' => (bool) ($cat['is_active'] ?? true),
                 'subcategories' => $subcategories,
             ];
@@ -638,6 +698,7 @@ class ManageDesktopMegaMenu extends Page
 
         Setting::set('desktop_mega_menu_categories', $savedCategories);
         Cache::forget('sanubari_settings');
+        Cache::forget('inertia_shared_settings');
 
         Notification::make()
             ->title('Kategori Navigasi Berhasil Disimpan!')
