@@ -282,6 +282,8 @@ class PosController extends Controller
             'items.*.is_manual' => 'nullable|boolean',
             'items.*.quantity' => 'required|integer|min:1|max:9999',
             'items.*.notes' => 'nullable|string|max:255',
+            'items.*.serial_numbers' => 'nullable|array',
+            'items.*.serial_numbers.*' => 'nullable|string|max:100',
             'items.*.discount_amount' => 'nullable|numeric|min:0',
             'items.*.discount_type' => 'nullable|string|in:fixed,percent',
             'items.*.discount_value' => 'nullable|numeric|min:0',
@@ -389,6 +391,14 @@ class PosController extends Controller
                     $storeCommission = $split['store_commission'];
                 }
 
+                $rawSerials = is_array($itemData['serial_numbers'] ?? null) ? $itemData['serial_numbers'] : [];
+                $serialNumbers = collect($rawSerials)
+                    ->map(fn ($sn) => trim((string) $sn))
+                    ->filter(fn ($sn) => $sn !== '')
+                    ->unique()
+                    ->values()
+                    ->all();
+
                 $orderLines[] = [
                     'product_id' => $product?->id,
                     'product_variant_id' => $variant?->id,
@@ -404,6 +414,8 @@ class PosController extends Controller
                     'consignment_vendor_payout' => $vendorPayout,
                     'consignment_store_commission' => $storeCommission,
                     'custom_notes' => $notes,
+                    '_serial_numbers' => $serialNumbers,
+                    '_warranty_label' => $product?->warranty,
                 ];
             }
 
@@ -477,8 +489,56 @@ class PosController extends Controller
                 ],
             ]);
 
+            $itemSerialMap = [];
             foreach ($orderLines as $line) {
-                $order->items()->create($line);
+                $serialNumbers = $line['_serial_numbers'] ?? [];
+                $warrantyLabel = $line['_warranty_label'] ?? null;
+                unset($line['_serial_numbers'], $line['_warranty_label']);
+
+                $createdItem = $order->items()->create($line);
+                $recordedSerials = [];
+
+                foreach ($serialNumbers as $sn) {
+                    $existingSerial = \App\Models\ProductSerial::where('serial_number', $sn)->lockForUpdate()->first();
+                    if ($existingSerial && in_array($existingSerial->status, ['sold', 'in_service'], true)) {
+                        throw new \Illuminate\Http\Exceptions\HttpResponseException(response()->json([
+                            'success' => false,
+                            'message' => "Nomor seri \"{$sn}\" sudah terdaftar terjual atau sedang dalam servis.",
+                        ], 422));
+                    }
+
+                    $startedAt = now();
+                    $expiresAt = \App\Models\ProductSerial::resolveWarrantyExpiry($warrantyLabel, $startedAt);
+
+                    $payload = [
+                        'product_id' => $createdItem->product_id,
+                        'product_variant_id' => $createdItem->product_variant_id,
+                        'order_id' => $order->id,
+                        'order_item_id' => $createdItem->id,
+                        'product_name' => $createdItem->product_name,
+                        'variant_label' => $createdItem->variant_label,
+                        'customer_name' => $order->customer_name,
+                        'customer_phone' => $order->customer_phone,
+                        'source' => 'pos',
+                        'status' => 'sold',
+                        'warranty_label' => $warrantyLabel,
+                        'warranty_started_at' => $startedAt,
+                        'warranty_expires_at' => $expiresAt,
+                    ];
+
+                    if ($existingSerial) {
+                        $existingSerial->update($payload);
+                    } else {
+                        \App\Models\ProductSerial::create(array_merge($payload, [
+                            'serial_number' => $sn,
+                            'created_by' => auth()->id(),
+                        ]));
+                    }
+
+                    $recordedSerials[] = $sn;
+                }
+
+                $itemSerialMap[$createdItem->id] = $recordedSerials;
             }
 
             return response()->json([
@@ -511,6 +571,7 @@ class PosController extends Controller
                         'quantity' => $i->quantity,
                         'subtotal' => (float) $i->subtotal,
                         'custom_notes' => $i->custom_notes,
+                        'serial_numbers' => $itemSerialMap[$i->id] ?? [],
                     ]),
                 ],
             ]);
@@ -2559,6 +2620,8 @@ class PosController extends Controller
                     'min_price' => $minPrice,
                     'max_price' => $maxPrice,
                     'is_preorder' => $isPreorder,
+                    'warranty' => $product->warranty,
+                    'has_warranty' => ! empty($product->warranty) && strtolower(trim((string) $product->warranty)) !== 'tidak ada',
                     'stock' => $totalStock,
                     'stock_status' => $isPreorder ? ($isPreorderOut ? 'out_of_stock' : 'pre_order') : ($totalStock > 0 ? 'in_stock' : 'out_of_stock'),
                     'is_out_of_stock' => $isPreorder ? $isPreorderOut : ($totalStock <= 0),

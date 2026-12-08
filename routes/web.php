@@ -9,6 +9,7 @@ use App\Http\Controllers\BackInStockController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ContentController;
+use App\Http\Controllers\WarrantyCheckController;
 use App\Http\Controllers\FlashSaleController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NewReleaseController;
@@ -66,6 +67,8 @@ Route::get('/pesanan/{orderNumber}/shipping-label', [CheckoutController::class, 
 Route::post('/pesanan/{orderNumber}/upload-bukti', [CheckoutController::class, 'uploadProof'])->name('orders.upload-proof');
 Route::post('/pesanan/{orderNumber}/batalkan', [CheckoutController::class, 'cancel'])->name('orders.cancel');
 Route::get('/lacak-pesanan', [CheckoutController::class, 'track'])->name('orders.track');
+Route::get('/cek-garansi', [WarrantyCheckController::class, 'index'])->name('warranty.check');
+Route::post('/api/warranty-check', [WarrantyCheckController::class, 'lookup'])->name('api.warranty.check');
 
 // Indonesian Courier & Instant Delivery Shipping API
 Route::get('/api/shipping/provinces', [ShippingController::class, 'provinces'])->name('api.shipping.provinces');
@@ -114,6 +117,7 @@ Route::prefix('en')->as('en.')->group(function () {
     Route::get('/order/{orderNumber}/invoice', [CheckoutController::class, 'invoice'])->name('orders.invoice.en');
     Route::post('/order/{orderNumber}/cancel', [CheckoutController::class, 'cancel'])->name('orders.cancel.en');
     Route::get('/track-order', [CheckoutController::class, 'track'])->name('orders.track');
+    Route::get('/warranty-check', [WarrantyCheckController::class, 'index'])->name('warranty.check.en');
     Route::get('/legal/{type?}', [ContentController::class, 'legal'])->name('legal');
     Route::get('/preorder-terms', [ContentController::class, 'preorderTerms'])->name('preorder-terms.en');
 });

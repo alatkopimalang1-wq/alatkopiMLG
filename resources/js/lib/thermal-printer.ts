@@ -20,6 +20,7 @@ export interface ReceiptItem {
     bundle_name?: string;
     bundle_unit_qty?: number;
     custom_notes?: string | null;
+    serial_numbers?: string[];
 }
 
 export interface ReceiptData {
@@ -134,6 +135,7 @@ export interface PreBillData {
         bundle_name?: string;
         bundle_unit_qty?: number;
         custom_notes?: string | null;
+        serial_numbers?: string[];
     }>;
     subtotal: number;
     discount_amount: number;
@@ -415,6 +417,17 @@ export function generateHtmlReceiptBody(
             <tr>
                 <td colspan="2" style="padding-left: 6px; padding-bottom: 4px; font-size: 9.5px; color: #333; line-height: 1.3;">
                     ${escapeHtml(item.custom_notes)}
+                </td>
+            </tr>
+            `
+                    : ''
+            }
+            ${
+                Array.isArray(item.serial_numbers) && item.serial_numbers.length > 0
+                    ? `
+            <tr>
+                <td colspan="2" style="padding-left: 6px; padding-bottom: 4px; font-size: 9.5px; font-weight: 600; color: #111; line-height: 1.3;">
+                    S/N: ${escapeHtml(item.serial_numbers.join(', '))}
                 </td>
             </tr>
             `
@@ -727,6 +740,9 @@ export function generatePlainTextReceipt(
                 lines.push(`  ${remNote.substring(0, split)}`);
                 remNote = remNote.substring(split).trim();
             }
+        }
+        if (Array.isArray(item.serial_numbers) && item.serial_numbers.length > 0) {
+            lines.push(`  S/N: ${item.serial_numbers.join(', ')}`);
         }
     }
 

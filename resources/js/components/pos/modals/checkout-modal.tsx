@@ -8,8 +8,20 @@ import {
     Building2,
     Truck,
     CheckCircle2,
+    ShieldCheck,
+    Sparkles,
 } from 'lucide-react';
 import { PaymentSettings } from '@/types/pos';
+
+export interface CheckoutSerialCartItem {
+    id: string;
+    product_name: string;
+    variant_label: string;
+    quantity: number;
+    warranty?: string | null;
+    has_warranty?: boolean;
+    serial_numbers?: string[];
+}
 
 interface CheckoutModalProps {
     isOpen: boolean;
@@ -39,6 +51,8 @@ interface CheckoutModalProps {
     isSubmitting: boolean;
     handleProcessCheckout: () => void;
     formatRp: (val: number) => string;
+    cartItems?: CheckoutSerialCartItem[];
+    onUpdateItemSerials?: (itemId: string, serials: string[]) => void;
 }
 
 export const CheckoutModal: React.FC<CheckoutModalProps> = ({
@@ -69,8 +83,21 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     isSubmitting,
     handleProcessCheckout,
     formatRp,
+    cartItems = [],
+    onUpdateItemSerials,
 }) => {
     if (!isOpen) return null;
+
+    const warrantyItems = cartItems.filter(
+        (item) => item.has_warranty || (item.warranty && item.warranty.trim() !== '' && item.warranty.toLowerCase() !== 'tidak ada'),
+    );
+
+    const generateLocalSerial = () => {
+        const now = new Date();
+        const ymd = `${String(now.getFullYear()).slice(-2)}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+        const rand = Math.random().toString(36).substring(2, 7).toUpperCase();
+        return `AKM-${ymd}-${rand}`;
+    };
 
     const allMethods = [
         {
@@ -380,6 +407,78 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                         </div>
                     )}
                 </div>
+
+                {warrantyItems.length > 0 && onUpdateItemSerials && (
+                    <div className="space-y-2.5 rounded-xl border border-amber-200/80 bg-amber-50/50 p-3 dark:border-amber-800/60 dark:bg-amber-950/20">
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900 dark:text-amber-200">
+                                <ShieldCheck className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                                <span>Nomor Seri Garansi (Opsional / Scan Barcode)</span>
+                            </div>
+                        </div>
+                        <div className="max-h-44 space-y-2 overflow-y-auto pr-1">
+                            {warrantyItems.map((item) => {
+                                const serials = item.serial_numbers || [];
+                                const qty = Math.max(1, item.quantity || 1);
+                                return (
+                                    <div
+                                        key={item.id}
+                                        className="space-y-1.5 rounded-lg border border-amber-200/70 bg-white p-2 dark:border-amber-900/50 dark:bg-stone-900"
+                                    >
+                                        <div className="flex items-center justify-between gap-2 text-[11px]">
+                                            <span className="font-semibold text-stone-800 dark:text-stone-100">
+                                                {item.product_name}
+                                                {item.variant_label && !/^(standard|standar)$/i.test(item.variant_label)
+                                                    ? ` (${item.variant_label})`
+                                                    : ''}
+                                            </span>
+                                            <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">
+                                                Garansi {item.warranty}
+                                            </span>
+                                        </div>
+                                        <div className="space-y-1">
+                                            {Array.from({ length: qty }).map((_, unitIdx) => {
+                                                const val = serials[unitIdx] || '';
+                                                return (
+                                                    <div key={unitIdx} className="flex items-center gap-1.5">
+                                                        <input
+                                                            type="text"
+                                                            value={val}
+                                                            onChange={(e) => {
+                                                                const next = [...serials];
+                                                                next[unitIdx] = e.target.value;
+                                                                onUpdateItemSerials(item.id, next);
+                                                            }}
+                                                            placeholder={
+                                                                qty > 1
+                                                                    ? `Scan / ketik S/N unit #${unitIdx + 1}`
+                                                                    : 'Scan / ketik Nomor Seri (S/N)'
+                                                            }
+                                                            className="w-full rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 font-mono text-[11px] text-stone-900 focus:border-brand-600 focus:bg-white focus:outline-none dark:border-stone-700 dark:bg-stone-800 dark:text-white"
+                                                        />
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                const next = [...serials];
+                                                                next[unitIdx] = generateLocalSerial();
+                                                                onUpdateItemSerials(item.id, next);
+                                                            }}
+                                                            title="Generate Nomor Seri Otomatis"
+                                                            className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-stone-200 bg-stone-100 px-2 py-1.5 text-[10px] font-bold text-stone-700 transition hover:bg-stone-200 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
+                                                        >
+                                                            <Sparkles className="h-3 w-3" />
+                                                            <span>Auto</span>
+                                                        </button>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                )}
 
                 <div className="flex items-center gap-2 pt-2">
                     <button

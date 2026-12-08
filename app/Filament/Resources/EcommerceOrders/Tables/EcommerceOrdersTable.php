@@ -228,6 +228,86 @@ class EcommerceOrdersTable
                                 ->send();
                         }),
 
+                    Action::make('registerSerial')
+                        ->label('Catat Serial Garansi')
+                        ->icon(Heroicon::ShieldCheck)
+                        ->color('warning')
+                        ->form(fn (Order $record) => [
+                            \Filament\Forms\Components\Select::make('order_item_id')
+                                ->label('Pilih Item Produk')
+                                ->options(
+                                    $record->items()->get()->mapWithKeys(fn ($item) => [
+                                        $item->id => "{$item->product_name}" . ($item->variant_label ? " ({$item->variant_label})" : '') . " — {$item->quantity}x",
+                                    ])->all()
+                                )
+                                ->required()
+                                ->native(false),
+                            \Filament\Forms\Components\Textarea::make('serial_numbers')
+                                ->label('Nomor Seri (pisahkan per baris atau koma)')
+                                ->placeholder("Contoh:\nAKM-261208-AB12C\nSN-99887766")
+                                ->rows(3)
+                                ->required(),
+                        ])
+                        ->action(function (Order $record, array $data): void {
+                            $item = $record->items()->with('product')->findOrFail($data['order_item_id']);
+                            $serials = collect(preg_split('/[\r\n,]+/', (string) $data['serial_numbers']) ?: [])
+                                ->map(fn ($s) => trim($s))
+                                ->filter()
+                                ->unique()
+                                ->values();
+
+                            $created = 0;
+                            $skipped = [];
+                            $startedAt = $record->paid_at ?: $record->created_at ?: now();
+                            $warrantyLabel = $item->product?->warranty ?: '1 Tahun';
+                            $expiresAt = \App\Models\ProductSerial::resolveWarrantyExpiry($warrantyLabel, $startedAt);
+
+                            foreach ($serials as $sn) {
+                                $existing = \App\Models\ProductSerial::where('serial_number', $sn)->first();
+                                if ($existing && in_array($existing->status, ['sold', 'in_service'], true)) {
+                                    $skipped[] = $sn;
+                                    continue;
+                                }
+
+                                $payload = [
+                                    'product_id' => $item->product_id,
+                                    'product_variant_id' => $item->product_variant_id,
+                                    'order_id' => $record->id,
+                                    'order_item_id' => $item->id,
+                                    'product_name' => $item->product_name,
+                                    'variant_label' => $item->variant_label,
+                                    'customer_name' => $record->customer_name,
+                                    'customer_phone' => $record->customer_phone,
+                                    'source' => 'web',
+                                    'status' => 'sold',
+                                    'warranty_label' => $warrantyLabel,
+                                    'warranty_started_at' => $startedAt,
+                                    'warranty_expires_at' => $expiresAt,
+                                ];
+
+                                if ($existing) {
+                                    $existing->update($payload);
+                                } else {
+                                    \App\Models\ProductSerial::create(array_merge($payload, [
+                                        'serial_number' => $sn,
+                                        'created_by' => auth()->id(),
+                                    ]));
+                                }
+                                $created++;
+                            }
+
+                            $msg = "{$created} nomor seri berhasil dicatat.";
+                            if (! empty($skipped)) {
+                                $msg .= ' Dilewati (sudah terdaftar): ' . implode(', ', $skipped);
+                            }
+
+                            Notification::make()
+                                ->title('Serial Garansi Dicatat')
+                                ->body($msg)
+                                ->success()
+                                ->send();
+                        }),
+
                     Action::make('printInvoice')
                         ->label('Cetak Invoice')
                         ->icon(Heroicon::Printer)

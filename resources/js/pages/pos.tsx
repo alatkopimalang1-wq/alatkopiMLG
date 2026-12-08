@@ -173,6 +173,8 @@ interface Product {
     stock?: number;
     stock_status: string;
     is_preorder?: boolean;
+    warranty?: string | null;
+    has_warranty?: boolean;
     is_out_of_stock: boolean;
     variants: ProductVariant[];
 }
@@ -468,6 +470,9 @@ interface CartItem {
     is_dp?: boolean;
     dp_type?: 'percent' | 'nominal';
     dp_value?: number;
+    warranty?: string | null;
+    has_warranty?: boolean;
+    serial_numbers?: string[];
     dp_percent?: number;
     dp_total_order?: number;
     dp_remaining?: number;
@@ -2669,6 +2674,8 @@ function PosContent({
                     price: variant.price,
                     quantity: quantityToAdd,
                     image: product.image,
+                    warranty: product.warranty ?? null,
+                    has_warranty: !!product.has_warranty,
                 },
             ];
         });
@@ -3239,6 +3246,7 @@ function PosContent({
                     discount_type: i.discount_type,
                     discount_value: i.discount_value,
                     discount_amount: i.discount_amount || 0,
+                    serial_numbers: (i.serial_numbers || []).map((s) => s.trim()).filter(Boolean),
                 })),
                 payment_method: paymentMethod,
                 cash_tendered: paymentMethod === 'cash' ? cashTendered : null,
@@ -3306,7 +3314,7 @@ function PosContent({
                     shipping_courier:
                         data.order.shipping_courier ||
                         (isDeliveryOrder ? shippingCourier : undefined),
-                    items: cart.map((i) => ({
+                    items: cart.map((i, idx) => ({
                         product_name: i.product_name,
                         variant_label: i.variant_label,
                         price: i.price,
@@ -3315,6 +3323,9 @@ function PosContent({
                             i.price * i.quantity - (i.discount_amount || 0),
                         discount_amount: i.discount_amount,
                         custom_notes: i.notes || null,
+                        serial_numbers:
+                            data.order?.items?.[idx]?.serial_numbers ??
+                            (i.serial_numbers || []).map((s) => s.trim()).filter(Boolean),
                         bundle_id: i.bundle_id,
                         bundle_name: i.bundle_name,
                         bundle_unit_qty: i.bundle_unit_qty,
@@ -6826,6 +6837,14 @@ function PosContent({
                 isSubmitting={isSubmitting}
                 handleProcessCheckout={handleProcessCheckout}
                 formatRp={formatRp}
+                cartItems={cart}
+                onUpdateItemSerials={(itemId, serials) => {
+                    setCart((prev) =>
+                        prev.map((c) =>
+                            c.id === itemId ? { ...c, serial_numbers: serials } : c,
+                        ),
+                    );
+                }}
             />
 
             {/* === MODAL: REFUND TRANSAKSI === */}

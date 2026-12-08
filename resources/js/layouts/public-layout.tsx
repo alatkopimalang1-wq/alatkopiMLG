@@ -1041,6 +1041,12 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
                         is_external: false,
                         is_active: true,
                     },
+                    {
+                        label: isEn ? 'Warranty Check' : 'Cek Garansi Produk',
+                        url: isEn ? '/en/warranty-check' : '/cek-garansi',
+                        is_external: false,
+                        is_active: true,
+                    },
                 ];
 
                 const defaultCol3Links = [

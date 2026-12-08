@@ -181,6 +181,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
                                         bundle_name: i.bundle_name,
                                         bundle_unit_qty: i.bundle_unit_qty,
                                         custom_notes: i.custom_notes,
+                                        serial_numbers: i.serial_numbers,
                                     })),
                                     subtotal: receipt.subtotal,
                                     discount_amount: receipt.discount_amount,

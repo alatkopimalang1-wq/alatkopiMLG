@@ -375,6 +375,11 @@ export const ThermalReceiptPreview: React.FC<ThermalReceiptPreviewProps> = ({
                                         {item.custom_notes}
                                     </div>
                                 )}
+                                {Array.isArray(item.serial_numbers) && item.serial_numbers.length > 0 && (
+                                    <div className="pl-2 text-[9.5px] font-semibold leading-snug text-stone-800">
+                                        S/N: {item.serial_numbers.join(', ')}
+                                    </div>
+                                )}
                             </div>
                         );
                     })}

@@ -261,6 +261,11 @@ class Product extends Model
         return $this->hasMany(ProductVariant::class)->orderBy('price');
     }
 
+    public function serials(): HasMany
+    {
+        return $this->hasMany(ProductSerial::class);
+    }
+
     public function images(): HasMany
     {
         return $this->hasMany(ProductImage::class)->orderBy('sort_order');

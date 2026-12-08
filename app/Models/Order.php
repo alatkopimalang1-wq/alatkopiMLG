@@ -255,6 +255,11 @@ class Order extends Model
         return $this->hasMany(OrderItem::class);
     }
 
+    public function serials(): HasMany
+    {
+        return $this->hasMany(ProductSerial::class);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
