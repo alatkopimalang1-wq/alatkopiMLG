@@ -84,6 +84,8 @@ class PosController extends Controller
                     'price' => (float) $i->price,
                     'quantity' => $i->quantity,
                     'subtotal' => (float) $i->subtotal,
+                    'custom_notes' => $i->custom_notes,
+                    'serial_numbers' => $i->serials->pluck('serial_number')->values()->all(),
                 ]),
                 'payment_details' => $o->payment_details,
             ]);
@@ -1713,7 +1715,7 @@ class PosController extends Controller
         $orders = $query
             ->latest('created_at')
             ->take(150)
-            ->with('items')
+            ->with('items.serials')
             ->get()
             ->map(fn (Order $o) => [
                 'id' => $o->id,
@@ -1744,6 +1746,8 @@ class PosController extends Controller
                     'price' => (float) $i->price,
                     'quantity' => $i->quantity,
                     'subtotal' => (float) $i->subtotal,
+                    'custom_notes' => $i->custom_notes,
+                    'serial_numbers' => $i->serials->pluck('serial_number')->values()->all(),
                 ]),
                 'payment_details' => $o->payment_details,
             ]);

@@ -22,6 +22,7 @@ interface PosInvoiceItem {
     quantity: number;
     discount_amount?: number;
     subtotal: number;
+    serial_numbers?: string[];
 }
 
 interface PosInvoiceOrder {
@@ -290,6 +291,11 @@ export default function PosDigitalInvoicePage({
                                         {formatVariantLabel(item.variant_label) && (
                                             <div className="text-[11px] font-medium text-stone-500">
                                                 Varian: {formatVariantLabel(item.variant_label)}
+                                            </div>
+                                        )}
+                                        {Array.isArray(item.serial_numbers) && item.serial_numbers.length > 0 && (
+                                            <div className="mt-0.5 font-mono text-[11px] font-semibold text-emerald-700">
+                                                S/N Garansi: {item.serial_numbers.join(', ')}
                                             </div>
                                         )}
                                     </td>

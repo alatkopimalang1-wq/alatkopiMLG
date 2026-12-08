@@ -2225,7 +2225,11 @@ export function generateWhatsAppReceiptUrl(
             const i = entry.item;
             const cleanVar = cleanVariantLabelForReceipt(i.variant_label);
             const variant = cleanVar ? ` (${cleanVar})` : '';
-            return `${idx + 1}. *${i.product_name}*${variant}\n   ${i.quantity}x @ Rp ${formatRp(i.price)} = Rp ${formatRp(i.subtotal)}${i.custom_notes && !/^Bundling:/i.test(i.custom_notes) ? `\n   _${i.custom_notes}_` : ''}`;
+            const serialLine =
+                Array.isArray(i.serial_numbers) && i.serial_numbers.length > 0
+                    ? `\n   S/N: ${i.serial_numbers.join(', ')}`
+                    : '';
+            return `${idx + 1}. *${i.product_name}*${variant}\n   ${i.quantity}x @ Rp ${formatRp(i.price)} = Rp ${formatRp(i.subtotal)}${i.custom_notes && !/^Bundling:/i.test(i.custom_notes) ? `\n   _${i.custom_notes}_` : ''}${serialLine}`;
         })
         .join('\n\n');
 
@@ -3267,9 +3271,13 @@ export function buildA4InvoicePdfBytes(preBill: PreBillData): Uint8Array {
             item.custom_notes && !/^Bundling:/i.test(item.custom_notes)
                 ? wrapText(item.custom_notes, 54)
                 : [];
+        const serialLines =
+            Array.isArray(item.serial_numbers) && item.serial_numbers.length > 0
+                ? wrapText(`S/N Garansi: ${item.serial_numbers.join(', ')}`, 54)
+                : [];
         const estItemH = Math.max(
             30,
-            14 + prodLines.length * 12 + varLines.length * 11 + noteLines.length * 10 + 4,
+            14 + prodLines.length * 12 + varLines.length * 11 + noteLines.length * 10 + serialLines.length * 10 + 4,
         );
         if (rowY + estItemH > pageBottomLimit) {
             rowY = startContinuationPage(true);
@@ -3308,6 +3316,12 @@ export function buildA4InvoicePdfBytes(preBill: PreBillData): Uint8Array {
         for (const nl of noteLines) {
             ops.push(
                 textOp(colDescX, itemNoteY, nl, 'F1', 7.8, [0.012, 0.412, 0.631]),
+            );
+            itemNoteY += 10;
+        }
+        for (const sl of serialLines) {
+            ops.push(
+                textOp(colDescX, itemNoteY, sl, 'F2', 7.8, [0.02, 0.45, 0.30]),
             );
             itemNoteY += 10;
         }
