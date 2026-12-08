@@ -62,6 +62,10 @@ class AdminPanelProvider extends PanelProvider
                 PanelsRenderHook::BODY_END,
                 fn () => view('filament.components.draggable-modal'),
             )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn () => view('filament.components.top-loading-bar'),
+            )
             ->plugin(LayupPlugin::make())
             ->plugin(FilamentIconPickerPlugin::make())
             ->navigationGroups([
