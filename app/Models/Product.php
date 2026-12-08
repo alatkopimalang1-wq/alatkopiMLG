@@ -477,7 +477,11 @@ class Product extends Model
         return $query->where(function (Builder $q) {
             $q->whereIn('channel', ['all', 'pos'])
                 ->orWhereNull('channel');
-        });
+        })->where('is_preorder', false)
+            ->where(function (Builder $q) {
+                $q->where('stock_status', '!=', 'pre_order')
+                    ->orWhereNull('stock_status');
+            });
     }
 
     public function scopeFeatured(Builder $query): Builder
