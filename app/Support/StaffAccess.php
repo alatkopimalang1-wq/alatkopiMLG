@@ -56,6 +56,9 @@ class StaffAccess
             // Konsinyasi
             Resources\Consignors\ConsignorResource::class,                            // Mitra Konsinyasi
             Resources\ConsignmentSettlements\ConsignmentSettlementResource::class,    // Rekap & Settlement
+
+            // Garansi & Servis
+            Resources\ProductSerials\ProductSerialResource::class,                    // Serial & Garansi
         ];
     }
 

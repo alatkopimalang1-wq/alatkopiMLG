@@ -248,3 +248,11 @@ test('creating serial via order_item_id auto-populates warranty fields and updat
             ->where('orders.0.items.0.serials.0.serial_number', 'SN-AUTO-FILL-01')
         );
 });
+
+test('staff admin, cashier, and editor can access ProductSerialResource menu', function () {
+    foreach (['admin', 'staff', 'cashier', 'kasir', 'editor'] as $role) {
+        $user = User::factory()->make(['role' => $role]);
+        expect(\App\Support\StaffAccess::allows(\App\Filament\Resources\ProductSerials\ProductSerialResource::class, $user))
+            ->toBeTrue();
+    }
+});
