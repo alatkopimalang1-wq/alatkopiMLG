@@ -35,7 +35,7 @@ class AccountController extends Controller
                 $q->orWhere('customer_phone', $altPhone);
             }
         })
-            ->with(['items.product.primaryImage', 'items.variant'])
+            ->with(['items.product.primaryImage', 'items.variant', 'items.serials'])
             ->latest()
             ->get()
             ->map(function ($order) {
@@ -68,6 +68,12 @@ class AccountController extends Controller
                         'subtotal' => (float) $item->subtotal,
                         'is_preorder' => (bool) ($item->product?->is_preorder ?? false) || $item->product?->stock_status === 'pre_order' || $item->variant?->stock_status === 'pre_order',
                         'image' => $item->variant?->image_url ?? $item->product?->primaryImage?->path,
+                        'serials' => $item->serials->map(fn ($s) => [
+                            'serial_number' => $s->serial_number,
+                            'warranty_label' => $s->warranty_label,
+                            'warranty_expires_at' => $s->warranty_expires_at?->format('d M Y'),
+                            'is_warranty_active' => $s->is_warranty_active,
+                        ])->values()->all(),
                     ]),
                 ];
             });

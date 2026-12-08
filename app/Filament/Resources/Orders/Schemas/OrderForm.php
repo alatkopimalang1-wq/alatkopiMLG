@@ -2,14 +2,20 @@
 
 namespace App\Filament\Resources\Orders\Schemas;
 
+use App\Models\OrderItem;
+use App\Models\ProductSerial;
+use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 
 class OrderForm
 {
@@ -171,6 +177,39 @@ class OrderForm
                                         ->prefix('Rp')
                                         ->disabled(),
                                 ]),
+                                Repeater::make('serials')
+                                    ->label(fn (?OrderItem $record) => 'Nomor Seri Garansi' . ($record?->product?->warranty ? " ({$record->product->warranty})" : ''))
+                                    ->relationship('serials')
+                                    ->visible(fn (?OrderItem $record) => (bool) ($record && $record->product && ! empty($record->product->warranty) && strtolower(trim((string) $record->product->warranty)) !== 'tidak ada'))
+                                    ->schema([
+                                        Grid::make(3)->schema([
+                                            TextInput::make('serial_number')
+                                                ->label('Nomor Seri (S/N)')
+                                                ->required()
+                                                ->unique(ignoreRecord: true)
+                                                ->maxLength(100)
+                                                ->placeholder('Scan / ketik S/N atau klik Auto')
+                                                ->suffixAction(
+                                                    Action::make('generateOrderItemSerial')
+                                                        ->label('Auto')
+                                                        ->icon(Heroicon::Sparkles)
+                                                        ->action(function (Set $set) {
+                                                            $set('serial_number', ProductSerial::generateUniqueSerial());
+                                                        })
+                                                )
+                                                ->columnSpan(2),
+                                            Placeholder::make('warranty_info')
+                                                ->label('Masa Berlaku')
+                                                ->content(fn (?ProductSerial $record) => $record?->warranty_expires_at
+                                                    ? 'Aktif s/d ' . $record->warranty_expires_at->format('d M Y')
+                                                    : 'Otomatis aktif saat disimpan'),
+                                        ]),
+                                    ])
+                                    ->addActionLabel('Tambah Nomor Seri Garansi')
+                                    ->defaultItems(0)
+                                    ->maxItems(fn (?OrderItem $record) => max(1, (int) ($record?->quantity ?? 1)))
+                                    ->columns(1)
+                                    ->columnSpanFull(),
                             ])
                             ->addable(false)
                             ->deletable(false)

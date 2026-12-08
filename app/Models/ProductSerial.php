@@ -34,6 +34,53 @@ class ProductSerial extends Model
         'manual' => 'Input Manual',
     ];
 
+    protected static function booted(): void
+    {
+        static::saving(function (ProductSerial $serial) {
+            if ($serial->order_item_id) {
+                $orderItem = OrderItem::with(['order', 'product'])->find($serial->order_item_id);
+                if ($orderItem) {
+                    $serial->order_id ??= $orderItem->order_id;
+                    $serial->product_id ??= $orderItem->product_id;
+                    $serial->product_variant_id ??= $orderItem->product_variant_id;
+                    if (empty($serial->product_name)) {
+                        $serial->product_name = $orderItem->product_name;
+                    }
+                    if ($serial->variant_label === null) {
+                        $serial->variant_label = $orderItem->variant_label;
+                    }
+                    if (empty($serial->customer_name)) {
+                        $serial->customer_name = $orderItem->order?->customer_name;
+                    }
+                    if (empty($serial->customer_phone)) {
+                        $serial->customer_phone = $orderItem->order?->customer_phone;
+                    }
+                    if (empty($serial->source)) {
+                        $serial->source = 'web';
+                    }
+                    if (empty($serial->status)) {
+                        $serial->status = 'sold';
+                    }
+                    if (empty($serial->warranty_label)) {
+                        $serial->warranty_label = $orderItem->product?->warranty ?: 'Tidak ada';
+                    }
+                    if (empty($serial->warranty_started_at)) {
+                        $serial->warranty_started_at = $orderItem->order?->paid_at ?: $orderItem->order?->created_at ?: now();
+                    }
+                    if (empty($serial->warranty_expires_at) && ! empty($serial->warranty_label)) {
+                        $serial->warranty_expires_at = static::resolveWarrantyExpiry(
+                            $serial->warranty_label,
+                            $serial->warranty_started_at
+                        );
+                    }
+                    if (empty($serial->created_by) && auth()->check()) {
+                        $serial->created_by = auth()->id();
+                    }
+                }
+            }
+        });
+    }
+
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);

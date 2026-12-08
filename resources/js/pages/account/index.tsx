@@ -46,6 +46,12 @@ interface OrderItem {
     subtotal: number;
     is_preorder?: boolean;
     image?: string | null;
+    serials?: Array<{
+        serial_number: string;
+        warranty_label?: string | null;
+        warranty_expires_at?: string | null;
+        is_warranty_active?: boolean;
+    }>;
 }
 
 interface OrderSummary {
@@ -545,6 +551,24 @@ export default function CustomerAccount({
                                                                     <p className="mt-1 rounded-lg border border-amber-200/50 bg-amber-50/70 p-2 text-xs font-medium text-accent-copper">
                                                                         {item.custom_notes}
                                                                     </p>
+                                                                )}
+                                                                {Array.isArray(item.serials) && item.serials.length > 0 && (
+                                                                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                                                                        {item.serials.map((sn) => (
+                                                                            <Link
+                                                                                key={sn.serial_number}
+                                                                                href={`/cek-garansi?serial=${encodeURIComponent(sn.serial_number)}`}
+                                                                                className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-800 transition hover:bg-emerald-100"
+                                                                            >
+                                                                                <span>S/N: {sn.serial_number}</span>
+                                                                                {sn.warranty_expires_at && (
+                                                                                    <span className="font-sans font-normal text-emerald-700">
+                                                                                        (s/d {sn.warranty_expires_at})
+                                                                                    </span>
+                                                                                )}
+                                                                            </Link>
+                                                                        ))}
+                                                                    </div>
                                                                 )}
                                                             </div>
                                                         </div>

@@ -189,3 +189,62 @@ test('authenticated admin can render 50mm x 30mm warranty serial label print vie
         ->assertSee('<svg', false)
         ->assertSee('AKM-261208-LBL50');
 });
+
+test('creating serial via order_item_id auto-populates warranty fields and updates customer account history', function () {
+    $customer = User::factory()->create(['role' => 'customer']);
+    $product = Product::create([
+        'name' => 'Ferrati Ferro FCM 3601',
+        'slug' => 'ferrati-ferro-fcm-3601-test',
+        'type' => 'equipment',
+        'warranty' => '1 Tahun',
+        'status' => 'active',
+        'channel' => 'all',
+        'min_price' => 2500000,
+        'max_price' => 2500000,
+        'stock' => 2,
+        'stock_status' => 'in_stock',
+    ]);
+
+    $order = Order::create([
+        'user_id' => $customer->id,
+        'order_number' => 'AKM-WEB-AUTO01',
+        'customer_name' => $customer->name,
+        'customer_phone' => '08123456000',
+        'customer_address' => 'Malang',
+        'payment_method' => 'qris',
+        'payment_status' => 'paid',
+        'status' => 'processing',
+        'subtotal' => 2500000,
+        'total_amount' => 2500000,
+        'paid_at' => now(),
+    ]);
+
+    $item = $order->items()->create([
+        'product_id' => $product->id,
+        'product_name' => $product->name,
+        'variant_label' => 'Standard',
+        'price' => 2500000,
+        'quantity' => 1,
+        'subtotal' => 2500000,
+    ]);
+
+    $serial = ProductSerial::create([
+        'order_item_id' => $item->id,
+        'serial_number' => 'SN-AUTO-FILL-01',
+    ]);
+
+    expect($serial->order_id)->toBe($order->id)
+        ->and($serial->product_id)->toBe($product->id)
+        ->and($serial->product_name)->toBe('Ferrati Ferro FCM 3601')
+        ->and($serial->warranty_label)->toBe('1 Tahun')
+        ->and($serial->warranty_expires_at)->not->toBeNull()
+        ->and($serial->is_warranty_active)->toBeTrue();
+
+    $this->actingAs($customer)
+        ->get('/akun')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('account/index')
+            ->where('orders.0.items.0.serials.0.serial_number', 'SN-AUTO-FILL-01')
+        );
+});
