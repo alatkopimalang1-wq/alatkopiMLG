@@ -324,7 +324,7 @@
                 <p>Pihak Toko,</p>
                 <p><strong>Alat Kopi Malang</strong></p>
                 <div class="sig-space"></div>
-                <p class="sig-name">( {{ $settlement->user?->name ?? 'Pengelola Toko' }} )</p>
+                <p class="sig-name">( {{ $settlement->user?->name ?? auth()->user()?->name ?? 'Pengelola Toko' }} )</p>
             </div>
             <div>
                 <p>Pihak Mitra Penitip,</p>
