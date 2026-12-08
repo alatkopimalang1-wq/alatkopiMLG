@@ -1,6 +1,6 @@
 // Service Worker for Sanubari POS — Offline & Resilient Cache
-const CACHE_NAME = 'sanubari-pos-v20';
-const STATIC_CACHE_NAME = 'sanubari-pos-static-v20';
+const CACHE_NAME = 'sanubari-pos-v21';
+const STATIC_CACHE_NAME = 'sanubari-pos-static-v21';
 
 const PRECACHE_URLS = [
     '/favicon.svg',

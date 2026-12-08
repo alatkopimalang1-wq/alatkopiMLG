@@ -522,7 +522,7 @@ const POS_SHIPPING_COURIER_STORAGE_KEY = 'sanubari_pos_shipping_courier';
 const POS_CUSTOMER_ADDRESS_STORAGE_KEY = 'sanubari_pos_customer_address';
 const POS_OFFLINE_ORDERS_STORAGE_KEY = 'sanubari_pos_offline_orders';
 const POS_MANUAL_OFFLINE_STORAGE_KEY = 'sanubari_pos_manual_offline';
-const POS_CACHED_CATALOG_STORAGE_KEY = 'sanubari_pos_cached_catalog_v7';
+const POS_CACHED_CATALOG_STORAGE_KEY = 'sanubari_pos_cached_catalog_v8';
 const POS_DEVICE_PRINTER_STORAGE_KEY = 'sanubari_pos_device_printer_v1';
 
 export const normalizePosProduct = (p: any): Product => {
@@ -783,6 +783,7 @@ function PosContent({
                 localStorage.removeItem('sanubari_pos_cached_catalog_v4');
                 localStorage.removeItem('sanubari_pos_cached_catalog_v5');
                 localStorage.removeItem('sanubari_pos_cached_catalog_v6');
+                localStorage.removeItem('sanubari_pos_cached_catalog_v7');
 
                 // 1. FASTEST PATH: Read from persistent local cache for instant 0ms load
                 const cached = localStorage.getItem(
@@ -842,10 +843,16 @@ function PosContent({
             setProducts((prev) => {
                 const prevStock = prev.reduce((s, p) => s + (Number(p.stock) || 0), 0);
                 const normStock = normalized.reduce((s, p) => s + (Number(p.stock) || 0), 0);
+                const prevOutCount = prev.filter((p) => p.is_out_of_stock).length;
+                const normOutCount = normalized.filter((p) => p.is_out_of_stock).length;
+                const prevPreCount = prev.filter((p) => p.is_preorder).length;
+                const normPreCount = normalized.filter((p) => p.is_preorder).length;
                 if (
                     prev.length === normalized.length &&
                     prev[0]?.id === normalized[0]?.id &&
                     prevStock === normStock &&
+                    prevOutCount === normOutCount &&
+                    prevPreCount === normPreCount &&
                     prev[0]?.min_price === normalized[0]?.min_price &&
                     prev[prev.length - 1]?.id === normalized[normalized.length - 1]?.id
                 ) {
