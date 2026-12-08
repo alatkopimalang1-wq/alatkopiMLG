@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Order;
 use App\Models\Setting;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -40,12 +41,16 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        $settings = Setting::all()->pluck('value', 'key')->toArray();
+        $settings = Cache::remember('inertia_shared_settings', 120, function (): array {
+            return Setting::all()->pluck('value', 'key')->toArray();
+        });
 
-        $navCategories = Category::whereNull('parent_id')
-            ->with(['children' => fn ($q) => $q->orderBy('sort_order')])
-            ->orderBy('sort_order')
-            ->get();
+        $navCategories = Cache::remember('inertia_nav_categories', 120, function () {
+            return Category::whereNull('parent_id')
+                ->with(['children' => fn ($q) => $q->orderBy('sort_order')])
+                ->orderBy('sort_order')
+                ->get();
+        });
 
         return [
             ...parent::share($request),

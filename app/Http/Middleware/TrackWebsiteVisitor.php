@@ -13,57 +13,16 @@ class TrackWebsiteVisitor
 {
     public function handle(Request $request, Closure $next): Response
     {
-        // Only track GET requests
-        if (! $request->isMethod('GET')) {
-            return $next($request);
-        }
-
-        // Ignore admin, livewire, api, static assets, and health checks
-        if ($this->shouldIgnore($request)) {
+        if (! $request->isMethod('GET') || $this->shouldIgnore($request)) {
             return $next($request);
         }
 
         $visitorId = $request->cookie('sb_vid') ?? (string) Str::uuid();
-
-        // Detect device, browser, and platform
-        $userAgent = (string) $request->userAgent();
-        $device = $this->detectDevice($userAgent);
-        $browser = $this->detectBrowser($userAgent);
-        $platform = $this->detectPlatform($userAgent);
-
-        // Record visit asynchronously or safely in DB
-        try {
-            $path = '/'.ltrim($request->path(), '/');
-            if ($path === '//') {
-                $path = '/';
-            }
-
-            WebsiteVisit::create([
-                'visitor_id' => $visitorId,
-                'ip_address' => $request->ip(),
-                'url' => Str::limit($path, 250),
-                'route_name' => $request->route()?->getName(),
-                'device' => $device,
-                'browser' => $browser,
-                'platform' => $platform,
-                'referer' => Str::limit($request->header('referer'), 250),
-                'last_activity_at' => now(),
-            ]);
-
-            // Cache key for ultra-fast online visitor count
-            Cache::put("sb_online_{$visitorId}", [
-                'path' => $path,
-                'device' => $device,
-                'time' => now()->timestamp,
-            ], now()->addMinutes(5));
-        } catch (\Throwable $e) {
-            // Silently ignore tracking errors so they never disrupt user browsing
-        }
+        $request->attributes->set('_sb_vid', $visitorId);
 
         /** @var Response $response */
         $response = $next($request);
 
-        // Attach cookie if not already set
         if (! $request->hasCookie('sb_vid')) {
             $response->headers->setCookie(
                 cookie()->forever('sb_vid', $visitorId, httpOnly: false, sameSite: 'lax')
@@ -73,12 +32,60 @@ class TrackWebsiteVisitor
         return $response;
     }
 
+    /**
+     * Record visit after HTTP response is sent so SQLite writes never block page load.
+     */
+    public function terminate(Request $request, Response $response): void
+    {
+        $visitorId = $request->attributes->get('_sb_vid');
+        if (! $visitorId || $response->getStatusCode() >= 400) {
+            return;
+        }
+
+        try {
+            $path = '/'.ltrim($request->path(), '/');
+            if ($path === '//') {
+                $path = '/';
+            }
+
+            $userAgent = (string) $request->userAgent();
+            $device = $this->detectDevice($userAgent);
+
+            Cache::put("sb_online_{$visitorId}", [
+                'path' => $path,
+                'device' => $device,
+                'time' => now()->timestamp,
+            ], now()->addMinutes(5));
+
+            // Throttle duplicate visit inserts on rapid page refreshes (30s per visitor+url)
+            $dedupeKey = 'sb_visit_' . md5($visitorId . '|' . $path);
+            if (! Cache::add($dedupeKey, 1, 30)) {
+                return;
+            }
+
+            WebsiteVisit::create([
+                'visitor_id' => $visitorId,
+                'ip_address' => $request->ip(),
+                'url' => Str::limit($path, 250),
+                'route_name' => $request->route()?->getName(),
+                'device' => $device,
+                'browser' => $this->detectBrowser($userAgent),
+                'platform' => $this->detectPlatform($userAgent),
+                'referer' => Str::limit($request->header('referer'), 250),
+                'last_activity_at' => now(),
+            ]);
+        } catch (\Throwable) {
+            // Silently ignore tracking errors so they never disrupt user browsing
+        }
+    }
+
     protected function shouldIgnore(Request $request): bool
     {
         $path = $request->path();
 
         $ignoredPatterns = [
             'admin*',
+            'pos*',
             'livewire*',
             'filament*',
             'api/*',
@@ -99,9 +106,19 @@ class TrackWebsiteVisitor
             }
         }
 
+        if (strtolower((string) $request->header('Purpose')) === 'prefetch'
+            || strtolower((string) $request->header('X-Moz')) === 'prefetch') {
+            return true;
+        }
+
         // Ignore bots/crawlers
         $userAgent = strtolower((string) $request->userAgent());
-        if (str_contains($userAgent, 'bot') || str_contains($userAgent, 'crawler') || str_contains($userAgent, 'spider')) {
+        if (str_contains($userAgent, 'bot')
+            || str_contains($userAgent, 'crawler')
+            || str_contains($userAgent, 'spider')
+            || str_contains($userAgent, 'slurp')
+            || str_contains($userAgent, 'curl/')
+            || str_contains($userAgent, 'wget/')) {
             return true;
         }
 
