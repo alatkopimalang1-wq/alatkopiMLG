@@ -168,7 +168,7 @@ class MarketplaceProductMappingsTable
                     ->alignCenter()
                     ->grow(false),
             ])
-            ->defaultSort('updated_at', 'desc')
+            ->defaultSort('id', 'desc')
             ->filters([
                 SelectFilter::make('platform')
                     ->label('Marketplace')

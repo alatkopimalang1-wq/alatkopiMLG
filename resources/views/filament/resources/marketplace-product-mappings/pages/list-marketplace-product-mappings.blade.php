@@ -152,4 +152,26 @@
         {{-- Tabs + Table --}}
         {{ $this->content }}
     </div>
+
+    @script
+    <script>
+        Livewire.hook('commit', ({ commit, succeed }) => {
+            if (!document.querySelector('.mp-sync-wrap')) return;
+
+            const calls = Array.isArray(commit?.calls) ? commit.calls : [];
+            const isTableAction = calls.some((c) =>
+                ['mountTableAction', 'callMountedTableAction', 'unmountTableAction'].includes(c?.method)
+            );
+
+            if (!isTableAction) return;
+
+            const targetY = window.scrollY;
+            succeed(() => {
+                requestAnimationFrame(() => {
+                    window.scrollTo({ top: targetY, behavior: 'instant' });
+                });
+            });
+        });
+    </script>
+    @endscript
 </x-filament-panels::page>
