@@ -94,6 +94,7 @@ TEXT;
                 'sku' => 'JNGAPLMSGR',
                 'buy_price' => 51000,
                 'sell_price' => 60000,
+                'stock_qty' => 4,
                 'photo' => 'https://d1d8o7q9jg8pjk.cloudfront.net/p/lg_69f95cda5c853.jpeg',
             ],
             [
@@ -101,6 +102,7 @@ TEXT;
                 'sku' => '2343242DF',
                 'buy_price' => 63750,
                 'sell_price' => 75000,
+                'stock_qty' => 2,
                 'photo' => 'https://d1d8o7q9jg8pjk.cloudfront.net/p/lg_69e461c1672e7.jpg',
             ],
             [
@@ -108,6 +110,7 @@ TEXT;
                 'sku' => 'QWE223',
                 'buy_price' => 51000,
                 'sell_price' => 60000,
+                'stock_qty' => 2,
                 'photo' => 'https://d1d8o7q9jg8pjk.cloudfront.net/p/lg_69e461d5ce259.jpg',
             ],
             [
@@ -115,6 +118,7 @@ TEXT;
                 'sku' => '23423FDF',
                 'buy_price' => 63750,
                 'sell_price' => 75000,
+                'stock_qty' => 0,
                 'photo' => 'https://d1d8o7q9jg8pjk.cloudfront.net/p/lg_69e461eb3658c.jpg',
             ],
             [
@@ -122,6 +126,7 @@ TEXT;
                 'sku' => 'JG2342',
                 'buy_price' => 63750,
                 'sell_price' => 75000,
+                'stock_qty' => 3,
                 'photo' => 'https://d1d8o7q9jg8pjk.cloudfront.net/p/lg_69e461ff48fd2.jpg',
             ],
             [
@@ -129,6 +134,7 @@ TEXT;
                 'sku' => '214123F3',
                 'buy_price' => 63750,
                 'sell_price' => 75000,
+                'stock_qty' => 4,
                 'photo' => 'https://d1d8o7q9jg8pjk.cloudfront.net/p/lg_69e462122216d.jpg',
             ],
             [
@@ -136,6 +142,7 @@ TEXT;
                 'sku' => '23DF2',
                 'buy_price' => 63750,
                 'sell_price' => 75000,
+                'stock_qty' => 4,
                 'photo' => 'https://d1d8o7q9jg8pjk.cloudfront.net/p/lg_69e462263aac8.jpg',
             ],
             [
@@ -143,6 +150,7 @@ TEXT;
                 'sku' => '32423CDFCGH',
                 'buy_price' => 63750,
                 'sell_price' => 75000,
+                'stock_qty' => 4,
                 'photo' => 'https://d1d8o7q9jg8pjk.cloudfront.net/p/lg_69e4623a5af8f.jpg',
             ],
             [
@@ -150,6 +158,7 @@ TEXT;
                 'sku' => '232213C',
                 'buy_price' => 55250,
                 'sell_price' => 65000,
+                'stock_qty' => 0,
                 'photo' => 'https://d1d8o7q9jg8pjk.cloudfront.net/p/lg_69e4624c6e7e2.jpg',
             ],
             [
@@ -157,6 +166,7 @@ TEXT;
                 'sku' => '3232CWSD',
                 'buy_price' => 51000,
                 'sell_price' => 60000,
+                'stock_qty' => 3,
                 'photo' => 'https://d1d8o7q9jg8pjk.cloudfront.net/p/lg_69e4626176f8e.jpg',
             ],
             [
@@ -164,6 +174,7 @@ TEXT;
                 'sku' => '32423FA',
                 'buy_price' => 63750,
                 'sell_price' => 75000,
+                'stock_qty' => 4,
                 'photo' => 'https://d1d8o7q9jg8pjk.cloudfront.net/p/lg_69e46276b67b2.jpg',
             ],
             [
@@ -171,6 +182,7 @@ TEXT;
                 'sku' => '235232VBHH',
                 'buy_price' => 63750,
                 'sell_price' => 75000,
+                'stock_qty' => 4,
                 'photo' => 'https://d1d8o7q9jg8pjk.cloudfront.net/p/lg_69e4628daba50.jpg',
             ],
             [
@@ -178,6 +190,7 @@ TEXT;
                 'sku' => '34FGEF',
                 'buy_price' => 63750,
                 'sell_price' => 75000,
+                'stock_qty' => 4,
                 'photo' => 'https://d1d8o7q9jg8pjk.cloudfront.net/p/lg_69e462a14438f.jpg',
             ],
             [
@@ -185,6 +198,7 @@ TEXT;
                 'sku' => '342CWE',
                 'buy_price' => 63750,
                 'sell_price' => 75000,
+                'stock_qty' => 4,
                 'photo' => 'https://d1d8o7q9jg8pjk.cloudfront.net/p/lg_69e462b3a7642.jpg',
             ],
             [
@@ -192,6 +206,7 @@ TEXT;
                 'sku' => '322323X',
                 'buy_price' => 63750,
                 'sell_price' => 75000,
+                'stock_qty' => 4,
                 'photo' => 'https://d1d8o7q9jg8pjk.cloudfront.net/p/lg_69e462c85478b.jpg',
             ],
             [
@@ -199,6 +214,7 @@ TEXT;
                 'sku' => '234F3EF',
                 'buy_price' => 63750,
                 'sell_price' => 75000,
+                'stock_qty' => 3,
                 'photo' => 'https://d1d8o7q9jg8pjk.cloudfront.net/p/lg_69e462dc87e59.jpg',
             ],
             [
@@ -206,6 +222,7 @@ TEXT;
                 'sku' => '324523VFF',
                 'buy_price' => 63750,
                 'sell_price' => 75000,
+                'stock_qty' => 2,
                 'photo' => 'https://d1d8o7q9jg8pjk.cloudfront.net/p/lg_69e462ee448a6.jpg',
             ],
             [
@@ -213,6 +230,7 @@ TEXT;
                 'sku' => '34GDF',
                 'buy_price' => 63750,
                 'sell_price' => 75000,
+                'stock_qty' => 4,
                 'photo' => 'https://d1d8o7q9jg8pjk.cloudfront.net/p/lg_69e4630197876.jpg',
             ],
             [
@@ -220,6 +238,7 @@ TEXT;
                 'sku' => '221312CXS',
                 'buy_price' => 55250,
                 'sell_price' => 65000,
+                'stock_qty' => 3,
                 'photo' => 'https://d1d8o7q9jg8pjk.cloudfront.net/p/lg_69e463168871f.jpg',
             ],
             [
@@ -227,6 +246,7 @@ TEXT;
                 'sku' => 'JG32322',
                 'buy_price' => 51000,
                 'sell_price' => 60000,
+                'stock_qty' => 3,
                 'photo' => 'https://d1d8o7q9jg8pjk.cloudfront.net/p/lg_69e463cba2a1c.jpg',
             ],
         ];
@@ -235,6 +255,9 @@ TEXT;
 
         foreach ($items as $item) {
             $slug = Str::slug($item['name']);
+
+            $stockQty = (int) ($item['stock_qty'] ?? 0);
+            $stockStatus = $stockQty > 0 ? 'in_stock' : 'out_of_stock';
 
             $product = Product::updateOrCreate(
                 ['slug' => $slug],
@@ -252,7 +275,8 @@ TEXT;
                     'is_preorder' => false,
                     'preorder_dp_percent' => 100,
                     'status' => 'active',
-                    'stock_status' => 'in_stock',
+                    'stock' => $stockQty,
+                    'stock_status' => $stockStatus,
                     'channel' => 'all',
                     'is_consignment' => true,
                     'consignor_id' => $consignor->id,
@@ -275,7 +299,8 @@ TEXT;
                     'weight_grams' => 1000,
                     'price' => $item['sell_price'],
                     'cost_price' => $item['buy_price'],
-                    'stock_status' => 'in_stock',
+                    'stock' => $stockQty,
+                    'stock_status' => $stockStatus,
                 ]
             );
 
