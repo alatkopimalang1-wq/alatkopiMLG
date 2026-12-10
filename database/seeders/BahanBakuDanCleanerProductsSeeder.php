@@ -34,8 +34,8 @@ class BahanBakuDanCleanerProductsSeeder extends Seeder
         $powder = Category::where('slug', 'powder')->first()
             ?? Category::create(['name' => ['id' => 'Powder', 'en' => 'Powder'], 'slug' => 'powder', 'parent_id' => null]);
 
-        $milkDairy = Category::where('slug', 'milk-dairy')->first()
-            ?? Category::create(['name' => ['id' => 'Milk & Dairy', 'en' => 'Milk & Dairy'], 'slug' => 'milk-dairy', 'parent_id' => $bahanBaku->id]);
+        $milkDairy = Category::whereIn('slug', ['milk-diary', 'milk-dairy'])->first()
+            ?? Category::create(['name' => ['id' => 'Milk & Dairy', 'en' => 'Milk & Dairy'], 'slug' => 'milk-diary', 'parent_id' => $bahanBaku->id]);
 
         $aksesorisBar = Category::where('slug', 'aksesoris-bar')->first()
             ?? Category::create(['name' => ['id' => 'Aksesoris Bar', 'en' => 'Aksesoris Bar'], 'slug' => 'aksesoris-bar', 'parent_id' => null]);

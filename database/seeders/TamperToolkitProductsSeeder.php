@@ -30,10 +30,10 @@ class TamperToolkitProductsSeeder extends Seeder
                 'parent_id' => $toolkitEspresso->id,
             ]);
 
-        $tamperDistributor = Category::where('slug', 'tamper-distributor')->first()
+        $tamperDistributor = Category::whereIn('slug', ['tamper', 'tamper-distributor'])->first()
             ?? Category::create([
                 'name' => ['id' => 'Tamper & Distributor', 'en' => 'Tamper & Distributor'],
-                'slug' => 'tamper-distributor',
+                'slug' => 'tamper',
                 'parent_id' => $toolkitEspresso->id,
             ]);
 
