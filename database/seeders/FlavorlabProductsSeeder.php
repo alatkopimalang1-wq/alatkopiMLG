@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Category;
+use App\Models\Consignor;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\ProductVariant;
@@ -15,6 +16,17 @@ class FlavorlabProductsSeeder extends Seeder
 {
     public function run(): void
     {
+        $consignor = Consignor::firstOrCreate(
+            ['name' => 'Flavourlab'],
+            [
+                'code' => 'FLV01',
+                'default_commission_type' => 'fixed_cost',
+                'default_commission_rate' => 15.00,
+                'notes' => 'Mitra konsinyasi Flavourlab (Powder & Syrup).',
+                'is_active' => true,
+            ]
+        );
+
         $bahanBaku = Category::where('slug', 'bahan-baku')->first()
             ?? Category::create(['name' => ['id' => 'Bahan Baku', 'en' => 'Bahan Baku'], 'slug' => 'bahan-baku', 'parent_id' => null]);
 
@@ -129,6 +141,11 @@ class FlavorlabProductsSeeder extends Seeder
                     'stock' => $item['stock_qty'],
                     'stock_status' => $stockStatus,
                     'channel' => 'all',
+                    'is_consignment' => true,
+                    'consignor_id' => $consignor->id,
+                    'consignment_commission_type' => 'fixed_cost',
+                    'consignment_commission_rate' => null,
+                    'consignment_payout_price' => $item['buy_price'],
                     'released_at' => now(),
                 ]
             );
@@ -145,6 +162,7 @@ class FlavorlabProductsSeeder extends Seeder
                     'weight_grams' => $item['weight_grams'],
                     'price' => $item['sell_price'],
                     'cost_price' => $item['buy_price'],
+                    'consignment_payout_price' => $item['buy_price'],
                     'stock' => $item['stock_qty'],
                     'stock_status' => $stockStatus,
                 ]
