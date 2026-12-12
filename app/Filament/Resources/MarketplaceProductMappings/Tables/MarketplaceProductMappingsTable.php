@@ -97,6 +97,32 @@ class MarketplaceProductMappingsTable
                     ->defaultImageUrl(fn (MarketplaceProductMapping $record) => $record->is_connected ? asset('brand/logo-circle.png') : null)
                     ->visibleFrom('md'),
 
+                // 5b. FOTO PRODUK WEBSITE
+                ImageColumn::make('website_image_url')
+                    ->label('')
+                    ->square()
+                    ->imageSize(44)
+                    ->extraImgAttributes([
+                        'class' => 'rounded-md object-cover aspect-square',
+                    ])
+                    ->grow(false)
+                    ->checkFileExistence(false)
+                    ->getStateUsing(function (MarketplaceProductMapping $record): ?string {
+                        if ($record->is_bundle) {
+                            $banner = $record->fixedBundle?->banner_image;
+                            if ($banner) {
+                                return str_starts_with($banner, 'http') ? $banner : asset('storage/' . ltrim($banner, '/'));
+                            }
+
+                            return asset('brand/logo-circle.png');
+                        }
+
+                        $prod = $record->is_connected ? $record->product : $record->suggestedProduct;
+
+                        return $prod ? ProductSelectOptions::imageUrl($prod) : null;
+                    })
+                    ->visibleFrom('md'),
+
                 // 6. PRODUK WEBSITE ALAT KOPI MALANG (Nama + Varian + SKU)
                 TextColumn::make('product.name')
                     ->label('Produk Website Alat Kopi Malang')
@@ -210,7 +236,14 @@ class MarketplaceProductMappingsTable
                     ->grow(false),
             ])
             ->modifyQueryUsing(fn ($query) => $query
-                ->with(['product', 'variant', 'suggestedProduct', 'suggestedVariant'])
+                ->with([
+                    'product.primaryImage',
+                    'product.images',
+                    'variant',
+                    'suggestedProduct.primaryImage',
+                    'suggestedProduct.images',
+                    'suggestedVariant',
+                ])
                 ->orderByRaw('CASE WHEN product_id IS NULL AND fixed_bundle_id IS NULL AND suggested_product_id IS NOT NULL THEN 0 WHEN product_id IS NULL AND fixed_bundle_id IS NULL THEN 1 ELSE 2 END ASC')
                 ->orderByRaw('CASE WHEN product_id IS NULL AND fixed_bundle_id IS NULL THEN -id ELSE 0 END ASC')
                 ->orderBy('updated_at', 'asc')
