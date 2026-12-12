@@ -76,22 +76,23 @@ export default function AboutPage({ page }: AboutPageProps) {
         setIsVideoMuted(videoRef.current.muted);
     };
 
-    const heroBadge = page?.hero_badge || 'Didirikan di Malang sejak 2017';
-    const heroTitle = page?.hero_title || 'Dedikasi pada Setiap Cangkir Kopi';
+    const heroBadge = page?.hero_badge || 'Berdiri Sejak Tahun 2017 · Malang';
+    const heroTitle =
+        page?.hero_title || 'All Your Brewing Essentials in One Place';
     const heroDesc =
         page?.hero_description ||
-        'Alat Kopi Malang berfokus mengangkat karakter biji kopi lereng Gunung Kawi ke cangkir Anda, melalui pemetikan selektif, kurva sangrai digital, dan pengujian rasa yang jujur.';
+        'Alat Kopi Malang adalah suplier peralatan kopi dan bahan baku cafe terlengkap dan terpercaya yang berdiri sejak tahun 2017.';
 
-    const storyTitle = page?.story_title || 'Mengapa Nama Kami Sanubari';
+    const storyTitle = page?.story_title || 'Tentang Alat Kopi Malang';
     const storySubtitle =
         page?.story_subtitle ||
-        'Menghubungkan jerih payah petani lereng Gunung Kawi langsung dengan cangkir kopi Anda.';
+        'All Your Brewing Essentials in One Place — Mitra terpercaya kedai kopi, cafe, dan home brewer sejak 2017.';
     const storyP1 =
         page?.story_p1 ||
-        'Bagi kami, setiap biji kopi membawa cerita perjalanan panjang: dari tanah vulkanis lereng Gunung Kawi pada ketinggian 1.200–1.600 meter, kabut sore yang memperlambat pematangan buah, ketelitian tangan petani saat memetik buah merah, hingga kalibrasi kurva sangrai di roastery kami di Kota Malang.';
+        'Berdiri sejak tahun 2017 di Kota Malang, Alat Kopi Malang hadir sebagai suplier peralatan kopi dan bahan baku cafe terlengkap dan terpercaya. Mulai dari mesin espresso komersial, grinder, peralatan manual brew, hingga bar tools berkualitas, kami menyediakan solusi menyeluruh untuk kebutuhan seduh profesional maupun rumahan.';
     const storyP2 =
         page?.story_p2 ||
-        'Kami menjaga kemitraan langsung dengan petani lokal tanpa perantara spekulan, sehingga petani mendapatkan harga yang adil dan Anda mendapatkan biji kopi segar dengan jejak asal-usul yang jelas.';
+        'Selain perlengkapan seduh, kami juga memasok bahan baku minuman cafe seperti bubuk minuman (powder), sirup rasa premium, serta layanan servis, kalibrasi, dan garansi resmi. Dengan semangat "All Your Brewing Essentials in One Place", kami berkomitmen menjaga kualitas produk dan pelayanan terbaik bagi setiap mitra dan pelanggan.';
     const storyImage =
         page?.story_image ||
         'https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop&w=1200&q=80';
@@ -106,35 +107,36 @@ export default function AboutPage({ page }: AboutPageProps) {
         ? resolveImageUrl(page.video_poster)
         : '';
     const videoTitle =
-        page?.video_title || 'Suasana Studio Roastery & Dedikasi Rasa';
+        page?.video_title || 'Showroom & Aktivitas Alat Kopi Malang';
     const videoSubtitle =
         page?.video_subtitle ||
-        'Dokumentasi proses sangrai digital presisi dan jejak terroir lereng Gunung Kawi.';
+        'Mengenal lebih dekat koleksi peralatan kopi, bahan baku cafe, dan layanan teknis kami.';
     const videoPosition = page?.video_position || 'section';
     const embedUrl = getEmbedUrl(videoSource);
 
-    const valuesTitle = page?.values_title || 'Tiga Pilar Utama Sanubari';
+    const valuesTitle =
+        page?.values_title || 'Tiga Pilar Utama Alat Kopi Malang';
     const valuesSubtitle =
         page?.values_subtitle ||
-        'Prinsip nyata yang kami jalankan di setiap batch kopi yang kami sangrai.';
+        'Nilai yang kami pegang sejak tahun 2017 sebagai suplier peralatan kopi dan bahan baku cafe terlengkap.';
     const pillars =
         page?.pillars && page.pillars.length > 0
             ? page.pillars
             : [
                   {
-                      title: 'Terroir Gunung Kawi',
+                      title: 'Peralatan Kopi Terlengkap',
                       description:
-                          'Ketinggian 1.200–1.600 mdpl dengan tanah andosol vulkanis menghasilkan cangkir kopi manis madu alami dan keasaman seimbang yang ramah di lambung.',
+                          'Menyediakan mesin espresso, grinder, alat manual brew, dan aksesoris barista dari berbagai brand terpercaya untuk kebutuhan cafe hingga home brewer.',
                   },
                   {
-                      title: 'Direct & Fair Trade',
+                      title: 'Bahan Baku Cafe Berkualitas',
                       description:
-                          'Membeli hasil panen langsung dari petani mitra di lereng Kawi dengan harga di atas pasar komoditas untuk mendukung keberlanjutan kebun lokal.',
+                          'Pasokan lengkap bahan baku minuman seperti powder dan sirup dengan stok terjaga dan harga kompetitif untuk operasional kedai Anda.',
                   },
                   {
-                      title: 'Fresh Roast Precision',
+                      title: 'Terpercaya Sejak 2017',
                       description:
-                          'Menggunakan kurva roasting digital presisi dan pengujian sensorik cupping pada setiap batch sebelum dikemas dan dikirimkan ke pelanggan.',
+                          'Didukung layanan purna jual, garansi resmi, servis mesin, serta konsultasi setup bar kopi oleh tim berpengalaman.',
                   },
               ];
 

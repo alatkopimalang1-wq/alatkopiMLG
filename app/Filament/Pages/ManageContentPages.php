@@ -57,16 +57,16 @@ class ManageContentPages extends Page
 
         $defaultAboutPillars = [
             [
-                'title' => 'Terroir Gunung Kawi',
-                'description' => 'Ketinggian 1.200â€“1.600 mdpl dengan tanah andosol vulkanis menghasilkan cangkir kopi manis madu alami dan keasaman seimbang yang ramah di lambung.',
+                'title' => 'Peralatan Kopi Terlengkap',
+                'description' => 'Menyediakan mesin espresso, grinder, alat manual brew, dan aksesoris barista dari berbagai brand terpercaya untuk kebutuhan cafe hingga home brewer.',
             ],
             [
-                'title' => 'Direct & Fair Trade',
-                'description' => 'Membeli hasil panen langsung dari petani mitra di lereng Kawi dengan harga di atas pasar komoditas untuk mendukung keberlanjutan kebun lokal.',
+                'title' => 'Bahan Baku Cafe Berkualitas',
+                'description' => 'Pasokan lengkap bahan baku minuman seperti powder dan sirup dengan stok terjaga dan harga kompetitif untuk operasional kedai Anda.',
             ],
             [
-                'title' => 'Fresh Roast Precision',
-                'description' => 'Menggunakan kurva roasting digital presisi dan pengujian sensorik cupping pada setiap batch sebelum dikemas dan dikirimkan ke pelanggan.',
+                'title' => 'Terpercaya Sejak 2017',
+                'description' => 'Didukung layanan purna jual, garansi resmi, servis mesin, serta konsultasi setup bar kopi oleh tim berpengalaman.',
             ],
         ];
 
@@ -279,26 +279,26 @@ class ManageContentPages extends Page
 
         $this->form->fill([
             // --- 1. Tentang Kami ---
-            'about_hero_badge' => $pageAbout['hero_badge'] ?? 'Didirikan di Malang sejak 2017',
-            'about_hero_title' => $pageAbout['hero_title'] ?? 'Dedikasi pada Setiap Cangkir Kopi',
-            'about_hero_description' => $pageAbout['hero_description'] ?? 'Alat Kopi Malang berfokus mengangkat karakter biji kopi lereng Gunung Kawi ke cangkir Anda, melalui pemetikan selektif, kurva sangrai digital, dan pengujian rasa yang jujur.',
+            'about_hero_badge' => $pageAbout['hero_badge'] ?? 'Berdiri Sejak Tahun 2017 · Malang',
+            'about_hero_title' => $pageAbout['hero_title'] ?? 'All Your Brewing Essentials in One Place',
+            'about_hero_description' => $pageAbout['hero_description'] ?? 'Alat Kopi Malang adalah suplier peralatan kopi dan bahan baku cafe terlengkap dan terpercaya yang berdiri sejak tahun 2017.',
             'about_hero_image' => $pageAbout['hero_image'] ?? null,
 
-            'about_story_title' => $pageAbout['story_title'] ?? 'Mengapa Nama Kami Alat Kopi Malang',
-            'about_story_subtitle' => $pageAbout['story_subtitle'] ?? 'Menghubungkan jerih payah petani lereng Gunung Kawi langsung dengan cangkir kopi Anda.',
-            'about_story_p1' => $pageAbout['story_p1'] ?? 'Bagi kami, setiap biji kopi membawa cerita perjalanan panjang: dari tanah vulkanis lereng Gunung Kawi pada ketinggian 1.200â€“1.600 meter, kabut sore yang memperlambat pematangan buah, ketelitian tangan petani saat memetik buah merah, hingga kalibrasi kurva sangrai di roastery kami di Kota Malang.',
-            'about_story_p2' => $pageAbout['story_p2'] ?? 'Kami menjaga kemitraan langsung dengan petani lokal tanpa perantara spekulan, sehingga petani mendapatkan harga yang adil dan Anda mendapatkan biji kopi segar dengan jejak asal-usul yang jelas.',
+            'about_story_title' => $pageAbout['story_title'] ?? 'Tentang Alat Kopi Malang',
+            'about_story_subtitle' => $pageAbout['story_subtitle'] ?? 'All Your Brewing Essentials in One Place — Mitra terpercaya kedai kopi, cafe, dan home brewer sejak 2017.',
+            'about_story_p1' => $pageAbout['story_p1'] ?? 'Berdiri sejak tahun 2017 di Kota Malang, Alat Kopi Malang hadir sebagai suplier peralatan kopi dan bahan baku cafe terlengkap dan terpercaya. Mulai dari mesin espresso komersial, grinder, peralatan manual brew, hingga bar tools berkualitas, kami menyediakan solusi menyeluruh untuk kebutuhan seduh profesional maupun rumahan.',
+            'about_story_p2' => $pageAbout['story_p2'] ?? 'Selain perlengkapan seduh, kami juga memasok bahan baku minuman cafe seperti bubuk minuman (powder), sirup rasa premium, serta layanan servis, kalibrasi, dan garansi resmi. Dengan semangat "All Your Brewing Essentials in One Place", kami berkomitmen menjaga kualitas produk dan pelayanan terbaik bagi setiap mitra dan pelanggan.',
             'about_story_image' => $pageAbout['story_image'] ?? 'https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop&w=1200&q=80',
 
             'about_video_upload' => $pageAbout['video_upload'] ?? null,
             'about_video_url' => $pageAbout['video_url'] ?? null,
-            'about_video_title' => $pageAbout['video_title'] ?? 'Suasana Studio Roastery & Dedikasi Rasa',
-            'about_video_subtitle' => $pageAbout['video_subtitle'] ?? 'Dokumentasi proses sangrai digital presisi dan jejak terroir lereng Gunung Kawi.',
+            'about_video_title' => $pageAbout['video_title'] ?? 'Showroom & Aktivitas Alat Kopi Malang',
+            'about_video_subtitle' => $pageAbout['video_subtitle'] ?? 'Mengenal lebih dekat koleksi peralatan kopi, bahan baku cafe, dan layanan teknis kami.',
             'about_video_poster' => $pageAbout['video_poster'] ?? null,
             'about_video_position' => $pageAbout['video_position'] ?? 'section',
 
             'about_values_title' => $pageAbout['values_title'] ?? 'Tiga Pilar Utama Alat Kopi Malang',
-            'about_values_subtitle' => $pageAbout['values_subtitle'] ?? 'Prinsip nyata yang kami jalankan di setiap batch kopi yang kami sangrai.',
+            'about_values_subtitle' => $pageAbout['values_subtitle'] ?? 'Nilai yang kami pegang sejak tahun 2017 sebagai suplier peralatan kopi dan bahan baku cafe terlengkap.',
             'about_pillars' => ! empty($pageAbout['pillars']) ? $pageAbout['pillars'] : $defaultAboutPillars,
 
             // --- 2. Kemitraan Kedai (Wholesale) ---
