@@ -144,7 +144,7 @@ class ContentController extends Controller
         $titles = [
             'privacy' => 'Kebijakan Privasi / Privacy Policy',
             'terms' => 'Syarat & Ketentuan / Terms & Conditions',
-            'refund' => 'Kebijakan Pengembalian & Garansi Kesegaran',
+            'refund' => 'Kebijakan Pengembalian & Garansi Produk',
         ];
 
         return Inertia::render('legal', [

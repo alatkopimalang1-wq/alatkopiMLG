@@ -51,7 +51,7 @@ export default function LegalPage({ type = 'privacy', title }: LegalPageProps) {
                                 : 'border border-sand-200 bg-white text-brand-700 hover:bg-cream-100'
                         }`}
                     >
-                        Garansi Kesegaran
+                        Garansi &amp; Pengembalian
                     </Link>
                 </div>
 
@@ -99,25 +99,28 @@ export default function LegalPage({ type = 'privacy', title }: LegalPageProps) {
                     {type === 'terms' && (
                         <>
                             <h2 className="text-base font-bold text-brand-950">
-                                1. Pemesanan & Pembayaran
+                                1. Pemesanan &amp; Pembayaran
                             </h2>
                             <p>
-                                Seluruh pemesanan produk di website
-                                sanubari.test diarahkan untuk diverifikasi
-                                melalui WhatsApp resmi. Harga yang tertera
-                                adalah harga retail dan grosir resmi belum
+                                Seluruh pemesanan peralatan kopi dan bahan-bahan
+                                cafe di website{' '}
+                                <strong>alatkopimalang.co.id</strong> dapat
+                                diproses melalui checkout website maupun
+                                verifikasi WhatsApp resmi Alat Kopi Malang.
+                                Harga yang tertera adalah harga resmi dan belum
                                 termasuk ongkos kirim.
                             </p>
 
                             <h2 className="text-base font-bold text-brand-950">
-                                2. Permintaan Gilingan (Grind Request)
+                                2. Ketersediaan Produk, Pre-Order &amp; Garansi
                             </h2>
                             <p>
-                                Kami menyediakan fasilitas giling gratis untuk
-                                seluruh varian biji kopi (Whole Bean, Cold Brew,
-                                V60, Espresso, Tubruk). Pastikan Anda memilih
-                                ukuran gilingan yang sesuai sebelum mengirimkan
-                                pesanan.
+                                Kami menyediakan beragam peralatan kopi (mesin
+                                espresso, grinder, alat manual brew, bar tools)
+                                serta bahan-bahan cafe (powder minuman, sirup,
+                                dan perlengkapan operasional kedai). Produk
+                                bergaransi dilengkapi kartu/nomor seri garansi
+                                resmi sesuai deskripsi masing-masing produk.
                             </p>
 
                             <h2 className="text-base font-bold text-brand-950">
@@ -127,7 +130,7 @@ export default function LegalPage({ type = 'privacy', title }: LegalPageProps) {
                                 Pesanan yang dikonfirmasi sebelum pukul 15.00
                                 WIB akan dikirim pada hari yang sama. Pengiriman
                                 beroperasi setiap hari Senin hingga Minggu
-                                melalui ekspedisi reguler, cargo (wholesale),
+                                melalui ekspedisi reguler, kargo (grosir/mesin),
                                 dan kurir instan di wilayah Malang Raya.
                             </p>
                         </>
@@ -136,27 +139,28 @@ export default function LegalPage({ type = 'privacy', title }: LegalPageProps) {
                     {type === 'refund' && (
                         <>
                             <h2 className="text-base font-bold text-brand-950">
-                                1. Jaminan Kesegaran (Fresh Roast Guarantee)
+                                1. Jaminan Produk Original &amp; Garansi Mesin
                             </h2>
                             <p>
-                                Kami menjamin seluruh biji kopi yang dikirimkan
-                                disangrai maksimal 14 hari sebelum tanggal
-                                pengiriman. Setiap kemasan dilengkapi tanggal
-                                sangrai (Roast Date) dan katup satu arah
-                                (one-way degassing valve) berstandar
-                                internasional.
+                                Alat Kopi Malang menjamin seluruh peralatan kopi
+                                dan bahan-bahan cafe yang dikirimkan dalam
+                                kondisi baru, tersegel, dan original. Untuk
+                                mesin espresso dan grinder bergaransi, masa
+                                garansi serta riwayat servis dapat dicek
+                                langsung melalui halaman Cek Garansi menggunakan
+                                nomor seri produk.
                             </p>
 
                             <h2 className="text-base font-bold text-brand-950">
                                 2. Penggantian Produk Cacat / Rusak
                             </h2>
                             <p>
-                                Apabila kemasan produk robek selama pengiriman
-                                atau profil gilingan yang diterima tidak sesuai
-                                dengan pesanan, silakan kirimkan video unboxing
-                                ke WhatsApp admin dalam waktu 2x24 jam sejak
-                                paket diterima. Kami akan mengirimkan paket
-                                pengganti baru tanpa biaya tambahan.
+                                Apabila paket peralatan kopi atau bahan cafe
+                                mengalami kerusakan selama pengiriman, cacat
+                                produksi, atau tidak sesuai dengan pesanan,
+                                silakan kirimkan video unboxing ke WhatsApp
+                                admin dalam waktu 2x24 jam sejak paket diterima
+                                untuk proses penukaran atau klaim garansi.
                             </p>
                         </>
                     )}
