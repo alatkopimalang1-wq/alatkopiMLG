@@ -110,12 +110,13 @@ interface WholesalePageProps {
 }
 
 export default function WholesalePage({ page }: WholesalePageProps) {
-    const heroBadge = page?.hero_badge || 'Kemitraan B2B & Pasokan Kedai';
+    const heroBadge = page?.hero_badge || 'Kemitraan B2B & Langganan Kedai';
     const heroTitle =
-        page?.hero_title || 'Pasokan Biji Kopi Grosir & Setup Kedai';
+        page?.hero_title ||
+        'Langganan Alat Kopi, Powder & Sirup untuk Bisnis Anda';
     const heroDesc =
         page?.hero_description ||
-        'Konsistensi rasa dari batch ke batch, profil sangrai kustom untuk signature drink, dan bundling mesin espresso komersial bersama Alat Kopi Malang.';
+        'Pasokan rutin perlengkapan kopi, bubuk minuman (powder), sirup rasa premium, serta bundling mesin espresso komersial bersama Alat Kopi Malang.';
     const heroImage = page?.hero_image
         ? resolveImageUrl(page.hero_image)
         : null;
@@ -125,21 +126,21 @@ export default function WholesalePage({ page }: WholesalePageProps) {
             ? page.benefits
             : [
                   {
-                      title: 'Harga Grosir Bertingkat',
+                      title: 'Harga Grosir & Langganan Rutin',
                       description:
-                          'Potongan harga berjenjang mulai dari order 5 kg, 10 kg, hingga kontrak pasokan bulanan rutin dengan jaminan ketersediaan stok panen.',
+                          'Potongan harga khusus mitra untuk pemesanan rutin bahan powder, sirup, dan perlengkapan bar kopi dengan ketersediaan stok terjamin.',
                       image: null,
                   },
                   {
-                      title: 'Custom Roast Profile',
+                      title: 'Pasokan Lengkap Powder & Sirup',
                       description:
-                          'Kembangkan profil sangrai eksklusif (signature houseblend) khusus untuk karakter menu coffee shop Anda bersama head roaster kami.',
+                          'Pilihan lengkap bubuk minuman (cokelat, matcha, taro, red velvet, dll.) dan berbagai varian sirup untuk menu signature kedai Anda.',
                       image: null,
                   },
                   {
-                      title: 'Paket Mesin & Barista Training',
+                      title: 'Paket Alat Kopi & Dukungan Teknis',
                       description:
-                          'Bundling mesin espresso komersial, grinder, dan kalibrasi seduh berkala bersama tim teknisi Alat Kopi Malang.',
+                          'Bundling mesin espresso komersial, grinder, bar tools, serta servis dan kalibrasi berkala bersama tim teknisi Alat Kopi Malang.',
                       image: null,
                   },
               ];
@@ -159,7 +160,7 @@ export default function WholesalePage({ page }: WholesalePageProps) {
         page?.gallery_title || 'Dokumentasi Kemitraan & Pasokan Kedai';
     const gallerySubtitle =
         page?.gallery_subtitle ||
-        'Setup mesin espresso komersial, kalibrasi rasa, dan pasokan rutin biji kopi di berbagai coffee shop mitra kami.';
+        'Setup alat kopi, pasokan rutin powder & sirup, serta dukungan operasional di berbagai coffee shop mitra kami.';
     const gridDesktop = page?.grid_desktop ?? '3';
     const gridTablet = page?.grid_tablet ?? '2';
     const gridMobile = page?.grid_mobile ?? '1';
@@ -173,11 +174,11 @@ export default function WholesalePage({ page }: WholesalePageProps) {
     const [city, setCity] = useState('');
     const [contactName, setContactName] = useState('');
     const [phone, setPhone] = useState('');
-    const [volume, setVolume] = useState('10 - 30 kg/bulan');
+    const [volume, setVolume] = useState('Langganan Bahan (Powder & Sirup)');
 
     const handleWhatsAppSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        const msg = `Halo Tim Alat Kopi Malang!\nSaya tertarik bermitra wholesale/B2B:\n\nNama Kedai/Usaha: ${cafeName}\nKota: ${city}\nNama PIC: ${contactName}\nWhatsApp: ${phone}\nEstimasi Kebutuhan: ${volume}\n\nMohon informasi pricelist grosir dan katalog varietas kopi. Terima kasih!`;
+        const msg = `Halo Tim Alat Kopi Malang!\nSaya tertarik bermitra / berlangganan:\n\nNama Kedai/Usaha: ${cafeName}\nKota: ${city}\nNama PIC: ${contactName}\nWhatsApp: ${phone}\nKebutuhan Kemitraan: ${volume}\n\nMohon informasi pricelist grosir alat kopi, powder, dan sirup. Terima kasih!`;
         window.open(
             `https://wa.me/${waNumber}?text=${encodeURIComponent(msg)}`,
             '_blank',
@@ -215,11 +216,11 @@ export default function WholesalePage({ page }: WholesalePageProps) {
                 <div className="space-y-6">
                     <div className="mx-auto max-w-2xl space-y-2 text-center">
                         <h2 className="text-xl font-extrabold text-brand-950 sm:text-3xl">
-                            Keuntungan Bermitra dengan Sanubari
+                            Keuntungan Bermitra dengan Alat Kopi Malang
                         </h2>
                         <p className="text-xs text-brand-600 sm:text-sm">
-                            Dukungan menyeluruh dari biji kopi berkualitas prima
-                            hingga setup operasional bar mesin.
+                            Dukungan pasokan alat kopi, bahan powder, dan sirup
+                            berkualitas untuk kelancaran operasional kedai Anda.
                         </p>
                     </div>
 
@@ -293,29 +294,28 @@ export default function WholesalePage({ page }: WholesalePageProps) {
                                 </div>
                                 <div className="space-y-3">
                                     <h4 className="text-lg font-extrabold text-brand-950">
-                                        Kenapa Memilih Pasokan Sanubari?
+                                        Kenapa Memilih Pasokan Alat Kopi Malang?
                                     </h4>
                                     <ul className="space-y-2 text-xs text-brand-700 sm:text-sm">
                                         <li className="flex items-center gap-2">
                                             <CheckCircle2 className="h-4 w-4 shrink-0 text-[#128C7E]" />
                                             <span>
-                                                Biji kopi lereng Gunung Kawi
-                                                segar terjamin panen baru
+                                                Stok lengkap alat kopi, powder,
+                                                dan sirup siap kirim rutin
                                             </span>
                                         </li>
                                         <li className="flex items-center gap-2">
                                             <CheckCircle2 className="h-4 w-4 shrink-0 text-[#128C7E]" />
                                             <span>
-                                                Pricelist transparan potongan
-                                                berjenjang tanpa biaya
-                                                tersembunyi
+                                                Pricelist mitra & harga grosir
+                                                transparan tanpa biaya tersembunyi
                                             </span>
                                         </li>
                                         <li className="flex items-center gap-2">
                                             <CheckCircle2 className="h-4 w-4 shrink-0 text-[#128C7E]" />
                                             <span>
-                                                Dukungan teknisi mesin espresso
-                                                & kalibrasi barista berkala
+                                                Dukungan teknisi mesin espresso,
+                                                grinder & garansi resmi
                                             </span>
                                         </li>
                                     </ul>
@@ -407,7 +407,7 @@ export default function WholesalePage({ page }: WholesalePageProps) {
                                     </div>
                                     <div className="space-y-1.5">
                                         <label className="block text-xs font-semibold text-brand-900 sm:text-sm">
-                                            Estimasi Kebutuhan Bulanan
+                                            Kebutuhan Kemitraan / Langganan
                                         </label>
                                         <select
                                             value={volume}
@@ -416,17 +416,17 @@ export default function WholesalePage({ page }: WholesalePageProps) {
                                             }
                                             className="bg-sand-50 w-full rounded-xl border border-sand-200 px-4 py-3 text-sm text-brand-950 transition-colors focus:border-brand-500 focus:outline-hidden"
                                         >
-                                            <option value="5 - 10 kg/bulan">
-                                                5 – 10 kg/bulan
+                                            <option value="Langganan Bahan (Powder & Sirup)">
+                                                Langganan Bahan (Powder &amp; Sirup)
                                             </option>
-                                            <option value="10 - 30 kg/bulan">
-                                                10 – 30 kg/bulan
+                                            <option value="Pengadaan Alat Kopi & Mesin">
+                                                Pengadaan Alat Kopi &amp; Mesin
                                             </option>
-                                            <option value="30 - 100 kg/bulan">
-                                                30 – 100 kg/bulan
+                                            <option value="Paket Usaha Kedai (Alat + Bahan)">
+                                                Paket Usaha Kedai (Alat + Bahan)
                                             </option>
-                                            <option value="> 100 kg/bulan">
-                                                &gt; 100 kg/bulan
+                                            <option value="Suplai Grosir Rutin Bulanan">
+                                                Suplai Grosir Rutin Bulanan
                                             </option>
                                         </select>
                                     </div>

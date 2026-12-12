@@ -72,16 +72,16 @@ class ManageContentPages extends Page
 
         $defaultWholesaleBenefits = [
             [
-                'title' => 'Harga Grosir Bertingkat',
-                'description' => 'Potongan harga berjenjang mulai dari order 5 kg, 10 kg, hingga kontrak pasokan bulanan rutin dengan jaminan ketersediaan stok panen.',
+                'title' => 'Harga Grosir & Langganan Rutin',
+                'description' => 'Potongan harga khusus mitra untuk pemesanan rutin bahan powder, sirup, dan perlengkapan bar kopi dengan ketersediaan stok terjamin.',
             ],
             [
-                'title' => 'Custom Roast Profile',
-                'description' => 'Kembangkan profil sangrai eksklusif (signature houseblend) khusus untuk karakter menu coffee shop Anda bersama head roaster kami.',
+                'title' => 'Pasokan Lengkap Powder & Sirup',
+                'description' => 'Pilihan lengkap bubuk minuman (cokelat, matcha, taro, red velvet, dll.) dan berbagai varian sirup untuk menu signature kedai Anda.',
             ],
             [
-                'title' => 'Paket Mesin & Barista Training',
-                'description' => 'Bundling mesin espresso komersial, grinder, dan kalibrasi seduh berkala bersama tim teknisi Alat Kopi Malang.',
+                'title' => 'Paket Alat Kopi & Dukungan Teknis',
+                'description' => 'Bundling mesin espresso komersial, grinder, bar tools, serta servis dan kalibrasi berkala bersama tim teknisi Alat Kopi Malang.',
             ],
         ];
 
@@ -92,11 +92,11 @@ class ManageContentPages extends Page
             ],
             [
                 'image' => 'https://images.unsplash.com/photo-1447933601403-0c6688de566e?auto=format&fit=crop&w=1000&q=80',
-                'caption' => 'Batch roasting segar biji kopi Gunung Kawi kemasan 1 kg dengan one-way valve',
+                'caption' => 'Pasokan rutin bahan minuman powder, sirup, dan perlengkapan bar kopi',
             ],
             [
                 'image' => 'https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=1000&q=80',
-                'caption' => 'Sesi cupping kalibrasi profil signature houseblend bersama pemilik kedai',
+                'caption' => 'Konsultasi menu minuman & pemilihan alat kopi bersama pemilik kedai',
             ],
         ];
 
@@ -302,9 +302,9 @@ class ManageContentPages extends Page
             'about_pillars' => ! empty($pageAbout['pillars']) ? $pageAbout['pillars'] : $defaultAboutPillars,
 
             // --- 2. Kemitraan Kedai (Wholesale) ---
-            'wholesale_hero_badge' => $pageWholesale['hero_badge'] ?? 'Kemitraan B2B & Pasokan Kedai',
-            'wholesale_hero_title' => $pageWholesale['hero_title'] ?? 'Pasokan Biji Kopi Grosir & Setup Kedai',
-            'wholesale_hero_description' => $pageWholesale['hero_description'] ?? 'Konsistensi rasa dari batch ke batch, profil sangrai kustom untuk signature drink, dan bundling mesin espresso komersial bersama Alat Kopi Malang.',
+            'wholesale_hero_badge' => $pageWholesale['hero_badge'] ?? 'Kemitraan B2B & Langganan Kedai',
+            'wholesale_hero_title' => $pageWholesale['hero_title'] ?? 'Langganan Alat Kopi, Powder & Sirup untuk Bisnis Anda',
+            'wholesale_hero_description' => $pageWholesale['hero_description'] ?? 'Pasokan rutin perlengkapan kopi, bubuk minuman (powder), sirup rasa premium, serta bundling mesin espresso komersial bersama Alat Kopi Malang.',
             'wholesale_hero_image' => (! empty($pageWholesale['hero_image']) && ! str_starts_with($pageWholesale['hero_image'], 'http')) ? str_replace('/storage/', '', $pageWholesale['hero_image']) : null,
             'wholesale_hero_image_url' => (! empty($pageWholesale['hero_image']) && str_starts_with($pageWholesale['hero_image'], 'http')) ? $pageWholesale['hero_image'] : null,
             'wholesale_benefits' => ! empty($pageWholesale['benefits'])
@@ -334,7 +334,7 @@ class ManageContentPages extends Page
             'wholesale_form_title' => $pageWholesale['form_title'] ?? 'Formulir Kemitraan Langsung WhatsApp',
             'wholesale_form_subtitle' => $pageWholesale['form_subtitle'] ?? 'Isi detail singkat usaha Anda untuk langsung berkonsultasi dengan tim kemitraan kami.',
             'wholesale_gallery_title' => $pageWholesale['gallery_title'] ?? 'Dokumentasi Kemitraan & Pasokan Kedai',
-            'wholesale_gallery_subtitle' => $pageWholesale['gallery_subtitle'] ?? 'Setup mesin espresso komersial, kalibrasi rasa, dan pasokan rutin biji kopi di berbagai coffee shop mitra kami.',
+            'wholesale_gallery_subtitle' => $pageWholesale['gallery_subtitle'] ?? 'Setup alat kopi, pasokan rutin powder & sirup, serta dukungan operasional di berbagai coffee shop mitra kami.',
             'wholesale_grid_desktop' => (string) ($pageWholesale['grid_desktop'] ?? '3'),
             'wholesale_grid_tablet' => (string) ($pageWholesale['grid_tablet'] ?? '2'),
             'wholesale_grid_mobile' => (string) ($pageWholesale['grid_mobile'] ?? '1'),
