@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\BlockedMarketplaceProduct;
 use App\Models\MarketplaceAccount;
 use App\Models\MarketplaceProductMapping;
 use App\Models\Order;
@@ -1172,6 +1173,11 @@ class TikTokShopService
                 continue;
             }
 
+            $rawTitle = (string) ($ttsProd['title'] ?? ($ttsProd['name'] ?? ''));
+            if (BlockedMarketplaceProduct::isBlocked('tiktok', $ttsProdId, $rawTitle)) {
+                continue;
+            }
+
             if ($forceRefreshDetails) {
                 $productIdsNeedingDetail[] = $ttsProdId;
                 continue;
@@ -1210,6 +1216,11 @@ class TikTokShopService
 
             $ttsProdId = (string) ($ttsProd['id'] ?? '');
             if (! $ttsProdId) {
+                continue;
+            }
+
+            $rawTitle = (string) ($ttsProd['title'] ?? ($ttsProd['name'] ?? ''));
+            if (BlockedMarketplaceProduct::isBlocked('tiktok', $ttsProdId, $rawTitle)) {
                 continue;
             }
 
