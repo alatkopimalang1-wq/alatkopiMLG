@@ -530,6 +530,7 @@ class TikTokShopService
 
         $lineItems = $ttsOrder['line_items'] ?? [];
         $hasAnyConnected = false;
+        $unconnectedRequired = [];
         foreach ($lineItems as $item) {
             $ttsProdId = (string) ($item['product_id'] ?? '');
             $ttsSkuId = (string) ($item['sku_id'] ?? '');
@@ -537,12 +538,18 @@ class TikTokShopService
             $m = MarketplaceProductMapping::matchOrderLine($activeMappings, $ttsProdId, $ttsSkuId, $sellerSku);
             if ($m && $m->is_connected) {
                 $hasAnyConnected = true;
-                break;
+            } elseif (! BlockedMarketplaceProduct::isBlocked('tiktok', $ttsProdId, $item['product_name'] ?? null)) {
+                $unconnectedRequired[] = $item['product_name'] ?? 'Produk TikTok';
             }
         }
 
         if (! $hasAnyConnected) {
             throw new \Exception("Aksi simpan tidak dapat dijalankan karena pesanan TikTok #{$ttsOrderId} belum memiliki produk yang terhubung ke katalog website.");
+        }
+
+        if (! empty($unconnectedRequired)) {
+            $preview = implode(', ', array_slice($unconnectedRequired, 0, 3)) . (count($unconnectedRequired) > 3 ? '...' : '');
+            throw new \Exception("Aksi simpan tidak dapat dijalankan karena masih ada produk di pesanan TikTok #{$ttsOrderId} yang belum terhubung ke katalog website: {$preview}.");
         }
 
         $ttsStatus = $ttsOrder['status'] ?? 'UNPAID';

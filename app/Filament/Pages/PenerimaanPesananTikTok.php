@@ -404,10 +404,15 @@ class PenerimaanPesananTikTok extends Page
                 return;
             }
 
-            if (empty($order['has_connected_products'])) {
+            $unconnected = self::getUnconnectedRequiredNames($order);
+            if (empty($order['has_connected_products']) || ! empty($unconnected)) {
+                $msg = ! empty($unconnected)
+                    ? 'Aksi simpan diblokir karena masih ada ' . count($unconnected) . ' produk yang belum terhubung ke katalog website (' . implode(', ', array_slice($unconnected, 0, 3)) . (count($unconnected) > 3 ? ', ...' : '') . '). Hubungkan produk tersebut terlebih dahulu di Pemetaan Produk Marketplace.'
+                    : 'Aksi simpan tidak dapat dijalankan karena belum ada produk di pesanan ini yang terhubung ke katalog website.';
+
                 Notification::make()
                     ->title('Produk Belum Terhubung')
-                    ->body('Aksi simpan tidak dapat dijalankan karena belum ada produk di pesanan ini yang terhubung ke katalog website.')
+                    ->body($msg)
                     ->warning()
                     ->send();
                 return;
@@ -453,13 +458,13 @@ class PenerimaanPesananTikTok extends Page
             return;
         }
 
-        $eligibleList = array_filter($unsavedList, fn ($o) => ! empty($o['has_connected_products']));
+        $eligibleList = array_filter($unsavedList, fn ($o) => ! empty($o['has_connected_products']) && empty(self::getUnconnectedRequiredNames($o)));
         $skippedCount = count($unsavedList) - count($eligibleList);
 
         if (empty($eligibleList)) {
             Notification::make()
                 ->title('Tidak Ada Pesanan yang Dapat Disimpan')
-                ->body('Semua pesanan belum memiliki produk yang terhubung ke katalog website. Silakan hubungkan produk terlebih dahulu di Pemetaan Produk.')
+                ->body('Semua pesanan masih memiliki produk yang belum terhubung ke katalog website. Silakan hubungkan semua produk terlebih dahulu di Pemetaan Produk.')
                 ->warning()
                 ->send();
             return;
@@ -486,7 +491,7 @@ class PenerimaanPesananTikTok extends Page
 
         $bodyMessage = "Berhasil menyimpan {$savedCount} pesanan marketplace ke database website.";
         if ($skippedCount > 0) {
-            $bodyMessage .= " ({$skippedCount} pesanan dilewati karena produk belum terhubung ke katalog website)";
+            $bodyMessage .= " ({$skippedCount} pesanan dilewati karena masih ada produk yang belum terhubung ke katalog website)";
         }
 
         Notification::make()
@@ -494,6 +499,30 @@ class PenerimaanPesananTikTok extends Page
             ->body($bodyMessage)
             ->success()
             ->send();
+    }
+
+    /**
+     * Daftar nama produk di pesanan yang belum terhubung dan tidak termasuk daftar blokir.
+     *
+     * @return array<int, string>
+     */
+    protected static function getUnconnectedRequiredNames(array $order): array
+    {
+        $platform = $order['platform'] ?? 'tiktok';
+        $names = [];
+        foreach ($order['items'] ?? [] as $item) {
+            if (! empty($item['is_connected'])) {
+                continue;
+            }
+            $mpProdId = (string) ($item['item']['product_id'] ?? $item['item']['item_id'] ?? '');
+            $prodName = $item['product_name'] ?? null;
+            if (\App\Models\BlockedMarketplaceProduct::isBlocked($platform, $mpProdId, $prodName)) {
+                continue;
+            }
+            $names[] = $prodName ?: 'Produk Marketplace';
+        }
+
+        return $names;
     }
 
     public static function getNavigationBadge(): ?string

@@ -1082,6 +1082,7 @@ class ShopeeService
 
         $itemList = $shopeeOrder['item_list'] ?? [];
         $hasAnyConnected = false;
+        $unconnectedRequired = [];
         foreach ($itemList as $item) {
             $itemId = (string) ($item['item_id'] ?? '');
             $modelId = (string) ($item['model_id'] ?? '');
@@ -1089,12 +1090,18 @@ class ShopeeService
             $m = MarketplaceProductMapping::matchOrderLine($activeMappings, $itemId, $modelId, $itemSku);
             if ($m && $m->is_connected) {
                 $hasAnyConnected = true;
-                break;
+            } elseif (! BlockedMarketplaceProduct::isBlocked('shopee', $itemId, $item['item_name'] ?? null)) {
+                $unconnectedRequired[] = $item['item_name'] ?? 'Produk Shopee';
             }
         }
 
         if (! $hasAnyConnected) {
             throw new \Exception("Aksi simpan tidak dapat dijalankan karena pesanan Shopee #{$orderSn} belum memiliki produk yang terhubung ke katalog website.");
+        }
+
+        if (! empty($unconnectedRequired)) {
+            $preview = implode(', ', array_slice($unconnectedRequired, 0, 3)) . (count($unconnectedRequired) > 3 ? '...' : '');
+            throw new \Exception("Aksi simpan tidak dapat dijalankan karena masih ada produk di pesanan Shopee #{$orderSn} yang belum terhubung ke katalog website: {$preview}.");
         }
 
         $shopeeStatus = $shopeeOrder['order_status'] ?? 'UNPAID';
