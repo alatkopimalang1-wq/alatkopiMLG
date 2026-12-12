@@ -367,7 +367,7 @@ class ManageContentPages extends Page
             'visit_hero_description' => $pageVisit['hero_description'] ?? 'Kunjungi showroom kami untuk melihat langsung peralatan kopi, mesin espresso, grinder, serta bahan-bahan cafe (powder & sirup) bersama tim Alat Kopi Malang.',
 
             'visit_welcome_title' => $pageVisit['welcome_title'] ?? 'Selamat Datang di Malang',
-            'visit_address' => $pageVisit['address'] ?? ($settings['address'] ?? 'Jl. Terusan Kawi No. 12, Klojen, Kota Malang, Jawa Timur 65116'),
+            'visit_address' => $pageVisit['address'] ?? ($settings['address'] ?? 'Ruko Tlogomas Square Kav.34 Kec. Lowokwaru, Kota Malang'),
             'visit_hours' => $pageVisit['hours'] ?? ($settings['hours'] ?? 'Buka Setiap Hari: 09.00–23.00 WIB (Showroom Peralatan Kopi & Bahan Cafe)'),
             'visit_phone' => $pageVisit['phone'] ?? ($settings['phone'] ?? '+62 821-3209-5241'),
             'visit_maps_url' => $pageVisit['maps_url'] ?? ($settings['maps_url'] ?? 'https://maps.app.goo.gl/6P1wyZPkPUV5qKr39'),

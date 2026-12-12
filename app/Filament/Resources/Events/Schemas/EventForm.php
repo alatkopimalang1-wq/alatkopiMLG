@@ -166,8 +166,8 @@ class EventForm
                                 ->required(),
                             TextInput::make('address')
                                 ->label('Alamat Lengkap Venue')
-                                ->placeholder('Jl. Terusan Kawi No. 12, Klojen, Kota Malang')
-                                ->default('Jl. Terusan Kawi No. 12, Klojen, Malang'),
+                                ->placeholder('Ruko Tlogomas Square Kav.34 Kec. Lowokwaru, Kota Malang')
+                                ->default('Ruko Tlogomas Square Kav.34 Kec. Lowokwaru, Kota Malang'),
                         ]),
                     ]),
 

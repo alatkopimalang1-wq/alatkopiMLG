@@ -116,7 +116,7 @@ export default function VisitPage({ page }: VisitPageProps) {
     const welcomeTitle = page?.welcome_title || 'Selamat Datang di Malang';
     const address =
         page?.address ||
-        'Jl. Terusan Kawi No. 12, Klojen, Kota Malang, Jawa Timur 65116';
+        'Ruko Tlogomas Square Kav.34 Kec. Lowokwaru, Kota Malang';
     const hours =
         page?.hours ||
         'Buka Setiap Hari: 09.00–23.00 WIB (Showroom Peralatan Kopi & Bahan Cafe)';

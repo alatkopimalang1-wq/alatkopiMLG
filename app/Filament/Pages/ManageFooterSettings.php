@@ -48,7 +48,7 @@ class ManageFooterSettings extends Page
             'brand_logo' => null,
             'showroom_label' => 'Roastery & Showroom:',
             'showroom_name' => 'Alat Kopi Malang',
-            'showroom_address' => 'Jl. Terusan Kawi No. 12, Klojen, Malang',
+            'showroom_address' => 'Ruko Tlogomas Square Kav.34 Kec. Lowokwaru, Kota Malang',
 
             // Kolom 2: Menu Tautan 1
             'column_2_title' => 'Alat Kopi Malang',
@@ -196,8 +196,8 @@ class ManageFooterSettings extends Page
                                 ->label('Nama Tempat / Kolaborasi')
                                 ->placeholder('Alat Kopi Malang'),
                             TextInput::make('showroom_address')
-                                ->label('Alamat Roastery & Showroom')
-                                ->placeholder('Jl. Terusan Kawi No. 12, Klojen, Malang')
+                                ->label('Alamat Showroom & Store')
+                                ->placeholder('Ruko Tlogomas Square Kav.34 Kec. Lowokwaru, Kota Malang')
                                 ->columnSpan(1),
                         ]),
                     ]),

@@ -1104,11 +1104,11 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
                     footerSettings.showroom_label || 'Roastery & Showroom:';
                 const showroomName =
                     footerSettings.showroom_name ||
-                    'Sanubari x Alat Kopi Malang';
+                    'Alat Kopi Malang';
                 const showroomAddress =
                     footerSettings.showroom_address ||
                     settings?.address ||
-                    'Jl. Terusan Kawi No. 12, Klojen, Malang';
+                    'Ruko Tlogomas Square Kav.34 Kec. Lowokwaru, Kota Malang';
 
                 const col2Title =
                     footerSettings.column_2_title || 'Alat Kopi Malang';
