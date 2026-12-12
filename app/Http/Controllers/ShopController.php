@@ -35,15 +35,25 @@ class ShopController extends Controller
         $brand = trim((string) $request->input('brand', ''));
         $sort = (string) $request->input('sort', 'featured');
 
-        $isBundleFilter = $catSlug === 'paket-bundling' || $series === 'paket-bundling';
+        $selectedCategory = $catSlug !== '' ? Category::where('slug', $catSlug)->first() : null;
+        $isBundleCategory = $selectedCategory !== null
+            && EquipmentBundle::active()->where('category_id', $selectedCategory->id)->exists();
+
+        $isBundleFilter = in_array($catSlug, ['paket-bundling', 'paket-custom-bundling'], true)
+            || $series === 'paket-bundling'
+            || $isBundleCategory;
         $includeBundles = $isBundleFilter || (empty($catSlug) && empty($series) && (empty($brand) || $brand === 'all'));
 
         $bundleCards = collect();
         if ($includeBundles) {
             $bundleQuery = EquipmentBundle::active()
-                ->with(['slots.category', 'slots.items.variant'])
+                ->with(['category', 'slots.category', 'slots.items.variant'])
                 ->orderBy('sort_order')
                 ->orderByDesc('id');
+
+            if ($isBundleCategory && $selectedCategory) {
+                $bundleQuery->where('category_id', $selectedCategory->id);
+            }
 
             if ($search !== '') {
                 $bundleQuery->where(function ($bq) use ($search) {
@@ -54,19 +64,22 @@ class ShopController extends Controller
 
             $customCards = $bundleQuery->get()->map(fn (EquipmentBundle $b) => $b->toProductCardArray());
 
-            $fixedQuery = FixedBundle::active()
-                ->with(['items.product.primaryImage', 'items.variant'])
-                ->orderBy('sort_order')
-                ->orderByDesc('id');
+            $fixedCards = collect();
+            if ($catSlug === '' || $catSlug === 'paket-bundling' || $series === 'paket-bundling') {
+                $fixedQuery = FixedBundle::active()
+                    ->with(['items.product.primaryImage', 'items.variant'])
+                    ->orderBy('sort_order')
+                    ->orderByDesc('id');
 
-            if ($search !== '') {
-                $fixedQuery->where(function ($fq) use ($search) {
-                    $fq->where('name', 'like', "%{$search}%")
-                        ->orWhere('description', 'like', "%{$search}%");
-                });
+                if ($search !== '') {
+                    $fixedQuery->where(function ($fq) use ($search) {
+                        $fq->where('name', 'like', "%{$search}%")
+                            ->orWhere('description', 'like', "%{$search}%");
+                    });
+                }
+
+                $fixedCards = $fixedQuery->get()->map(fn (FixedBundle $b) => $b->toProductCardArray());
             }
-
-            $fixedCards = $fixedQuery->get()->map(fn (FixedBundle $b) => $b->toProductCardArray());
             $bundleCards = $fixedCards->concat($customCards)->values();
         }
 

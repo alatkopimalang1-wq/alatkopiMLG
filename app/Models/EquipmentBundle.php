@@ -4,12 +4,14 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 class EquipmentBundle extends Model
 {
     protected $fillable = [
+        'category_id',
         'name',
         'slug',
         'description',
@@ -19,9 +21,15 @@ class EquipmentBundle extends Model
     ];
 
     protected $casts = [
+        'category_id' => 'integer',
         'is_active' => 'boolean',
         'sort_order' => 'integer',
     ];
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
 
     public function slots(): HasMany
     {
@@ -56,6 +64,7 @@ class EquipmentBundle extends Model
     public function toProductCardArray(): array
     {
         $this->loadMissing([
+            'category',
             'slots.category',
             'slots.items.product.primaryImage',
             'slots.items.variant',
@@ -155,12 +164,18 @@ class EquipmentBundle extends Model
 
         $slotsCount = $this->slots->count();
 
+        $categoryName = $this->category?->name;
+        if (is_array($categoryName)) {
+            $categoryName = $categoryName[app()->getLocale()] ?? $categoryName['id'] ?? $categoryName['en'] ?? reset($categoryName) ?? null;
+        }
+        $categoryLabel = $categoryName ?: 'Paket Bundling Custom';
+
         return [
             'id' => 1000000 + $this->id,
             'name' => $this->name,
             'slug' => $this->slug,
             'series' => 'paket-bundling',
-            'series_label' => 'Paket Bundling Custom',
+            'series_label' => $categoryLabel,
             'origin' => 'Paket Bundling',
             'tasting_notes' => $this->description ?: "Custom {$slotsCount} item sesuai kebutuhan + diskon khusus",
             'freshness_days' => 0,

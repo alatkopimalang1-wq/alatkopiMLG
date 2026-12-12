@@ -48,6 +48,25 @@ class EquipmentBundleForm
                         ]),
 
                         Grid::make(3)->schema([
+                            Select::make('category_id')
+                                ->label('Kategori Paket')
+                                ->options(fn (): array => Category::query()
+                                    ->orderBy('sort_order')
+                                    ->get()
+                                    ->mapWithKeys(function (Category $c) {
+                                        $name = $c->name;
+                                        if (is_array($name)) {
+                                            $name = $name[app()->getLocale()] ?? $name['id'] ?? $name['en'] ?? reset($name) ?? '';
+                                        }
+
+                                        return [$c->id => (string) $name];
+                                    })
+                                    ->all())
+                                ->default(fn () => Category::where('slug', 'paket-custom-bundling')->value('id'))
+                                ->searchable()
+                                ->preload()
+                                ->nullable(),
+
                             Toggle::make('is_active')
                                 ->label('Aktifkan Paket di Website')
                                 ->default(true)
