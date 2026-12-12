@@ -168,8 +168,11 @@ class MarketplaceProductMappingsTable
                     ->alignCenter()
                     ->grow(false),
             ])
-            ->modifyQueryUsing(fn ($query) => $query->orderByRaw('CASE WHEN product_id IS NULL AND fixed_bundle_id IS NULL THEN 0 ELSE 1 END ASC'))
-            ->defaultSort('id', 'desc')
+            ->modifyQueryUsing(fn ($query) => $query
+                ->orderByRaw('CASE WHEN product_id IS NULL AND fixed_bundle_id IS NULL THEN 0 ELSE 1 END ASC')
+                ->orderByRaw('CASE WHEN product_id IS NULL AND fixed_bundle_id IS NULL THEN -id ELSE 0 END ASC')
+                ->orderBy('updated_at', 'asc')
+                ->orderBy('id', 'asc'))
             ->filters([
                 SelectFilter::make('platform')
                     ->label('Marketplace')
