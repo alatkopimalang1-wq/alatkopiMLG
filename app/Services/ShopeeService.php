@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\BlockedMarketplaceProduct;
 use App\Models\MarketplaceAccount;
 use App\Models\MarketplaceProductMapping;
 use App\Models\Order;
@@ -318,6 +319,9 @@ class ShopeeService
             foreach ($itemInfoList as $itemInfo) {
                 $itemId = (string) $itemInfo['item_id'];
                 $itemName = $itemInfo['item_name'] ?? 'Produk Shopee';
+                if (BlockedMarketplaceProduct::isBlocked('shopee', (string) $itemId, $itemName)) {
+                    continue;
+                }
                 $hasModel = (bool) ($itemInfo['has_model'] ?? false);
                 $imageUrl = $itemInfo['image']['image_url_list'][0] ?? null;
                 $itemSku = $itemInfo['item_sku'] ?? null;
