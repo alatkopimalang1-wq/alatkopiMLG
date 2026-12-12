@@ -1095,7 +1095,7 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
                     'All Your Brewing Essentials in One Place';
                 const brandDescription =
                     footerSettings.brand_description ||
-                    'Roastery kopi artisan yang berfokus pada eksplorasi biji kopi Gunung Kawi, proses klasik, eksperimental, dan co-fermentasi presisi di Malang, Jawa Timur.';
+                    'Suplier peralatan kopi dan bahan baku cafe terlengkap dan terpercaya di Malang, Jawa Timur sejak tahun 2017.';
                 const brandLogoSrc = footerSettings.brand_logo
                     ? resolveImageUrl(footerSettings.brand_logo) ||
                       '/brand/logo-circle.png?v=20261126'

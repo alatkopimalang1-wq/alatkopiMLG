@@ -44,7 +44,7 @@ class ManageFooterSettings extends Page
             // Kolom 1: Brand Info & Showroom
             'brand_title' => 'Alat Kopi Malang',
             'brand_tagline' => 'All Your Brewing Essentials in One Place',
-            'brand_description' => 'Roastery kopi artisan yang berfokus pada eksplorasi biji kopi Gunung Kawi, proses klasik, eksperimental, dan co-fermentasi presisi di Malang, Jawa Timur.',
+            'brand_description' => 'Suplier peralatan kopi dan bahan baku cafe terlengkap dan terpercaya di Malang, Jawa Timur sejak tahun 2017.',
             'brand_logo' => null,
             'showroom_label' => 'Roastery & Showroom:',
             'showroom_name' => 'Alat Kopi Malang',
