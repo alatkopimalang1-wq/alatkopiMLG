@@ -1223,7 +1223,7 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
                 return (
                     <footer className="mt-auto bg-brand-950 pt-10 pb-24 text-white sm:pt-20 md:pb-16">
                         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                            <div className="grid grid-cols-1 gap-12 pb-16 md:grid-cols-2 lg:grid-cols-4">
+                            <div className="grid grid-cols-1 gap-12 pb-16 md:grid-cols-2 lg:grid-cols-3">
                                 {/* Col 1: Brand Info */}
                                 <div className="space-y-4">
                                     <div className="flex items-center gap-3">
@@ -1273,19 +1273,6 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
                                     </h4>
                                     <ul className="space-y-2.5 text-sm text-brand-200">
                                         {col2Links.map(
-                                            (link: any, idx: number) =>
-                                                renderLink(link, idx),
-                                        )}
-                                    </ul>
-                                </div>
-
-                                {/* Col 3: Edukasi & Layanan Links */}
-                                <div className="space-y-3">
-                                    <h4 className="text-sm font-bold text-white">
-                                        {col3Title}
-                                    </h4>
-                                    <ul className="space-y-2.5 text-sm text-brand-200">
-                                        {col3Links.map(
                                             (link: any, idx: number) =>
                                                 renderLink(link, idx),
                                         )}
