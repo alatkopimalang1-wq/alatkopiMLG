@@ -171,6 +171,7 @@ class ManageFeaturedMenu extends Page
         }
 
         Cache::forget('sanubari_settings');
+        Cache::forget('inertia_shared_settings');
 
         Notification::make()
             ->title('Menu Fitur Laris Manis Berhasil Disimpan!')
