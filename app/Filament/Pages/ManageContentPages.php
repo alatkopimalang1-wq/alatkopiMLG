@@ -102,43 +102,43 @@ class ManageContentPages extends Page
 
         $defaultVisitFacilities = [
             [
-                'title' => 'Slow Bar & Manual Brew',
-                'description' => 'Cicipi biji kopi musiman single origin pilihan diseduh langsung dengan berbagai metode manual.',
+                'title' => 'Showroom Peralatan Kopi',
+                'description' => 'Lihat dan coba langsung berbagai peralatan manual brew, bar tools, dan perlengkapan seduh berkualitas.',
             ],
             [
                 'title' => 'Showroom Mesin Espresso',
                 'description' => 'Eksplorasi dan coba langsung mesin espresso komersial serta grinder bersama teknisi kami.',
             ],
             [
-                'title' => 'Beli Biji Kopi Fresh Roast',
-                'description' => 'Tersedia puluhan varian biji kopi sangrai segar lereng Kawi dan Nusantara siap dibawa pulang.',
+                'title' => 'Bahan Baku Cafe Lengkap',
+                'description' => 'Tersedia berbagai pilihan powder minuman, sirup rasa premium, dan bahan operasional cafe siap dibawa pulang.',
             ],
         ];
 
         $defaultVisitGallery = [
             [
                 'image' => 'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=800&q=80',
-                'caption' => 'Slow Bar Manual Brew & Kalibrasi Rasa',
+                'caption' => 'Area Display Peralatan Kopi & Bar Tools',
             ],
             [
                 'image' => 'https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop&w=800&q=80',
-                'caption' => 'Mesin Roasting Digital & Kurva Sangrai Presisi',
-            ],
-            [
-                'image' => 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=800&q=80',
                 'caption' => 'Showroom Mesin Espresso & Grinder Komersial',
             ],
             [
+                'image' => 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=800&q=80',
+                'caption' => 'Koleksi Alat Manual Brew, Kettle & Timbangan',
+            ],
+            [
                 'image' => 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=800&q=80',
-                'caption' => 'Koleksi Biji Kopi Fresh Roast Siap Dibawa Pulang',
+                'caption' => 'Stok Lengkap Powder Minuman & Sirup Cafe',
             ],
             [
                 'image' => 'https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=800&q=80',
-                'caption' => 'Eksplorasi Rasa Cupping Session Bersama Barista',
+                'caption' => 'Konsultasi Setup Bar & Kebutuhan Kedai Kopi',
             ],
             [
                 'image' => 'https://images.unsplash.com/photo-1521017432531-fbd92d768814?auto=format&fit=crop&w=800&q=80',
-                'caption' => 'Suasana Nyaman Showroom Malang di Jl. Terusan Kawi',
+                'caption' => 'Suasana Nyaman Showroom Alat Kopi Malang',
             ],
         ];
 
@@ -362,20 +362,20 @@ class ManageContentPages extends Page
                 }, $defaultWholesaleGallery),
 
             // --- 3. Kunjungi Roastery (Visit) ---
-            'visit_hero_badge' => $pageVisit['hero_badge'] ?? 'Roastery & Showroom Malang',
+            'visit_hero_badge' => $pageVisit['hero_badge'] ?? 'Showroom & Toko Alat Kopi Malang',
             'visit_hero_title' => $pageVisit['hero_title'] ?? 'Alat Kopi Malang',
-            'visit_hero_description' => $pageVisit['hero_description'] ?? 'Cicipi beans fresh roast langsung di slow bar kami, coba mesin espresso komersial, dan konsultasikan kebutuhan seduh Anda bersama roaster dan barista kami.',
+            'visit_hero_description' => $pageVisit['hero_description'] ?? 'Kunjungi showroom kami untuk melihat langsung peralatan kopi, mesin espresso, grinder, serta bahan-bahan cafe (powder & sirup) bersama tim Alat Kopi Malang.',
 
             'visit_welcome_title' => $pageVisit['welcome_title'] ?? 'Selamat Datang di Malang',
-            'visit_address' => $pageVisit['address'] ?? ($settings['address'] ?? 'Jl. Terusan Kawi No. 12, Klojen, Kota Malang, Jawa Timur 65116 (Gedung Alat Kopi Malang)'),
-            'visit_hours' => $pageVisit['hours'] ?? ($settings['hours'] ?? 'Buka Setiap Hari: 09.00â€“23.00 WIB (Layanan Seduh di Tempat & Pembelian Beans)'),
+            'visit_address' => $pageVisit['address'] ?? ($settings['address'] ?? 'Jl. Terusan Kawi No. 12, Klojen, Kota Malang, Jawa Timur 65116'),
+            'visit_hours' => $pageVisit['hours'] ?? ($settings['hours'] ?? 'Buka Setiap Hari: 09.00–23.00 WIB (Showroom Peralatan Kopi & Bahan Cafe)'),
             'visit_phone' => $pageVisit['phone'] ?? ($settings['phone'] ?? '+62 821-3209-5241'),
-            'visit_maps_url' => $pageVisit['maps_url'] ?? ($settings['maps_url'] ?? 'https://maps.app.goo.gl/PMuxaEtsbEvC4APy7'),
+            'visit_maps_url' => $pageVisit['maps_url'] ?? ($settings['maps_url'] ?? 'https://maps.app.goo.gl/6P1wyZPkPUV5qKr39'),
             'visit_facilities' => ! empty($pageVisit['facilities']) ? $pageVisit['facilities'] : $defaultVisitFacilities,
             'visit_main_image' => (! empty($pageVisit['main_image']) && ! str_starts_with($pageVisit['main_image'], 'http')) ? str_replace('/storage/', '', $pageVisit['main_image']) : null,
             'visit_main_image_url' => (! empty($pageVisit['main_image']) && str_starts_with($pageVisit['main_image'], 'http')) ? $pageVisit['main_image'] : null,
-            'visit_gallery_title' => $pageVisit['gallery_title'] ?? 'Galeri Suasana Roastery & Showroom',
-            'visit_gallery_subtitle' => $pageVisit['gallery_subtitle'] ?? 'Dokumentasi ruang seduh, mesin espresso komersial, dan kehangatan slow bar kami di Malang.',
+            'visit_gallery_title' => $pageVisit['gallery_title'] ?? 'Galeri Suasana Showroom & Toko',
+            'visit_gallery_subtitle' => $pageVisit['gallery_subtitle'] ?? 'Dokumentasi showroom peralatan kopi, mesin espresso komersial, serta display bahan-bahan cafe kami di Malang.',
             'visit_grid_desktop' => (string) ($pageVisit['grid_desktop'] ?? '3'),
             'visit_grid_tablet' => (string) ($pageVisit['grid_tablet'] ?? '2'),
             'visit_grid_mobile' => (string) ($pageVisit['grid_mobile'] ?? '1'),

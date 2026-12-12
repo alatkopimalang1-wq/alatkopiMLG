@@ -106,33 +106,33 @@ interface VisitPageProps {
 }
 
 export default function VisitPage({ page }: VisitPageProps) {
-    const heroBadge = page?.hero_badge || 'Roastery & Showroom Malang';
+    const heroBadge = page?.hero_badge || 'Showroom & Toko Alat Kopi Malang';
     const heroTitle =
         page?.hero_title || 'Alat Kopi Malang';
     const heroDesc =
         page?.hero_description ||
-        'Cicipi beans fresh roast langsung di slow bar kami, coba mesin espresso komersial, dan konsultasikan kebutuhan seduh Anda bersama roaster dan barista kami.';
+        'Kunjungi showroom kami untuk melihat langsung peralatan kopi, mesin espresso, grinder, serta bahan-bahan cafe (powder & sirup) bersama tim Alat Kopi Malang.';
 
     const welcomeTitle = page?.welcome_title || 'Selamat Datang di Malang';
     const address =
         page?.address ||
-        'Jl. Terusan Kawi No. 12, Klojen, Kota Malang, Jawa Timur 65116 (Gedung Sanubari x Alat Kopi Malang)';
+        'Jl. Terusan Kawi No. 12, Klojen, Kota Malang, Jawa Timur 65116';
     const hours =
         page?.hours ||
-        'Buka Setiap Hari: 09.00–23.00 WIB (Layanan Seduh di Tempat & Pembelian Beans)';
+        'Buka Setiap Hari: 09.00–23.00 WIB (Showroom Peralatan Kopi & Bahan Cafe)';
     const phone = page?.phone || '+62 821-3209-5241';
     const mapsUrl =
-        page?.maps_url || 'https://maps.app.goo.gl/PMuxaEtsbEvC4APy7';
+        page?.maps_url || 'https://maps.app.goo.gl/6P1wyZPkPUV5qKr39';
 
     const mainImage = page?.main_image
         ? resolveImageUrl(page.main_image)
         : 'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=1200&q=80';
 
     const galleryTitle =
-        page?.gallery_title || 'Galeri Suasana Roastery & Showroom';
+        page?.gallery_title || 'Galeri Suasana Showroom & Toko';
     const gallerySubtitle =
         page?.gallery_subtitle ||
-        'Dokumentasi ruang seduh, mesin espresso komersial, dan kehangatan slow bar kami di Malang.';
+        'Dokumentasi showroom peralatan kopi, mesin espresso komersial, serta display bahan-bahan cafe kami di Malang.';
     const gridDesktop = page?.grid_desktop ?? '3';
     const gridTablet = page?.grid_tablet ?? '2';
     const gridMobile = page?.grid_mobile ?? '1';
@@ -144,14 +144,14 @@ export default function VisitPage({ page }: VisitPageProps) {
             ? page.facilities
             : [
                   {
-                      title: 'Slow Bar & Cupping',
+                      title: 'Showroom Peralatan Kopi',
                       description:
-                          'Cicipi kalibrasi seduhan manual filter V60, Aeropress, atau espresso dari biji kopi sangrai minggu ini.',
+                          'Lihat dan coba langsung mesin espresso komersial, grinder, kettle, alat manual brew, dan aksesoris barista.',
                   },
                   {
-                      title: 'Equipment Showroom',
+                      title: 'Bahan Baku Cafe Lengkap',
                       description:
-                          'Coba langsung berbagai grinder, mesin espresso komersial, kettle leher angsa, dripper, dan timbangan digital.',
+                          'Tersedia berbagai pilihan powder minuman, sirup rasa premium, serta perlengkapan operasional kedai dan cafe.',
                   },
               ];
 
@@ -161,7 +161,7 @@ export default function VisitPage({ page }: VisitPageProps) {
         : 'https://wa.me/6282132095241';
 
     return (
-        <PublicLayout title="Kunjungi Roastery & Showroom Malang">
+        <PublicLayout title="Kunjungi Showroom Alat Kopi Malang">
             <div className="bg-brand-950 px-4 py-12 text-white sm:px-6 sm:py-20 lg:px-8">
                 <div className="mx-auto max-w-4xl space-y-3 text-center sm:space-y-4">
                     <span className="inline-block text-sm font-semibold tracking-wider text-accent-copper uppercase">
@@ -189,7 +189,7 @@ export default function VisitPage({ page }: VisitPageProps) {
                                 <MapPin className="mt-0.5 h-4 w-4 flex-shrink-0 text-accent-copper sm:h-5 sm:w-5" />
                                 <div>
                                     <strong className="block text-sm font-bold text-brand-950 sm:text-base">
-                                        Alamat Roastery & Store:
+                                        Alamat Showroom &amp; Store:
                                     </strong>
                                     <p className="mt-0.5 text-sm leading-relaxed text-brand-700 sm:mt-1 sm:text-base">
                                         {address}
@@ -245,7 +245,7 @@ export default function VisitPage({ page }: VisitPageProps) {
                         <div className="aspect-16/9 overflow-hidden rounded-2xl bg-brand-900 shadow-md sm:rounded-3xl">
                             <img
                                 src={mainImage}
-                                alt="Suasana Slow Bar Alat Kopi Malang"
+                                alt="Suasana Showroom Alat Kopi Malang"
                                 className="h-full w-full object-cover"
                             />
                         </div>
