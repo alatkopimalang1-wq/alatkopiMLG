@@ -41,10 +41,17 @@ class ManageRecommendedProducts extends Page
     {
         $settings = Setting::all()->pluck('value', 'key')->toArray();
 
+        $savedIds = is_array($settings['home_rec_product_ids'] ?? null)
+            ? array_values(array_filter($settings['home_rec_product_ids']))
+            : [];
+        $validIds = ! empty($savedIds)
+            ? Product::active()->whereIn('id', $savedIds)->pluck('id')->map(fn ($id) => (string) $id)->all()
+            : [];
+
         $this->form->fill([
             'home_rec_title' => $settings['home_rec_title'] ?? 'Rekomendasi Biji Kopi',
             'home_rec_subtitle' => $settings['home_rec_subtitle'] ?? 'Kurasi sangrai segar lereng Gunung Kawi dan Nusantara pekan ini',
-            'home_rec_product_ids' => $settings['home_rec_product_ids'] ?? [],
+            'home_rec_product_ids' => $validIds,
         ]);
     }
 
@@ -101,10 +108,14 @@ class ManageRecommendedProducts extends Page
         $data = $this->form->getState();
 
         foreach ($data as $key => $value) {
+            if ($key === 'home_rec_product_ids') {
+                $value = is_array($value) ? array_values(array_map('intval', $value)) : [];
+            }
             Setting::set($key, $value);
         }
 
         Cache::forget('sanubari_settings');
+        Cache::forget('inertia_shared_settings');
 
         Notification::make()
             ->title('Rekomendasi Biji Kopi Berhasil Disimpan!')
