@@ -78,12 +78,14 @@ class ListMarketplaceProductMappings extends ListRecords
             'conflict' => Tab::make('Stok Konflik')
                 ->icon(Heroicon::ExclamationTriangle)
                 ->badge(function () {
-                    return MarketplaceProductMapping::where('marketplace_status', 'ACTIVATE')
-                        ->connected()
-                        ->with(['variant'])
-                        ->get()
-                        ->filter(fn ($m) => $m->is_stock_conflict)
-                        ->count();
+                    return \Illuminate\Support\Facades\Cache::remember('mp_conflict_badge_count', 60, function () {
+                        return MarketplaceProductMapping::where('marketplace_status', 'ACTIVATE')
+                            ->connected()
+                            ->with(['variant'])
+                            ->get()
+                            ->filter(fn ($m) => $m->is_stock_conflict)
+                            ->count();
+                    });
                 })
                 ->badgeColor('danger')
                 ->modifyQueryUsing(function (Builder $query) {

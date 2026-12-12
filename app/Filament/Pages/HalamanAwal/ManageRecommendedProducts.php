@@ -88,12 +88,31 @@ class ManageRecommendedProducts extends Page
                                 ->required(),
                             Select::make('home_rec_product_ids')
                                 ->label('Pilihan Biji Kopi Spesifik (Opsional)')
-                                ->helperText('Pilih biji kopi yang ingin diprioritaskan. Jika dikosongkan, sistem otomatis mengkurasi produk Gunung Kawi & unggulan.')
+                                ->helperText('Ketik nama produk atau SKU untuk mencari. Jika dikosongkan, sistem otomatis mengkurasi produk unggulan.')
                                 ->multiple()
                                 ->searchable()
-                                ->preload()
                                 ->allowHtml()
-                                ->options(fn () => \App\Filament\Support\ProductSelectOptions::make(Product::active())),
+                                ->getSearchResultsUsing(function (string $search): array {
+                                    $query = Product::active()
+                                        ->where(function ($q) use ($search) {
+                                            $q->where('name', 'like', "%{$search}%")
+                                                ->orWhereHas('variants', fn ($vq) => $vq->where('sku', 'like', "%{$search}%"));
+                                        })
+                                        ->limit(40);
+
+                                    return \App\Filament\Support\ProductSelectOptions::make($query, withSku: true);
+                                })
+                                ->getOptionLabelsUsing(function (array $values): array {
+                                    $ids = array_values(array_filter(array_map('intval', $values)));
+                                    if (empty($ids)) {
+                                        return [];
+                                    }
+
+                                    return \App\Filament\Support\ProductSelectOptions::make(
+                                        Product::active()->whereIn('id', $ids),
+                                        withSku: true
+                                    );
+                                }),
                         ]),
                         Textarea::make('home_rec_subtitle')
                             ->label('Subjudul / Deskripsi Singkat')

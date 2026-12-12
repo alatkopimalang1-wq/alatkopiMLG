@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Cache;
 
 class Category extends Model
 {
@@ -28,6 +29,17 @@ class Category extends Model
         'description' => 'array',
         'sort_order' => 'integer',
     ];
+
+    protected static function booted(): void
+    {
+        $clearCache = static function (): void {
+            Cache::forget('inertia_nav_categories');
+            Cache::forget('equipment_filter_categories');
+        };
+
+        static::saved($clearCache);
+        static::deleted($clearCache);
+    }
 
     public function parent(): BelongsTo
     {
