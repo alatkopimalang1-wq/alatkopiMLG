@@ -7,9 +7,12 @@ use App\Models\FixedBundle;
 use App\Models\MarketplaceProductMapping;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Services\MarketplaceSuggestionService;
 use App\Services\TikTokShopService;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -97,15 +100,35 @@ class MarketplaceProductMappingsTable
                 // 6. PRODUK WEBSITE ALAT KOPI MALANG (Nama + Varian + SKU)
                 TextColumn::make('product.name')
                     ->label('Produk Website Alat Kopi Malang')
-                    ->getStateUsing(fn (MarketplaceProductMapping $record) => $record->is_bundle
-                        ? ('📦 ' . ($record->fixedBundle?->name ?? 'Paket Bundling'))
-                        : $record->product?->name)
+                    ->getStateUsing(function (MarketplaceProductMapping $record) {
+                        if ($record->is_bundle) {
+                            return '📦 ' . ($record->fixedBundle?->name ?? 'Paket Bundling');
+                        }
+                        if ($record->is_connected) {
+                            return $record->product?->name;
+                        }
+                        if ($record->suggestedProduct) {
+                            $pct = $record->suggested_score ? round($record->suggested_score * 100) . '%' : '';
+                            return "💡 Saran ({$pct}): {$record->suggestedProduct->name}";
+                        }
+                        return null;
+                    })
                     ->searchable()
                     ->sortable()
                     ->weight('bold')
-                    ->color('warning')
+                    ->color(fn (MarketplaceProductMapping $record) => (! $record->is_connected && $record->suggestedProduct) ? 'info' : 'warning')
                     ->description(function (MarketplaceProductMapping $record) {
                         if (! $record->is_connected) {
+                            if ($record->suggestedProduct) {
+                                $parts = ['Preview (Menunggu Persetujuan)'];
+                                if ($record->suggestedVariant?->label) {
+                                    $parts[] = "Varian: {$record->suggestedVariant->label}";
+                                }
+                                if ($record->suggestedVariant?->sku) {
+                                    $parts[] = "SKU: {$record->suggestedVariant->sku}";
+                                }
+                                return implode(' • ', $parts);
+                            }
                             return 'Belum dipasangkan';
                         }
                         if ($record->is_bundle) {
@@ -132,10 +155,15 @@ class MarketplaceProductMappingsTable
                 TextColumn::make('website_stock')
                     ->label('Stok Web')
                     ->badge()
-                    ->getStateUsing(fn (MarketplaceProductMapping $record) => $record->website_stock_label)
+                    ->getStateUsing(function (MarketplaceProductMapping $record) {
+                        if (! $record->is_connected && $record->suggestedVariant) {
+                            return (string) ((int) ($record->suggestedVariant->stock ?? 0));
+                        }
+                        return $record->website_stock_label;
+                    })
                     ->color(function (MarketplaceProductMapping $record) {
                         if (! $record->is_connected) {
-                            return 'gray';
+                            return $record->suggestedVariant ? 'info' : 'gray';
                         }
                         $webStock = (int) $record->website_stock;
                         if ($webStock <= 0) {
@@ -148,6 +176,9 @@ class MarketplaceProductMappingsTable
                     })
                     ->tooltip(function (MarketplaceProductMapping $record) {
                         if (! $record->is_connected) {
+                            if ($record->suggestedVariant) {
+                                return 'Stok website produk saran: ' . (int) ($record->suggestedVariant->stock ?? 0) . ' pcs';
+                            }
                             return 'Belum terhubung ke website';
                         }
                         if ((int) $record->marketplace_stock !== (int) $record->website_stock) {
@@ -163,13 +194,24 @@ class MarketplaceProductMappingsTable
                 TextColumn::make('status')
                     ->label('Status')
                     ->badge()
-                    ->getStateUsing(fn (MarketplaceProductMapping $record) => $record->is_connected ? 'Terhubung' : 'Belum')
-                    ->color(fn (MarketplaceProductMapping $record) => $record->is_connected ? 'success' : 'gray')
+                    ->getStateUsing(function (MarketplaceProductMapping $record) {
+                        if ($record->is_connected) {
+                            return 'Terhubung';
+                        }
+                        return $record->suggested_product_id ? 'Menunggu ACC' : 'Belum';
+                    })
+                    ->color(function (MarketplaceProductMapping $record) {
+                        if ($record->is_connected) {
+                            return 'success';
+                        }
+                        return $record->suggested_product_id ? 'info' : 'gray';
+                    })
                     ->alignCenter()
                     ->grow(false),
             ])
             ->modifyQueryUsing(fn ($query) => $query
-                ->orderByRaw('CASE WHEN product_id IS NULL AND fixed_bundle_id IS NULL THEN 0 ELSE 1 END ASC')
+                ->with(['product', 'variant', 'suggestedProduct', 'suggestedVariant'])
+                ->orderByRaw('CASE WHEN product_id IS NULL AND fixed_bundle_id IS NULL AND suggested_product_id IS NOT NULL THEN 0 WHEN product_id IS NULL AND fixed_bundle_id IS NULL THEN 1 ELSE 2 END ASC')
                 ->orderByRaw('CASE WHEN product_id IS NULL AND fixed_bundle_id IS NULL THEN -id ELSE 0 END ASC')
                 ->orderBy('updated_at', 'asc')
                 ->orderBy('id', 'asc'))
@@ -190,6 +232,38 @@ class MarketplaceProductMappingsTable
                     ]),
             ])
             ->actions([
+                Action::make('approveSuggestion')
+                    ->label('Terima')
+                    ->icon(Heroicon::Check)
+                    ->color('success')
+                    ->size('xs')
+                    ->button()
+                    ->visible(fn (MarketplaceProductMapping $record) => ! $record->is_connected && ! empty($record->suggested_product_id))
+                    ->action(function (MarketplaceProductMapping $record): void {
+                        MarketplaceSuggestionService::approveMapping($record);
+
+                        Notification::make()
+                            ->title('Saran Diterima & Terhubung!')
+                            ->success()
+                            ->send();
+                    }),
+
+                Action::make('rejectSuggestion')
+                    ->label('Tolak')
+                    ->icon(Heroicon::XMark)
+                    ->color('danger')
+                    ->size('xs')
+                    ->button()
+                    ->visible(fn (MarketplaceProductMapping $record) => ! $record->is_connected && ! empty($record->suggested_product_id))
+                    ->action(function (MarketplaceProductMapping $record): void {
+                        MarketplaceSuggestionService::rejectMapping($record);
+
+                        Notification::make()
+                            ->title('Saran Ditolak')
+                            ->info()
+                            ->send();
+                    }),
+
                 // Tombol langsung jika belum terhubung
                 Action::make('pairQuick')
                     ->label('Hubungkan')
@@ -323,6 +397,47 @@ class MarketplaceProductMappingsTable
                 ->size('xs')
                 ->color('gray')
                 ->visible(fn (MarketplaceProductMapping $record) => $record->is_connected),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    BulkAction::make('approveSelected')
+                        ->label('Terima Saran Terpilih')
+                        ->icon(Heroicon::Check)
+                        ->color('success')
+                        ->requiresConfirmation()
+                        ->action(function (\Illuminate\Database\Eloquent\Collection $records): void {
+                            $approved = 0;
+                            foreach ($records as $record) {
+                                if (! $record->is_connected && MarketplaceSuggestionService::approveMapping($record)) {
+                                    $approved++;
+                                }
+                            }
+
+                            Notification::make()
+                                ->title("{$approved} Saran Diterima & Terhubung!")
+                                ->success()
+                                ->send();
+                        }),
+                    BulkAction::make('rejectSelected')
+                        ->label('Tolak Saran Terpilih')
+                        ->icon(Heroicon::XMark)
+                        ->color('danger')
+                        ->requiresConfirmation()
+                        ->action(function (\Illuminate\Database\Eloquent\Collection $records): void {
+                            $rejected = 0;
+                            foreach ($records as $record) {
+                                if (! $record->is_connected && $record->suggested_product_id) {
+                                    MarketplaceSuggestionService::rejectMapping($record);
+                                    $rejected++;
+                                }
+                            }
+
+                            Notification::make()
+                                ->title("{$rejected} Saran Ditolak")
+                                ->info()
+                                ->send();
+                        }),
+                ]),
             ]);
     }
 

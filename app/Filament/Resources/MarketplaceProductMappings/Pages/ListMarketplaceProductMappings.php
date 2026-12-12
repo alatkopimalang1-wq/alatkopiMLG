@@ -100,9 +100,15 @@ class ListMarketplaceProductMappings extends ListRecords
 
             'unconnected' => Tab::make('Belum Terhubung')
                 ->icon(Heroicon::LinkSlash)
-                ->badge(fn () => MarketplaceProductMapping::where('marketplace_status', 'ACTIVATE')->whereNull('product_id')->count())
+                ->badge(fn () => MarketplaceProductMapping::where('marketplace_status', 'ACTIVATE')->whereNull('product_id')->whereNull('fixed_bundle_id')->count())
                 ->badgeColor('gray')
-                ->modifyQueryUsing(fn (Builder $query) => $query->where('marketplace_status', 'ACTIVATE')->whereNull('product_id')),
+                ->modifyQueryUsing(fn (Builder $query) => $query->where('marketplace_status', 'ACTIVATE')->whereNull('product_id')->whereNull('fixed_bundle_id')),
+
+            'suggested' => Tab::make('Saran Cocok (Preview)')
+                ->icon(Heroicon::Sparkles)
+                ->badge(fn () => MarketplaceProductMapping::where('marketplace_status', 'ACTIVATE')->whereNull('product_id')->whereNull('fixed_bundle_id')->whereNotNull('suggested_product_id')->count())
+                ->badgeColor('info')
+                ->modifyQueryUsing(fn (Builder $query) => $query->where('marketplace_status', 'ACTIVATE')->whereNull('product_id')->whereNull('fixed_bundle_id')->whereNotNull('suggested_product_id')),
 
             'connected' => Tab::make('Terhubung')
                 ->icon(Heroicon::CheckCircle)
@@ -115,6 +121,44 @@ class ListMarketplaceProductMappings extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('generateSuggestions')
+                ->label('Cari Saran Cocok (Preview)')
+                ->icon(Heroicon::Sparkles)
+                ->color('info')
+                ->button()
+                ->modalHeading('Cari Saran Pencocokan Produk (Preview)')
+                ->modalDescription('Sistem akan mencocokkan SKU & kemiripan judul lalu menyimpannya sebagai SARAN PREVIEW (belum dihubungkan). Anda bisa meninjau lalu klik Terima atau Tolak.')
+                ->form([
+                    \Filament\Forms\Components\Select::make('platform')
+                        ->label('Marketplace')
+                        ->options([
+                            'tiktok' => 'TikTok Shop',
+                            'shopee' => 'Shopee',
+                            'all' => 'Semua Marketplace',
+                        ])
+                        ->default('tiktok')
+                        ->required(),
+                    \Filament\Forms\Components\TextInput::make('limit')
+                        ->label('Jumlah Saran Maksimal')
+                        ->numeric()
+                        ->default(50)
+                        ->minValue(1)
+                        ->maxValue(200)
+                        ->required(),
+                ])
+                ->action(function (array $data) {
+                    $count = \App\Services\MarketplaceSuggestionService::generateSuggestions(
+                        $data['platform'] ?? 'tiktok',
+                        (int) ($data['limit'] ?? 50)
+                    );
+
+                    Notification::make()
+                        ->title("{$count} Saran Pencocokan Siap Direview!")
+                        ->body('Buka tab "Saran Cocok (Preview)" untuk melihat kecocokan produk lalu klik Terima atau Tolak.')
+                        ->info()
+                        ->send();
+                }),
+
             Action::make('autoSyncSettings')
                 ->label(fn () => \App\Models\Setting::get('marketplace_auto_sync_stock', false) ? '⚡ Sinkron Otomatis: AKTIF' : '⚡ Sinkron Otomatis: NONAKTIF')
                 ->icon(fn () => \App\Models\Setting::get('marketplace_auto_sync_stock', false) ? Heroicon::Bolt : Heroicon::Power)

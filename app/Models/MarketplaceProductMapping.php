@@ -15,6 +15,9 @@ class MarketplaceProductMapping extends Model
         'product_id',
         'product_variant_id',
         'fixed_bundle_id',
+        'suggested_product_id',
+        'suggested_product_variant_id',
+        'suggested_score',
         'marketplace_product_id',
         'marketplace_product_name',
         'marketplace_image_url',
@@ -47,6 +50,7 @@ class MarketplaceProductMapping extends Model
         'last_synced_stock' => 'integer',
         'marketplace_stock' => 'integer',
         'marketplace_price' => 'decimal:2',
+        'suggested_score' => 'float',
         'last_synced_at' => 'datetime',
     ];
 
@@ -63,6 +67,16 @@ class MarketplaceProductMapping extends Model
     public function fixedBundle(): BelongsTo
     {
         return $this->belongsTo(FixedBundle::class);
+    }
+
+    public function suggestedProduct(): BelongsTo
+    {
+        return $this->belongsTo(Product::class, 'suggested_product_id');
+    }
+
+    public function suggestedVariant(): BelongsTo
+    {
+        return $this->belongsTo(ProductVariant::class, 'suggested_product_variant_id');
     }
 
     public function getIsBundleAttribute(): bool
