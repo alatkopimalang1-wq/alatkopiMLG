@@ -33,6 +33,7 @@ class ShopController extends Controller
         $search = trim((string) $request->input('q', ''));
         $series = (string) $request->input('series', '');
         $brand = trim((string) $request->input('brand', ''));
+        $preorder = trim((string) $request->input('preorder', ''));
         $sort = (string) $request->input('sort', 'featured');
 
         $selectedCategory = $catSlug !== '' ? Category::where('slug', $catSlug)->first() : null;
@@ -42,7 +43,7 @@ class ShopController extends Controller
         $isBundleFilter = in_array($catSlug, ['paket-bundling', 'paket-custom-bundling'], true)
             || $series === 'paket-bundling'
             || $isBundleCategory;
-        $includeBundles = $isBundleFilter || (empty($catSlug) && empty($series) && (empty($brand) || $brand === 'all'));
+        $includeBundles = $isBundleFilter || (empty($catSlug) && empty($series) && (empty($brand) || $brand === 'all') && $preorder !== 'preorder');
 
         $bundleCards = collect();
         if ($includeBundles) {
@@ -144,6 +145,13 @@ class ShopController extends Controller
                 });
             }
 
+            // Filter by Pre-Order / Non Pre-Order
+            if ($preorder === 'preorder') {
+                $query->where('is_preorder', true);
+            } elseif ($preorder === 'non_preorder') {
+                $query->where('is_preorder', false);
+            }
+
             // Sort
             match ($sort) {
                 'price_asc' => $query->orderBy('min_price', 'asc'),
@@ -195,6 +203,7 @@ class ShopController extends Controller
                 'category' => $request->input('category', ''),
                 'series' => $request->input('series', ''),
                 'brand' => $request->input('brand', ''),
+                'preorder' => $preorder,
                 'sort' => $sort,
             ],
         ]);

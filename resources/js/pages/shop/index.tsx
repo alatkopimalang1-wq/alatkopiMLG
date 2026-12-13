@@ -37,6 +37,7 @@ interface ShopIndexProps {
         category?: string;
         series?: string;
         brand?: string;
+        preorder?: string;
         sort?: string;
     };
 }
@@ -51,6 +52,7 @@ function buildFilterKey(filters: ShopIndexProps['filters']): string {
         filters.category || '',
         filters.series || '',
         filters.brand || '',
+        filters.preorder || '',
         filters.sort || '',
     ].join('|');
 }
@@ -105,6 +107,9 @@ export default function ShopIndex({
     );
     const [selectedSeries, setSelectedSeries] = useState(filters.series || '');
     const [selectedBrand, setSelectedBrand] = useState(filters.brand || '');
+    const [selectedPreorder, setSelectedPreorder] = useState(
+        filters.preorder || '',
+    );
 
     const [allProducts, setAllProducts] = useState<Product[]>(
         () => restoredState.current?.products ?? products.data,
@@ -186,7 +191,8 @@ export default function ShopIndex({
         setSelectedCategory(filters.category || '');
         setSelectedSeries(filters.series || '');
         setSelectedBrand(filters.brand || '');
-    }, [filters.q, filters.category, filters.series, filters.brand]);
+        setSelectedPreorder(filters.preorder || '');
+    }, [filters.q, filters.category, filters.series, filters.brand, filters.preorder]);
 
     // Restore scroll position after returning from a product detail page
     useEffect(() => {
@@ -264,6 +270,7 @@ export default function ShopIndex({
                 category: selectedCategory,
                 series: selectedSeries,
                 brand: selectedBrand,
+                preorder: selectedPreorder,
                 page: nextPage,
             },
             {
@@ -282,6 +289,7 @@ export default function ShopIndex({
         selectedCategory,
         selectedSeries,
         selectedBrand,
+        selectedPreorder,
     ]);
 
     // IntersectionObserver for automatic lazy loading when scrolling
@@ -342,6 +350,10 @@ export default function ShopIndex({
                     newFilters.brand !== undefined
                         ? newFilters.brand
                         : selectedBrand,
+                preorder:
+                    newFilters.preorder !== undefined
+                        ? newFilters.preorder
+                        : selectedPreorder,
             },
             {
                 preserveState: true,
@@ -387,41 +399,81 @@ export default function ShopIndex({
                     }
                 >
                 <div className={`space-y-3 rounded-xl border border-sand-200/80 bg-white p-3 sm:space-y-4 sm:rounded-2xl sm:p-4 ${isFilterPinned ? 'shadow-md' : 'shadow-xs'}`}>
-                    {/* Top Row: Brand Filter */}
+                    {/* Top Row: Brand & Pre-Order Filter */}
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex flex-shrink-0 items-center gap-2">
-                            <span className="text-xs font-medium text-brand-500">
-                                Filter Brand:
-                            </span>
-                            <Select
-                                value={selectedBrand || 'all'}
-                                onValueChange={(val: string) => {
-                                    const nextBrand = val === 'all' ? '' : val;
-                                    setSelectedBrand(nextBrand);
-                                    applyFilters({ brand: nextBrand });
-                                }}
-                            >
-                                <SelectTrigger className="h-auto min-w-[180px] cursor-pointer rounded-full border border-sand-200 bg-cream-50 px-3.5 py-2 text-xs font-semibold text-brand-900 shadow-xs focus:border-brand-700 focus:outline-hidden">
-                                    <SelectValue placeholder="Semua Brand" />
-                                </SelectTrigger>
-                                <SelectContent className="z-50 rounded-xl border border-sand-200 bg-white shadow-lg">
-                                    <SelectItem
-                                        value="all"
-                                        className="cursor-pointer py-1.5 text-xs font-medium"
-                                    >
-                                        Semua Brand
-                                    </SelectItem>
-                                    {brands.map((brandName) => (
+                        <div className="flex flex-wrap items-center gap-3">
+                            <div className="flex flex-shrink-0 items-center gap-2">
+                                <span className="text-xs font-medium text-brand-500">
+                                    Filter Brand:
+                                </span>
+                                <Select
+                                    value={selectedBrand || 'all'}
+                                    onValueChange={(val: string) => {
+                                        const nextBrand = val === 'all' ? '' : val;
+                                        setSelectedBrand(nextBrand);
+                                        applyFilters({ brand: nextBrand });
+                                    }}
+                                >
+                                    <SelectTrigger className="h-auto min-w-[180px] cursor-pointer rounded-full border border-sand-200 bg-cream-50 px-3.5 py-2 text-xs font-semibold text-brand-900 shadow-xs focus:border-brand-700 focus:outline-hidden">
+                                        <SelectValue placeholder="Semua Brand" />
+                                    </SelectTrigger>
+                                    <SelectContent className="z-50 rounded-xl border border-sand-200 bg-white shadow-lg">
                                         <SelectItem
-                                            key={brandName}
-                                            value={brandName}
+                                            value="all"
                                             className="cursor-pointer py-1.5 text-xs font-medium"
                                         >
-                                            {brandName}
+                                            Semua Brand
                                         </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                                        {brands.map((brandName) => (
+                                            <SelectItem
+                                                key={brandName}
+                                                value={brandName}
+                                                className="cursor-pointer py-1.5 text-xs font-medium"
+                                            >
+                                                {brandName}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            <div className="flex flex-shrink-0 items-center gap-2">
+                                <span className="text-xs font-medium text-brand-500">
+                                    Ketersediaan:
+                                </span>
+                                <Select
+                                    value={selectedPreorder || 'all'}
+                                    onValueChange={(val: string) => {
+                                        const nextPreorder = val === 'all' ? '' : val;
+                                        setSelectedPreorder(nextPreorder);
+                                        applyFilters({ preorder: nextPreorder });
+                                    }}
+                                >
+                                    <SelectTrigger className="h-auto min-w-[180px] cursor-pointer rounded-full border border-sand-200 bg-cream-50 px-3.5 py-2 text-xs font-semibold text-brand-900 shadow-xs focus:border-brand-700 focus:outline-hidden">
+                                        <SelectValue placeholder="Semua Status" />
+                                    </SelectTrigger>
+                                    <SelectContent className="z-50 rounded-xl border border-sand-200 bg-white shadow-lg">
+                                        <SelectItem
+                                            value="all"
+                                            className="cursor-pointer py-1.5 text-xs font-medium"
+                                        >
+                                            Semua Status
+                                        </SelectItem>
+                                        <SelectItem
+                                            value="non_preorder"
+                                            className="cursor-pointer py-1.5 text-xs font-medium"
+                                        >
+                                            Non Pre-Order (Ready)
+                                        </SelectItem>
+                                        <SelectItem
+                                            value="preorder"
+                                            className="cursor-pointer py-1.5 text-xs font-medium"
+                                        >
+                                            Pre-Order
+                                        </SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
                         </div>
                     </div>
 
@@ -561,7 +613,8 @@ export default function ShopIndex({
                     {(filters.q ||
                         filters.series ||
                         filters.category ||
-                        filters.brand) && (
+                        filters.brand ||
+                        filters.preorder) && (
                         <button
                             type="button"
                             onClick={() => {
@@ -569,6 +622,7 @@ export default function ShopIndex({
                                 setSelectedSeries('');
                                 setSelectedCategory('');
                                 setSelectedBrand('');
+                                setSelectedPreorder('');
                                 router.get('/shop');
                             }}
                             className="font-semibold text-accent-copper hover:underline"
