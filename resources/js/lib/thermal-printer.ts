@@ -3185,7 +3185,7 @@ export function buildA4InvoicePdfBytes(preBill: PreBillData): Uint8Array {
     };
 
     let rowY = drawTableHeader(ops, tableTopY);
-    const pageBottomLimit = PAGE_H - 56.0;
+    const pageBottomLimit = PAGE_H - 64.0;
 
     const groupedA4Entries = groupReceiptItemsForDisplay(preBill.items);
     for (let idx = 0; idx < groupedA4Entries.length; idx++) {
@@ -3199,8 +3199,11 @@ export function buildA4InvoicePdfBytes(preBill: PreBillData): Uint8Array {
                 const label = `ITEM ${bIdx + 1}: ${bi.product_name}${showVar ? ` (${cleanVar})` : ''} (${bi.unit_qty}x @ Rp ${formatRp(bi.discounted_line_price)})`;
                 allSubLines.push(...wrapText(label, 58));
             });
+            const estBundleHeaderH = 14 + bundleLines.length * 12 + 12;
             const estBundleH = Math.max(30, 14 + bundleLines.length * 12 + 1 + allSubLines.length * 10 + 4);
-            if (rowY + estBundleH > pageBottomLimit) {
+            if (rowY + estBundleH > pageBottomLimit && (rowY > 140 || estBundleH <= pageBottomLimit - 90)) {
+                rowY = startContinuationPage(true);
+            } else if (rowY + estBundleHeaderH > pageBottomLimit) {
                 rowY = startContinuationPage(true);
             }
 
@@ -3217,13 +3220,6 @@ export function buildA4InvoicePdfBytes(preBill: PreBillData): Uint8Array {
                     ),
                 );
                 bDescY += 12;
-            }
-            let subY = bDescY + 1;
-            for (const sl of allSubLines) {
-                ops.push(
-                    textOp(colDescX, subY, sl, 'F1', 8.0, [0.35, 0.38, 0.44]),
-                );
-                subY += 10;
             }
             ops.push(
                 textCenterOp(marginX, 28, rowY + 14, String(idx + 1), 'F4', 9.0, [0.42, 0.447, 0.502]),
@@ -3259,6 +3255,17 @@ export function buildA4InvoicePdfBytes(preBill: PreBillData): Uint8Array {
                     [0.067, 0.094, 0.153],
                 ),
             );
+            let subY = bDescY + 1;
+            for (const sl of allSubLines) {
+                if (subY + 12 > pageBottomLimit) {
+                    subY = startContinuationPage(true) + 14;
+                    rowY = subY - 14;
+                }
+                ops.push(
+                    textOp(colDescX, subY, sl, 'F1', 8.0, [0.35, 0.38, 0.44]),
+                );
+                subY += 10;
+            }
             rowY = Math.max(rowY + 30, subY + 4);
             ops.push(lineOp(marginX, rowY, rightX, rowY, [0.898, 0.906, 0.922], 0.7));
             continue;
@@ -3379,9 +3386,9 @@ export function buildA4InvoicePdfBytes(preBill: PreBillData): Uint8Array {
     if ((preBill.shipping_cost || 0) > 0) totalsRows++;
     const totalsBoxH = 46 + totalsRows * 16;
 
-    const neededBottomH = Math.max(leftTotalH, totalsBoxH) + 56.0;
+    const neededBottomH = Math.max(leftTotalH, totalsBoxH) + 68.0;
     const bottomTopY =
-        rowY + 18 + neededBottomH > PAGE_H - 24.0
+        rowY + 18 + neededBottomH > PAGE_H - 36.0
             ? startContinuationPage(false) + 10.0
             : rowY + 18;
 

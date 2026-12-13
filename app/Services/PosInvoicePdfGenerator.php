@@ -167,7 +167,7 @@ class PosInvoicePdfGenerator
         $tableTopY = max($custExtraY + 12, $custTopY + 46);
         $rowY = $drawTableHeader($ops, $tableTopY);
 
-        $pageBottomLimit = self::PAGE_HEIGHT - 56.0;
+        $pageBottomLimit = self::PAGE_HEIGHT - 64.0;
 
         foreach ($items as $idx => $item) {
             $num = (string) ($idx + 1);
@@ -235,9 +235,9 @@ class PosInvoicePdfGenerator
         }
         $totalsBoxH = 46 + ($totalsRows * 16);
 
-        $neededBottomH = max($leftTotalH, $totalsBoxH) + 56.0;
+        $neededBottomH = max($leftTotalH, $totalsBoxH) + 68.0;
 
-        if ($rowY + 18 + $neededBottomH > self::PAGE_HEIGHT - 24.0) {
+        if ($rowY + 18 + $neededBottomH > self::PAGE_HEIGHT - 36.0) {
             $bottomTopY = $startContinuationPage(false) + 10.0;
         } else {
             $bottomTopY = $rowY + 18;
