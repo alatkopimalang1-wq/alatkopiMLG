@@ -145,6 +145,7 @@ import { QueueTab } from '@/components/pos/tabs/queue-tab';
 import { TransactionsTab } from '@/components/pos/tabs/transactions-tab';
 import { InventoryTab } from '@/components/pos/tabs/inventory-tab';
 import { WarrantyTab } from '@/components/pos/tabs/warranty-tab';
+import { CustomersTab } from '@/components/pos/tabs/customers-tab';
 import { CashFlowTab } from '@/components/pos/tabs/cash-flow-tab';
 import { ReportsTab } from '@/components/pos/tabs/reports-tab';
 import { ProfitLossTab } from '@/components/pos/tabs/profit-loss-tab';
@@ -493,6 +494,7 @@ type PosActiveTab =
     | 'queue'
     | 'inventory'
     | 'warranty'
+    | 'customers'
     | 'cash_flow'
     | 'reports'
     | 'profit_loss'
@@ -1064,6 +1066,7 @@ function PosContent({
                 'transactions',
                 'inventory',
                 'warranty',
+                'customers',
                 'cash_flow',
                 'reports',
                 'profit_loss',
@@ -1107,6 +1110,7 @@ function PosContent({
                 'transactions',
                 'inventory',
                 'warranty',
+                'customers',
                 'cash_flow',
                 'reports',
                 'profit_loss',
@@ -5176,6 +5180,20 @@ function PosContent({
                                 <span>Garansi &amp; Servis</span>
                             </button>
 
+                            {/* 3c. Pelanggan */}
+                            <button
+                                type="button"
+                                onClick={() => navigateToTab('customers')}
+                                className={`flex w-full cursor-pointer items-center gap-4 px-5 py-3.5 text-left text-sm font-semibold transition ${
+                                    activeTab === 'customers'
+                                        ? 'bg-[#f0f2f5] font-bold text-stone-900 dark:bg-stone-800 dark:text-stone-100'
+                                        : 'text-stone-800 hover:bg-stone-50 dark:text-stone-200 dark:hover:bg-stone-800/60'
+                                }`}
+                            >
+                                <Users className="h-5 w-5 shrink-0 stroke-[2.2] text-stone-800 dark:text-stone-300" />
+                                <span>Pelanggan</span>
+                            </button>
+
                             {/* 4. Kas Masuk-Keluar */}
                             <button
                                 type="button"
@@ -6574,6 +6592,20 @@ function PosContent({
             <WarrantyTab
                 isActive={activeTab === 'warranty'}
                 showToast={showToast}
+            />
+
+            <CustomersTab
+                isActive={activeTab === 'customers'}
+                showToast={showToast}
+                onSelectCustomer={(customer) => {
+                    setCustomerName(customer.name || '');
+                    setCustomerPhone(customer.phone || '');
+                    if (customer.address) {
+                        setCustomerAddress(customer.address);
+                    }
+                    setActiveTab('cashier');
+                    showToast(`Pelanggan "${customer.name}" dipilih`);
+                }}
             />
 
             {/* ========================================================================= */}

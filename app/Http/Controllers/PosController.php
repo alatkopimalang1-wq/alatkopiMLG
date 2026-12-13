@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Models\Customer;
 use App\Models\FixedBundle;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -445,11 +446,14 @@ class PosController extends Controller
 
             $orderNumber = Order::generatePosOrderNumber();
 
+            $finalCustomerName = ! empty($validated['customer_name']) ? trim($validated['customer_name']) : 'Pelanggan Kasir';
+            $finalCustomerPhone = ! empty($validated['customer_phone']) ? trim($validated['customer_phone']) : '-';
+
             $order = Order::create([
                 'user_id' => auth()->id(),
                 'order_number' => $orderNumber,
-                'customer_name' => ! empty($validated['customer_name']) ? trim($validated['customer_name']) : 'Pelanggan Kasir',
-                'customer_phone' => ! empty($validated['customer_phone']) ? trim($validated['customer_phone']) : '-',
+                'customer_name' => $finalCustomerName,
+                'customer_phone' => $finalCustomerPhone,
                 'customer_address' => $customerAddress,
                 'customer_notes' => $validated['notes'] ?? null,
                 'shipping_courier' => $shippingCourier,
@@ -490,6 +494,33 @@ class PosController extends Controller
                     'notes' => $validated['notes'] ?? null,
                 ],
             ]);
+
+            if (strtolower($finalCustomerName) !== 'pelanggan kasir' || ($finalCustomerPhone !== '-' && $finalCustomerPhone !== '')) {
+                $cleanPhone = ($finalCustomerPhone !== '-' && $finalCustomerPhone !== '') ? $finalCustomerPhone : null;
+                $customer = $cleanPhone
+                    ? Customer::where('phone', $cleanPhone)->first()
+                    : Customer::whereRaw('LOWER(name) = ?', [strtolower($finalCustomerName)])->first();
+
+                if ($customer) {
+                    $updates = [];
+                    if ($customer->name === '' && $finalCustomerName !== 'Pelanggan Kasir') {
+                        $updates['name'] = $finalCustomerName;
+                    }
+                    if (! empty($customerAddress) && empty($customer->address)) {
+                        $updates['address'] = $customerAddress;
+                    }
+                    if (! empty($updates)) {
+                        $customer->update($updates);
+                    }
+                } else {
+                    Customer::create([
+                        'name' => $finalCustomerName,
+                        'phone' => $cleanPhone,
+                        'address' => $customerAddress ?: null,
+                        'is_active' => true,
+                    ]);
+                }
+            }
 
             $itemSerialMap = [];
             foreach ($orderLines as $line) {
@@ -2889,6 +2920,64 @@ class PosController extends Controller
             'success' => true,
             'message' => "Status klaim {$claim->claim_number} diperbarui.",
             'claim' => $claim->fresh(),
+        ]);
+    }
+
+    /**
+     * List active customers for POS (with optional search query).
+     */
+    public function customers(Request $request): JsonResponse
+    {
+        $q = trim((string) $request->query('q', ''));
+
+        $customers = Customer::query()
+            ->where('is_active', true)
+            ->when($q !== '', function ($query) use ($q) {
+                $query->where(function ($sub) use ($q) {
+                    $sub->where('name', 'like', "%{$q}%")
+                        ->orWhere('phone', 'like', "%{$q}%")
+                        ->orWhere('email', 'like', "%{$q}%")
+                        ->orWhere('city', 'like', "%{$q}%")
+                        ->orWhere('address', 'like', "%{$q}%");
+                });
+            })
+            ->orderBy('name')
+            ->limit(250)
+            ->get(['id', 'name', 'phone', 'email', 'city', 'address', 'notes', 'created_at']);
+
+        return response()->json([
+            'customers' => $customers,
+        ]);
+    }
+
+    /**
+     * Create a new customer record from POS.
+     */
+    public function storeCustomer(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'phone' => 'nullable|string|max:50',
+            'email' => 'nullable|email|max:255',
+            'city' => 'nullable|string|max:120',
+            'address' => 'nullable|string|max:500',
+            'notes' => 'nullable|string|max:500',
+        ]);
+
+        $customer = Customer::create([
+            'name' => trim($validated['name']),
+            'phone' => ! empty($validated['phone']) ? trim($validated['phone']) : null,
+            'email' => ! empty($validated['email']) ? trim($validated['email']) : null,
+            'city' => ! empty($validated['city']) ? trim($validated['city']) : null,
+            'address' => ! empty($validated['address']) ? trim($validated['address']) : null,
+            'notes' => ! empty($validated['notes']) ? trim($validated['notes']) : null,
+            'is_active' => true,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => "Pelanggan \"{$customer->name}\" berhasil ditambahkan.",
+            'customer' => $customer,
         ]);
     }
 }

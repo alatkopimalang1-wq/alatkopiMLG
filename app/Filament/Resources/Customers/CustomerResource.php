@@ -1,0 +1,151 @@
+<?php
+
+namespace App\Filament\Resources\Customers;
+
+use App\Filament\Resources\Customers\Pages\CreateCustomer;
+use App\Filament\Resources\Customers\Pages\EditCustomer;
+use App\Filament\Resources\Customers\Pages\ListCustomers;
+use App\Models\Customer;
+use BackedEnum;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\TernaryFilter;
+use Filament\Tables\Table;
+
+class CustomerResource extends Resource
+{
+    protected static ?string $model = Customer::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::UserGroup;
+
+    protected static string|\UnitEnum|null $navigationGroup = 'Pesanan';
+
+    protected static ?string $navigationLabel = 'Daftar Pelanggan';
+
+    protected static ?string $modelLabel = 'Pelanggan';
+
+    protected static ?string $pluralModelLabel = 'Daftar Pelanggan';
+
+    protected static ?string $slug = 'pelanggan';
+
+    protected static ?int $navigationSort = 5;
+
+    protected static ?string $recordTitleAttribute = 'name';
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema
+            ->columns(1)
+            ->components([
+                Section::make('Informasi Pelanggan')
+                    ->description('Data kontak dan alamat pelanggan untuk kebutuhan pesanan website dan kasir POS.')
+                    ->schema([
+                        Grid::make(2)->schema([
+                            TextInput::make('name')
+                                ->label('Nama Pelanggan')
+                                ->placeholder('Contoh: Budi Santoso / Kopi Kita')
+                                ->required()
+                                ->maxLength(255),
+                            TextInput::make('phone')
+                                ->label('No. HP / WhatsApp')
+                                ->placeholder('0812xxxxxxxx')
+                                ->tel()
+                                ->maxLength(50),
+                            TextInput::make('email')
+                                ->label('Email')
+                                ->email()
+                                ->placeholder('email@contoh.com')
+                                ->maxLength(255),
+                            TextInput::make('city')
+                                ->label('Kota / Kabupaten')
+                                ->placeholder('Contoh: Kota Malang')
+                                ->maxLength(120),
+                        ]),
+                        Textarea::make('address')
+                            ->label('Alamat Lengkap')
+                            ->rows(2)
+                            ->placeholder('Alamat pengiriman atau domisili pelanggan...'),
+                        Textarea::make('notes')
+                            ->label('Catatan')
+                            ->rows(2)
+                            ->placeholder('Catatan preferensi atau informasi tambahan...'),
+                        Toggle::make('is_active')
+                            ->label('Pelanggan Aktif')
+                            ->default(true),
+                    ]),
+            ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->defaultSort('id', 'desc')
+            ->columns([
+                TextColumn::make('name')
+                    ->label('Nama Pelanggan')
+                    ->searchable()
+                    ->sortable()
+                    ->weight('bold'),
+                TextColumn::make('phone')
+                    ->label('No. HP / WA')
+                    ->searchable()
+                    ->placeholder('-'),
+                TextColumn::make('email')
+                    ->label('Email')
+                    ->searchable()
+                    ->placeholder('-')
+                    ->toggleable(),
+                TextColumn::make('city')
+                    ->label('Kota')
+                    ->searchable()
+                    ->placeholder('-'),
+                TextColumn::make('address')
+                    ->label('Alamat')
+                    ->limit(40)
+                    ->placeholder('-')
+                    ->toggleable(),
+                IconColumn::make('is_active')
+                    ->label('Aktif')
+                    ->boolean(),
+                TextColumn::make('created_at')
+                    ->label('Terdaftar')
+                    ->dateTime('d M Y')
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+            ])
+            ->filters([
+                TernaryFilter::make('is_active')
+                    ->label('Status Aktif'),
+            ])
+            ->recordActions([
+                EditAction::make(),
+                DeleteAction::make(),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
+                ]),
+            ]);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListCustomers::route('/'),
+            'create' => CreateCustomer::route('/create'),
+            'edit' => EditCustomer::route('/{record}/edit'),
+        ];
+    }
+}

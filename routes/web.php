@@ -220,6 +220,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/pos/warranties', [PosController::class, 'warranties'])->name('pos.warranties.index');
         Route::post('/pos/warranties/{serial}/claims', [PosController::class, 'storeWarrantyClaim'])->name('pos.warranties.claims.store');
         Route::patch('/pos/warranties/claims/{claim}', [PosController::class, 'updateWarrantyClaim'])->name('pos.warranties.claims.update');
+        Route::get('/pos/customers', [PosController::class, 'customers'])->name('pos.customers.index');
+        Route::post('/pos/customers', [PosController::class, 'storeCustomer'])->name('pos.customers.store');
     });
 });
 
