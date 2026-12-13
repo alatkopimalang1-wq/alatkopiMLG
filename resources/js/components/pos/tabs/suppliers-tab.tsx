@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
     MapPin,
+    Pencil,
     Phone,
     Plus,
     RefreshCw,
     Search,
+    Trash2,
     Truck,
     User,
     X,
@@ -39,8 +41,10 @@ export const SuppliersTab: React.FC<SuppliersTabProps> = ({
     const [search, setSearch] = useState('');
     const [loading, setLoading] = useState(false);
 
-    // Add supplier modal state
+    // Add / Edit supplier modal state
     const [showAddModal, setShowAddModal] = useState(false);
+    const [editingSupplier, setEditingSupplier] = useState<PosSupplier | null>(null);
+    const [deletingId, setDeletingId] = useState<number | null>(null);
     const [saving, setSaving] = useState(false);
     const [formName, setFormName] = useState('');
     const [formContactPerson, setFormContactPerson] = useState('');
@@ -81,7 +85,31 @@ export const SuppliersTab: React.FC<SuppliersTabProps> = ({
         return () => clearTimeout(timer);
     }, [isActive, search, fetchSuppliers]);
 
-    const handleCreateSupplier = async (e: React.FormEvent) => {
+    const openAddModal = () => {
+        setEditingSupplier(null);
+        setFormName('');
+        setFormContactPerson('');
+        setFormPhone('');
+        setFormEmail('');
+        setFormCity('');
+        setFormAddress('');
+        setFormNotes('');
+        setShowAddModal(true);
+    };
+
+    const openEditModal = (supplier: PosSupplier) => {
+        setEditingSupplier(supplier);
+        setFormName(supplier.name || '');
+        setFormContactPerson(supplier.contact_person || '');
+        setFormPhone(supplier.phone || '');
+        setFormEmail(supplier.email || '');
+        setFormCity(supplier.city || '');
+        setFormAddress(supplier.address || '');
+        setFormNotes(supplier.notes || '');
+        setShowAddModal(true);
+    };
+
+    const handleSaveSupplier = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!formName.trim()) {
             showToast('Nama suplier wajib diisi.');
@@ -89,8 +117,12 @@ export const SuppliersTab: React.FC<SuppliersTabProps> = ({
         }
         setSaving(true);
         try {
-            const res = await fetch('/pos/suppliers', {
-                method: 'POST',
+            const url = editingSupplier
+                ? `/pos/suppliers/${editingSupplier.id}`
+                : '/pos/suppliers';
+            const method = editingSupplier ? 'PUT' : 'POST';
+            const res = await fetch(url, {
+                method,
                 headers: {
                     'Content-Type': 'application/json',
                     Accept: 'application/json',
@@ -111,8 +143,14 @@ export const SuppliersTab: React.FC<SuppliersTabProps> = ({
                 showToast(data?.message || 'Gagal menyimpan suplier.');
                 return;
             }
-            showToast(data?.message || 'Suplier berhasil ditambahkan.');
+            showToast(
+                data?.message ||
+                    (editingSupplier
+                        ? 'Data suplier berhasil diperbarui.'
+                        : 'Suplier berhasil ditambahkan.'),
+            );
             setShowAddModal(false);
+            setEditingSupplier(null);
             setFormName('');
             setFormContactPerson('');
             setFormPhone('');
@@ -126,6 +164,34 @@ export const SuppliersTab: React.FC<SuppliersTabProps> = ({
             showToast('Terjadi kesalahan saat menyimpan suplier.');
         } finally {
             setSaving(false);
+        }
+    };
+
+    const handleDeleteSupplier = async (supplier: PosSupplier) => {
+        if (!window.confirm(`Hapus suplier "${supplier.name}"?`)) {
+            return;
+        }
+        setDeletingId(supplier.id);
+        try {
+            const res = await fetch(`/pos/suppliers/${supplier.id}`, {
+                method: 'DELETE',
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': getCsrfToken(),
+                },
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                showToast(data?.message || 'Gagal menghapus suplier.');
+                return;
+            }
+            showToast(data?.message || 'Suplier berhasil dihapus.');
+            fetchSuppliers(search);
+        } catch (err) {
+            console.error(err);
+            showToast('Terjadi kesalahan saat menghapus suplier.');
+        } finally {
+            setDeletingId(null);
         }
     };
 
@@ -163,7 +229,7 @@ export const SuppliersTab: React.FC<SuppliersTabProps> = ({
                     </button>
                     <button
                         type="button"
-                        onClick={() => setShowAddModal(true)}
+                        onClick={openAddModal}
                         className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-brand-700 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-brand-800"
                     >
                         <Plus className="h-4 w-4" />
@@ -225,6 +291,9 @@ export const SuppliersTab: React.FC<SuppliersTabProps> = ({
                                         </th>
                                         <th className="hidden px-4 py-3 lg:table-cell">
                                             Catatan
+                                        </th>
+                                        <th className="px-4 py-3 text-right">
+                                            Aksi
                                         </th>
                                     </tr>
                                 </thead>
@@ -289,6 +358,35 @@ export const SuppliersTab: React.FC<SuppliersTabProps> = ({
                                                     {s.notes || '-'}
                                                 </span>
                                             </td>
+                                            <td className="px-4 py-3 text-right whitespace-nowrap">
+                                                <div className="inline-flex items-center justify-end gap-1.5">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            openEditModal(s)
+                                                        }
+                                                        title="Edit suplier"
+                                                        className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-white p-1.5 text-stone-600 transition hover:bg-stone-100 hover:text-stone-900 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300"
+                                                    >
+                                                        <Pencil className="h-3.5 w-3.5" />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            handleDeleteSupplier(
+                                                                s,
+                                                            )
+                                                        }
+                                                        disabled={
+                                                            deletingId === s.id
+                                                        }
+                                                        title="Hapus suplier"
+                                                        className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-red-200 bg-white p-1.5 text-red-600 transition hover:bg-red-50 disabled:opacity-50 dark:border-red-900/50 dark:bg-stone-800 dark:text-red-400"
+                                                    >
+                                                        <Trash2 className="h-3.5 w-3.5" />
+                                                    </button>
+                                                </div>
+                                            </td>
                                         </tr>
                                     ))}
                                 </tbody>
@@ -306,7 +404,9 @@ export const SuppliersTab: React.FC<SuppliersTabProps> = ({
                             <div className="flex items-center gap-2.5">
                                 <Truck className="h-5 w-5 text-brand-700" />
                                 <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
-                                    Tambah Suplier Baru
+                                    {editingSupplier
+                                        ? 'Edit Data Suplier'
+                                        : 'Tambah Suplier Baru'}
                                 </h3>
                             </div>
                             <button
@@ -319,7 +419,7 @@ export const SuppliersTab: React.FC<SuppliersTabProps> = ({
                         </div>
 
                         <form
-                            onSubmit={handleCreateSupplier}
+                            onSubmit={handleSaveSupplier}
                             className="space-y-3.5 p-5"
                         >
                             <div>

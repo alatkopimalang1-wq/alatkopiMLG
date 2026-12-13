@@ -2,10 +2,12 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
     CheckCircle2,
     MapPin,
+    Pencil,
     Phone,
     Plus,
     RefreshCw,
     Search,
+    Trash2,
     UserPlus,
     Users,
     X,
@@ -41,8 +43,10 @@ export const CustomersTab: React.FC<CustomersTabProps> = ({
     const [search, setSearch] = useState('');
     const [loading, setLoading] = useState(false);
 
-    // Add customer modal state
+    // Add / Edit customer modal state
     const [showAddModal, setShowAddModal] = useState(false);
+    const [editingCustomer, setEditingCustomer] = useState<PosCustomer | null>(null);
+    const [deletingId, setDeletingId] = useState<number | null>(null);
     const [saving, setSaving] = useState(false);
     const [formName, setFormName] = useState('');
     const [formPhone, setFormPhone] = useState('');
@@ -77,7 +81,29 @@ export const CustomersTab: React.FC<CustomersTabProps> = ({
         return () => clearTimeout(timer);
     }, [isActive, search, fetchCustomers]);
 
-    const handleCreateCustomer = async (e: React.FormEvent) => {
+    const openAddModal = () => {
+        setEditingCustomer(null);
+        setFormName('');
+        setFormPhone('');
+        setFormEmail('');
+        setFormCity('');
+        setFormAddress('');
+        setFormNotes('');
+        setShowAddModal(true);
+    };
+
+    const openEditModal = (customer: PosCustomer) => {
+        setEditingCustomer(customer);
+        setFormName(customer.name || '');
+        setFormPhone(customer.phone || '');
+        setFormEmail(customer.email || '');
+        setFormCity(customer.city || '');
+        setFormAddress(customer.address || '');
+        setFormNotes(customer.notes || '');
+        setShowAddModal(true);
+    };
+
+    const handleSaveCustomer = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!formName.trim()) {
             showToast('Nama pelanggan wajib diisi.');
@@ -85,8 +111,12 @@ export const CustomersTab: React.FC<CustomersTabProps> = ({
         }
         setSaving(true);
         try {
-            const res = await fetch('/pos/customers', {
-                method: 'POST',
+            const url = editingCustomer
+                ? `/pos/customers/${editingCustomer.id}`
+                : '/pos/customers';
+            const method = editingCustomer ? 'PUT' : 'POST';
+            const res = await fetch(url, {
+                method,
                 headers: {
                     'Content-Type': 'application/json',
                     Accept: 'application/json',
@@ -106,8 +136,14 @@ export const CustomersTab: React.FC<CustomersTabProps> = ({
                 showToast(data?.message || 'Gagal menyimpan pelanggan.');
                 return;
             }
-            showToast(data?.message || 'Pelanggan berhasil ditambahkan.');
+            showToast(
+                data?.message ||
+                    (editingCustomer
+                        ? 'Data pelanggan berhasil diperbarui.'
+                        : 'Pelanggan berhasil ditambahkan.'),
+            );
             setShowAddModal(false);
+            setEditingCustomer(null);
             setFormName('');
             setFormPhone('');
             setFormEmail('');
@@ -120,6 +156,34 @@ export const CustomersTab: React.FC<CustomersTabProps> = ({
             showToast('Terjadi kesalahan saat menyimpan pelanggan.');
         } finally {
             setSaving(false);
+        }
+    };
+
+    const handleDeleteCustomer = async (customer: PosCustomer) => {
+        if (!window.confirm(`Hapus pelanggan "${customer.name}"?`)) {
+            return;
+        }
+        setDeletingId(customer.id);
+        try {
+            const res = await fetch(`/pos/customers/${customer.id}`, {
+                method: 'DELETE',
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': getCsrfToken(),
+                },
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                showToast(data?.message || 'Gagal menghapus pelanggan.');
+                return;
+            }
+            showToast(data?.message || 'Pelanggan berhasil dihapus.');
+            fetchCustomers(search);
+        } catch (err) {
+            console.error(err);
+            showToast('Terjadi kesalahan saat menghapus pelanggan.');
+        } finally {
+            setDeletingId(null);
         }
     };
 
@@ -157,7 +221,7 @@ export const CustomersTab: React.FC<CustomersTabProps> = ({
                     </button>
                     <button
                         type="button"
-                        onClick={() => setShowAddModal(true)}
+                        onClick={openAddModal}
                         className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-brand-700 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-brand-800"
                     >
                         <Plus className="h-4 w-4" />
@@ -274,16 +338,45 @@ export const CustomersTab: React.FC<CustomersTabProps> = ({
                                                 </span>
                                             </td>
                                             <td className="px-4 py-3 text-right whitespace-nowrap">
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        onSelectCustomer(c)
-                                                    }
-                                                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-brand-700 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-brand-800"
-                                                >
-                                                    <CheckCircle2 className="h-3.5 w-3.5" />
-                                                    <span>Pilih ke Kasir</span>
-                                                </button>
+                                                <div className="inline-flex items-center justify-end gap-1.5">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            onSelectCustomer(c)
+                                                        }
+                                                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-brand-700 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-brand-800"
+                                                    >
+                                                        <CheckCircle2 className="h-3.5 w-3.5" />
+                                                        <span>
+                                                            Pilih ke Kasir
+                                                        </span>
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            openEditModal(c)
+                                                        }
+                                                        title="Edit pelanggan"
+                                                        className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-white p-1.5 text-stone-600 transition hover:bg-stone-100 hover:text-stone-900 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300"
+                                                    >
+                                                        <Pencil className="h-3.5 w-3.5" />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            handleDeleteCustomer(
+                                                                c,
+                                                            )
+                                                        }
+                                                        disabled={
+                                                            deletingId === c.id
+                                                        }
+                                                        title="Hapus pelanggan"
+                                                        className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-red-200 bg-white p-1.5 text-red-600 transition hover:bg-red-50 disabled:opacity-50 dark:border-red-900/50 dark:bg-stone-800 dark:text-red-400"
+                                                    >
+                                                        <Trash2 className="h-3.5 w-3.5" />
+                                                    </button>
+                                                </div>
                                             </td>
                                         </tr>
                                     ))}
@@ -302,7 +395,9 @@ export const CustomersTab: React.FC<CustomersTabProps> = ({
                             <div className="flex items-center gap-2.5">
                                 <UserPlus className="h-5 w-5 text-brand-700" />
                                 <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
-                                    Tambah Pelanggan Baru
+                                    {editingCustomer
+                                        ? 'Edit Data Pelanggan'
+                                        : 'Tambah Pelanggan Baru'}
                                 </h3>
                             </div>
                             <button
@@ -315,7 +410,7 @@ export const CustomersTab: React.FC<CustomersTabProps> = ({
                         </div>
 
                         <form
-                            onSubmit={handleCreateCustomer}
+                            onSubmit={handleSaveCustomer}
                             className="space-y-3.5 p-5"
                         >
                             <div>

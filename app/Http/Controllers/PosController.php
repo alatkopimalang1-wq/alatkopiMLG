@@ -2983,6 +2983,50 @@ class PosController extends Controller
     }
 
     /**
+     * Update an existing customer record from POS.
+     */
+    public function updateCustomer(Request $request, Customer $customer): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'phone' => 'nullable|string|max:50',
+            'email' => 'nullable|email|max:255',
+            'city' => 'nullable|string|max:120',
+            'address' => 'nullable|string|max:500',
+            'notes' => 'nullable|string|max:500',
+        ]);
+
+        $customer->update([
+            'name' => trim($validated['name']),
+            'phone' => ! empty($validated['phone']) ? trim($validated['phone']) : null,
+            'email' => ! empty($validated['email']) ? trim($validated['email']) : null,
+            'city' => ! empty($validated['city']) ? trim($validated['city']) : null,
+            'address' => ! empty($validated['address']) ? trim($validated['address']) : null,
+            'notes' => ! empty($validated['notes']) ? trim($validated['notes']) : null,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => "Data pelanggan \"{$customer->name}\" berhasil diperbarui.",
+            'customer' => $customer->fresh(),
+        ]);
+    }
+
+    /**
+     * Delete a customer record from POS.
+     */
+    public function destroyCustomer(Customer $customer): JsonResponse
+    {
+        $name = $customer->name;
+        $customer->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => "Pelanggan \"{$name}\" berhasil dihapus.",
+        ]);
+    }
+
+    /**
      * List active suppliers for POS (with optional search query).
      */
     public function suppliers(Request $request): JsonResponse
@@ -3040,6 +3084,52 @@ class PosController extends Controller
             'success' => true,
             'message' => "Suplier \"{$supplier->name}\" berhasil ditambahkan.",
             'supplier' => $supplier,
+        ]);
+    }
+
+    /**
+     * Update an existing supplier record from POS.
+     */
+    public function updateSupplier(Request $request, Supplier $supplier): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'contact_person' => 'nullable|string|max:120',
+            'phone' => 'nullable|string|max:50',
+            'email' => 'nullable|email|max:255',
+            'city' => 'nullable|string|max:120',
+            'address' => 'nullable|string|max:500',
+            'notes' => 'nullable|string|max:500',
+        ]);
+
+        $supplier->update([
+            'name' => trim($validated['name']),
+            'contact_person' => ! empty($validated['contact_person']) ? trim($validated['contact_person']) : null,
+            'phone' => ! empty($validated['phone']) ? trim($validated['phone']) : null,
+            'email' => ! empty($validated['email']) ? trim($validated['email']) : null,
+            'city' => ! empty($validated['city']) ? trim($validated['city']) : null,
+            'address' => ! empty($validated['address']) ? trim($validated['address']) : null,
+            'notes' => ! empty($validated['notes']) ? trim($validated['notes']) : null,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => "Data suplier \"{$supplier->name}\" berhasil diperbarui.",
+            'supplier' => $supplier->fresh(),
+        ]);
+    }
+
+    /**
+     * Delete a supplier record from POS.
+     */
+    public function destroySupplier(Supplier $supplier): JsonResponse
+    {
+        $name = $supplier->name;
+        $supplier->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => "Suplier \"{$name}\" berhasil dihapus.",
         ]);
     }
 }

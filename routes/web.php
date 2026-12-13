@@ -222,8 +222,12 @@ Route::middleware(['auth'])->group(function () {
         Route::patch('/pos/warranties/claims/{claim}', [PosController::class, 'updateWarrantyClaim'])->name('pos.warranties.claims.update');
         Route::get('/pos/customers', [PosController::class, 'customers'])->name('pos.customers.index');
         Route::post('/pos/customers', [PosController::class, 'storeCustomer'])->name('pos.customers.store');
+        Route::put('/pos/customers/{customer}', [PosController::class, 'updateCustomer'])->name('pos.customers.update');
+        Route::delete('/pos/customers/{customer}', [PosController::class, 'destroyCustomer'])->name('pos.customers.destroy');
         Route::get('/pos/suppliers', [PosController::class, 'suppliers'])->name('pos.suppliers.index');
         Route::post('/pos/suppliers', [PosController::class, 'storeSupplier'])->name('pos.suppliers.store');
+        Route::put('/pos/suppliers/{supplier}', [PosController::class, 'updateSupplier'])->name('pos.suppliers.update');
+        Route::delete('/pos/suppliers/{supplier}', [PosController::class, 'destroySupplier'])->name('pos.suppliers.destroy');
     });
 });
 
