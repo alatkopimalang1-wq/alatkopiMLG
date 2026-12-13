@@ -131,44 +131,46 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
     return (
         <div className="pos-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3">
-            <div className="pos-gpu-layer flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white text-stone-900 shadow-2xl dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100">
-                <div className="flex shrink-0 items-center justify-between border-b border-stone-100 px-4 py-2.5 dark:border-stone-800">
-                    <div className="flex items-center gap-2">
+            <div className="pos-gpu-layer flex max-h-[85vh] w-full max-w-sm flex-col overflow-hidden rounded-xl border border-stone-200 bg-white text-stone-900 shadow-2xl dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100">
+                <div className="flex shrink-0 items-center justify-between border-b border-stone-100 px-3.5 py-2 dark:border-stone-800">
+                    <div className="flex items-center gap-1.5">
                         <Receipt className="h-4 w-4 text-brand-700 dark:text-amber-400" />
-                        <h3 className="text-sm font-bold text-brand-950 dark:text-white">
+                        <h3 className="text-xs font-bold text-brand-950 dark:text-white">
                             Pembayaran Kasir
                         </h3>
                     </div>
                     <button
                         onClick={onClose}
-                        className="cursor-pointer rounded-lg p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-200"
+                        className="cursor-pointer rounded-md p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-200"
                     >
                         <X className="h-4 w-4" />
                     </button>
                 </div>
 
-                <div className="flex-1 space-y-2.5 overflow-y-auto px-4 py-3">
-                <div className="rounded-xl border border-brand-200 bg-brand-50 px-3 py-2.5 text-center dark:border-stone-700 dark:bg-stone-800/90">
-                    <span className="text-[11px] font-semibold text-brand-800 dark:text-amber-300">
-                        Total Tagihan
-                    </span>
-                    <div className="mt-0.5 text-2xl font-black text-brand-950 dark:text-emerald-400">
+                <div className="flex-1 space-y-2 overflow-y-auto px-3.5 py-2.5">
+                <div className="flex items-center justify-between rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 dark:border-stone-700 dark:bg-stone-800/90">
+                    <div>
+                        <span className="block text-[10px] font-semibold text-brand-800 dark:text-amber-300">
+                            Total Tagihan
+                        </span>
+                        {(discountAmount > 0 || numericShippingCost > 0) && (
+                            <div className="flex flex-wrap items-center gap-2 text-[10px]">
+                                {discountAmount > 0 && (
+                                    <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                                        Diskon: -Rp {formatRp(discountAmount)}
+                                    </span>
+                                )}
+                                {numericShippingCost > 0 && (
+                                    <span className="font-semibold text-blue-700 dark:text-blue-400">
+                                        Ongkir: +Rp {formatRp(numericShippingCost)}
+                                    </span>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                    <div className="text-lg font-black text-brand-950 dark:text-emerald-400">
                         Rp {formatRp(totalAmount)}
                     </div>
-                    {(discountAmount > 0 || numericShippingCost > 0) && (
-                        <div className="mt-0.5 flex flex-wrap items-center justify-center gap-3 text-[11px]">
-                            {discountAmount > 0 && (
-                                <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                                    Diskon: -Rp {formatRp(discountAmount)}
-                                </span>
-                            )}
-                            {numericShippingCost > 0 && (
-                                <span className="font-semibold text-blue-700 dark:text-blue-400">
-                                    Ongkir: +Rp {formatRp(numericShippingCost)}
-                                </span>
-                            )}
-                        </div>
-                    )}
                 </div>
 
                 <div className="space-y-1.5">
