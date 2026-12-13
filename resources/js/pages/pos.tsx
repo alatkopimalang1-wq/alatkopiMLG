@@ -6228,25 +6228,41 @@ function PosContent({
                                             />
                                         )}
                                         <div className="min-w-0 flex-1">
-                                            <div className="flex flex-wrap items-center gap-1.5">
-                                                <h4 className="truncate text-sm leading-snug font-bold text-stone-900 dark:text-white">
-                                                    {item.product_name}
-                                                </h4>
-                                                {item.is_manual && (
-                                                    <span className="py-0.2 rounded border border-amber-300 bg-amber-100 px-1.5 text-[10px] font-extrabold text-amber-800 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
-                                                        Manual
-                                                    </span>
-                                                )}
-                                                {item.is_dp && (
-                                                    <span className="py-0.2 rounded border border-sky-300 bg-sky-100 px-1.5 text-[10px] font-extrabold text-sky-800 dark:border-sky-700 dark:bg-sky-950/60 dark:text-sky-300">
-                                                        DP
-                                                    </span>
-                                                )}
-                                                {item.id.startsWith('cybr-') && (
-                                                    <span className="py-0.2 rounded border border-emerald-300 bg-emerald-100 px-1.5 text-[10px] font-extrabold text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                                                        C.Y.B.R Blend
-                                                    </span>
-                                                )}
+                                            <div className="flex items-start justify-between gap-2">
+                                                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                                                    <h4 className="truncate text-sm leading-snug font-bold text-stone-900 dark:text-white">
+                                                        {item.product_name}
+                                                    </h4>
+                                                    {item.is_manual && (
+                                                        <span className="py-0.2 rounded border border-amber-300 bg-amber-100 px-1.5 text-[10px] font-extrabold text-amber-800 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+                                                            Manual
+                                                        </span>
+                                                    )}
+                                                    {item.is_dp && (
+                                                        <span className="py-0.2 rounded border border-sky-300 bg-sky-100 px-1.5 text-[10px] font-extrabold text-sky-800 dark:border-sky-700 dark:bg-sky-950/60 dark:text-sky-300">
+                                                            DP
+                                                        </span>
+                                                    )}
+                                                    {item.id.startsWith('cybr-') && (
+                                                        <span className="py-0.2 rounded border border-emerald-300 bg-emerald-100 px-1.5 text-[10px] font-extrabold text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                                                            C.Y.B.R Blend
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        updateQuantity(
+                                                            item.id,
+                                                            -item.quantity,
+                                                        )
+                                                    }
+                                                    className="shrink-0 cursor-pointer rounded-lg p-1 text-stone-400 transition hover:bg-rose-50 hover:text-rose-600 dark:text-stone-500 dark:hover:bg-rose-950/50 dark:hover:text-rose-400"
+                                                    title="Hapus produk ini dari keranjang"
+                                                    aria-label="Hapus produk"
+                                                >
+                                                    <Trash2 className="h-4 w-4" />
+                                                </button>
                                             </div>
                                             <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-stone-600 dark:text-stone-300">
                                                 {formatVariantLabel(item.variant_label) && (
@@ -6417,20 +6433,6 @@ function PosContent({
                                                         </span>
                                                     </button>
                                                 )}
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        updateQuantity(
-                                                            item.id,
-                                                            -item.quantity,
-                                                        )
-                                                    }
-                                                    className="flex cursor-pointer items-center gap-1 rounded border border-dashed border-rose-300 bg-rose-50/70 px-2 py-0.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 dark:border-rose-700/70 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/50"
-                                                    title="Hapus produk ini dari keranjang"
-                                                >
-                                                    <Trash2 className="h-3 w-3" />
-                                                    <span>Hapus</span>
-                                                </button>
                                             </div>
                                         </div>
 
