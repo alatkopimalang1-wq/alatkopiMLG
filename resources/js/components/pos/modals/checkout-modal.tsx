@@ -130,12 +130,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     const toDisplay = available.length > 0 ? available : allMethods;
 
     return (
-        <div className="pos-modal-overlay fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-3 sm:p-4">
-            <div className="pos-gpu-layer my-auto w-full max-w-lg space-y-4 rounded-2xl border border-stone-200 bg-white p-5 text-stone-900 shadow-2xl dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100">
-                <div className="flex items-center justify-between border-b border-stone-100 pb-3 dark:border-stone-800">
+        <div className="pos-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3">
+            <div className="pos-gpu-layer flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white text-stone-900 shadow-2xl dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100">
+                <div className="flex shrink-0 items-center justify-between border-b border-stone-100 px-4 py-2.5 dark:border-stone-800">
                     <div className="flex items-center gap-2">
-                        <Receipt className="h-5 w-5 text-brand-700 dark:text-amber-400" />
-                        <h3 className="text-base font-bold text-brand-950 dark:text-white">
+                        <Receipt className="h-4 w-4 text-brand-700 dark:text-amber-400" />
+                        <h3 className="text-sm font-bold text-brand-950 dark:text-white">
                             Pembayaran Kasir
                         </h3>
                     </div>
@@ -143,36 +143,39 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                         onClick={onClose}
                         className="cursor-pointer rounded-lg p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-200"
                     >
-                        <X className="h-5 w-5" />
+                        <X className="h-4 w-4" />
                     </button>
                 </div>
 
-                <div className="rounded-xl border border-brand-200 bg-brand-50 p-4 text-center dark:border-stone-700 dark:bg-stone-800/90">
-                    <span className="text-xs font-semibold text-brand-800 dark:text-amber-300">
+                <div className="flex-1 space-y-2.5 overflow-y-auto px-4 py-3">
+                <div className="rounded-xl border border-brand-200 bg-brand-50 px-3 py-2.5 text-center dark:border-stone-700 dark:bg-stone-800/90">
+                    <span className="text-[11px] font-semibold text-brand-800 dark:text-amber-300">
                         Total Tagihan
                     </span>
-                    <div className="mt-0.5 text-3xl font-black text-brand-950 dark:text-emerald-400">
+                    <div className="mt-0.5 text-2xl font-black text-brand-950 dark:text-emerald-400">
                         Rp {formatRp(totalAmount)}
                     </div>
-                    <div className="mt-1 flex flex-wrap items-center justify-center gap-3 text-xs">
-                        {discountAmount > 0 && (
-                            <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                                Diskon: -Rp {formatRp(discountAmount)}
-                            </span>
-                        )}
-                        {numericShippingCost > 0 && (
-                            <span className="font-semibold text-blue-700 dark:text-blue-400">
-                                Ongkir: +Rp {formatRp(numericShippingCost)}
-                            </span>
-                        )}
-                    </div>
+                    {(discountAmount > 0 || numericShippingCost > 0) && (
+                        <div className="mt-0.5 flex flex-wrap items-center justify-center gap-3 text-[11px]">
+                            {discountAmount > 0 && (
+                                <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                                    Diskon: -Rp {formatRp(discountAmount)}
+                                </span>
+                            )}
+                            {numericShippingCost > 0 && (
+                                <span className="font-semibold text-blue-700 dark:text-blue-400">
+                                    Ongkir: +Rp {formatRp(numericShippingCost)}
+                                </span>
+                            )}
+                        </div>
+                    )}
                 </div>
 
-                <div className="space-y-2">
-                    <label className="text-xs font-semibold text-stone-700 dark:text-stone-200">
+                <div className="space-y-1.5">
+                    <label className="text-[11px] font-semibold text-stone-700 dark:text-stone-200">
                         Metode Pembayaran:
                     </label>
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    <div className="grid grid-cols-4 gap-1.5">
                         {toDisplay.map((m) => {
                             const Icon = m.icon;
                             const isSelected = paymentMethod === m.id;
@@ -181,14 +184,14 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                                     key={m.id}
                                     type="button"
                                     onClick={() => setPaymentMethod(m.id)}
-                                    className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border p-2.5 text-xs font-semibold transition ${
+                                    className={`flex cursor-pointer flex-col items-center gap-1 rounded-lg border p-2 text-[11px] font-semibold transition ${
                                         isSelected
                                             ? 'border-brand-700 bg-brand-700 text-white shadow-xs dark:border-emerald-600 dark:bg-emerald-600'
                                             : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100 hover:text-brand-950 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700 dark:hover:text-white'
                                     }`}
                                 >
-                                    <Icon className="h-4 w-4" />
-                                    <span>{m.label}</span>
+                                    <Icon className="h-3.5 w-3.5" />
+                                    <span className="truncate">{m.label}</span>
                                 </button>
                             );
                         })}
@@ -196,13 +199,13 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 </div>
 
                 {paymentMethod === 'cash' && (
-                    <div className="space-y-3 rounded-xl border border-stone-200 bg-stone-50 p-3.5 dark:border-stone-700 dark:bg-stone-800/70">
+                    <div className="space-y-2 rounded-xl border border-stone-200 bg-stone-50 p-2.5 dark:border-stone-700 dark:bg-stone-800/70">
                         <div>
-                            <label className="text-xs font-semibold text-stone-700 dark:text-stone-200">
+                            <label className="text-[11px] font-semibold text-stone-700 dark:text-stone-200">
                                 Uang Tunai Diterima:
                             </label>
                             <div className="relative mt-1">
-                                <span className="absolute top-1/2 left-3 -translate-y-1/2 text-sm font-bold text-stone-400 dark:text-stone-400">
+                                <span className="absolute top-1/2 left-3 -translate-y-1/2 text-xs font-bold text-stone-400 dark:text-stone-400">
                                     Rp
                                 </span>
                                 <input
@@ -215,32 +218,32 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                                                 : parseFloat(e.target.value);
                                         setCashTendered(val);
                                     }}
-                                    className="w-full rounded-xl border border-stone-300 bg-white py-2.5 pr-4 pl-10 text-lg font-bold text-stone-900 focus:border-brand-600 focus:ring-1 focus:ring-brand-600 focus:outline-none dark:border-stone-700 dark:bg-stone-900 dark:text-white dark:focus:border-emerald-500"
+                                    className="w-full rounded-lg border border-stone-300 bg-white py-1.5 pr-3 pl-9 text-base font-bold text-stone-900 focus:border-brand-600 focus:ring-1 focus:ring-brand-600 focus:outline-none dark:border-stone-700 dark:bg-stone-900 dark:text-white dark:focus:border-emerald-500"
                                     placeholder="0"
                                     autoFocus
                                 />
                             </div>
                         </div>
 
-                        <div className="flex flex-wrap gap-1.5">
+                        <div className="flex flex-wrap gap-1">
                             {(quickCashOptions || []).map((opt) => (
                                 <button
                                     key={opt}
                                     type="button"
                                     onClick={() => setCashTendered(opt)}
-                                    className="cursor-pointer rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-stone-700 shadow-2xs transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-950 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700 dark:hover:text-white"
+                                    className="cursor-pointer rounded-md border border-stone-200 bg-white px-2 py-1 text-[10.5px] font-semibold text-stone-700 shadow-2xs transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-950 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700 dark:hover:text-white"
                                 >
                                     {opt === totalAmount ? 'Uang Pas' : `Rp ${formatRp(opt)}`}
                                 </button>
                             ))}
                         </div>
 
-                        <div className="flex items-center justify-between border-t border-stone-200 pt-2 text-sm dark:border-stone-700">
+                        <div className="flex items-center justify-between border-t border-stone-200 pt-1.5 text-xs dark:border-stone-700">
                             <span className="font-semibold text-stone-600 dark:text-stone-300">
                                 Kembalian:
                             </span>
                             <span
-                                className={`text-base font-black ${
+                                className={`text-sm font-black ${
                                     (cashChange || 0) > 0
                                         ? 'text-emerald-700 dark:text-emerald-400'
                                         : 'text-stone-800 dark:text-stone-300'
@@ -253,13 +256,13 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 )}
 
                 {paymentMethod === 'qris' && (
-                    <div className="space-y-2 rounded-xl border border-stone-200 bg-stone-50 p-4 text-center dark:border-stone-700 dark:bg-stone-800/70">
-                        <QrCode className="mx-auto h-12 w-12 text-brand-700 dark:text-emerald-400" />
-                        <p className="text-xs font-semibold text-stone-900 dark:text-stone-100">
+                    <div className="space-y-1 rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-center dark:border-stone-700 dark:bg-stone-800/70">
+                        <QrCode className="mx-auto h-7 w-7 text-brand-700 dark:text-emerald-400" />
+                        <p className="text-[11px] font-semibold text-stone-900 dark:text-stone-100">
                             {paymentForm?.qris_instructions ||
                                 'Tampilkan QRIS Kasir Alat Kopi Malang kepada Pelanggan'}
                         </p>
-                        <p className="text-[11px] text-stone-500 dark:text-stone-300">
+                        <p className="text-[10.5px] text-stone-500 dark:text-stone-300">
                             Total bayar:{' '}
                             <b className="text-brand-950 dark:text-emerald-400">
                                 Rp {formatRp(totalAmount)}
@@ -270,12 +273,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 )}
 
                 {paymentMethod === 'debit' && (
-                    <div className="space-y-2 rounded-xl border border-stone-200 bg-stone-50 p-4 text-center dark:border-stone-700 dark:bg-stone-800/70">
-                        <CreditCard className="mx-auto h-10 w-10 text-brand-700 dark:text-emerald-400" />
-                        <p className="text-xs font-semibold text-stone-900 dark:text-stone-100">
+                    <div className="space-y-1 rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-center dark:border-stone-700 dark:bg-stone-800/70">
+                        <CreditCard className="mx-auto h-7 w-7 text-brand-700 dark:text-emerald-400" />
+                        <p className="text-[11px] font-semibold text-stone-900 dark:text-stone-100">
                             Gesek / Tap Kartu pada Mesin EDC Kasir
                         </p>
-                        <p className="text-[11px] text-stone-500 dark:text-stone-300">
+                        <p className="text-[10.5px] text-stone-500 dark:text-stone-300">
                             Total bayar:{' '}
                             <b className="text-brand-950 dark:text-emerald-400">
                                 Rp {formatRp(totalAmount)}
@@ -286,14 +289,14 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 )}
 
                 {paymentMethod === 'bank_transfer' && (
-                    <div className="space-y-2 rounded-xl border border-stone-200 bg-stone-50 p-4 text-center dark:border-stone-700 dark:bg-stone-800/70">
-                        <Building2 className="mx-auto h-10 w-10 text-brand-700 dark:text-emerald-400" />
-                        <p className="text-xs font-semibold text-stone-900 dark:text-stone-100">
+                    <div className="space-y-1 rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-center dark:border-stone-700 dark:bg-stone-800/70">
+                        <Building2 className="mx-auto h-7 w-7 text-brand-700 dark:text-emerald-400" />
+                        <p className="text-[11px] font-semibold text-stone-900 dark:text-stone-100">
                             Rekening Transfer:{' '}
                             {paymentForm?.bank_info ||
                                 'BCA 123-456-7890 a/n Alat Kopi Malang'}
                         </p>
-                        <p className="text-[11px] text-stone-500 dark:text-stone-300">
+                        <p className="text-[10.5px] text-stone-500 dark:text-stone-300">
                             Nominal pas:{' '}
                             <b className="text-brand-950 dark:text-emerald-400">
                                 Rp {formatRp(totalAmount)}
@@ -314,7 +317,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     }}
                 />
 
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <div>
                         <label className="text-[11px] font-medium text-stone-600 dark:text-stone-300">
                             Nama Pelanggan (Opsional):
@@ -324,7 +327,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                             value={customerName}
                             onChange={(e) => setCustomerName(e.target.value)}
                             placeholder="Contoh: Kak Dika"
-                            className="mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs text-stone-900 focus:border-brand-600 focus:bg-white focus:outline-none dark:border-stone-700 dark:bg-stone-800 dark:text-white dark:focus:border-emerald-500 dark:focus:bg-stone-900"
+                            className="mt-1 w-full rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs text-stone-900 focus:border-brand-600 focus:bg-white focus:outline-none dark:border-stone-700 dark:bg-stone-800 dark:text-white dark:focus:border-emerald-500 dark:focus:bg-stone-900"
                         />
                     </div>
                     <div>
@@ -336,13 +339,13 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                             value={customerPhone}
                             onChange={(e) => setCustomerPhone(e.target.value)}
                             placeholder="0812xxxx"
-                            className="mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs text-stone-900 focus:border-brand-600 focus:bg-white focus:outline-none dark:border-stone-700 dark:bg-stone-800 dark:text-white dark:focus:border-emerald-500 dark:focus:bg-stone-900"
+                            className="mt-1 w-full rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs text-stone-900 focus:border-brand-600 focus:bg-white focus:outline-none dark:border-stone-700 dark:bg-stone-800 dark:text-white dark:focus:border-emerald-500 dark:focus:bg-stone-900"
                         />
                     </div>
                 </div>
 
                 {/* Pengiriman / Ongkir Option in Checkout Modal */}
-                <div className="space-y-2 rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-700 dark:bg-stone-800/60">
+                <div className="space-y-2 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 dark:border-stone-700 dark:bg-stone-800/60">
                     <div className="flex items-center justify-between">
                         <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-stone-800 select-none dark:text-stone-200">
                             <input
@@ -492,11 +495,13 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     </div>
                 )}
 
-                <div className="flex items-center gap-2 pt-2">
+                </div>
+
+                <div className="flex shrink-0 items-center gap-2 border-t border-stone-100 bg-stone-50/70 px-4 py-2.5 dark:border-stone-800 dark:bg-stone-900">
                     <button
                         type="button"
                         onClick={onClose}
-                        className="flex-1 cursor-pointer rounded-xl bg-stone-100 px-4 py-3 text-xs font-bold text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
+                        className="flex-1 cursor-pointer rounded-lg bg-stone-200/80 px-3 py-2.5 text-xs font-bold text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
                     >
                         Batal
                     </button>
@@ -504,7 +509,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                         type="button"
                         disabled={isSubmitting}
                         onClick={handleProcessCheckout}
-                        className="flex flex-2 cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 py-3 text-sm font-black text-white shadow-md transition hover:bg-brand-800 active:scale-95 disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                        className="flex flex-2 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-brand-700 px-3 py-2.5 text-xs font-black text-white shadow-md transition hover:bg-brand-800 active:scale-95 disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
                     >
                         {isSubmitting ? (
                             <span>Memproses...</span>
