@@ -124,6 +124,7 @@ import { ProductCard } from '@/components/pos/product-card';
 import { VariantPickerModal } from '@/components/pos/modals/variant-picker-modal';
 import { HoldOrderModal } from '@/components/pos/modals/hold-order-modal';
 import { SharePreBillModal } from '@/components/pos/modals/share-pre-bill-modal';
+import { prefetchPosCustomers } from '@/components/pos/customer-search-select';
 import { CartDiscountModal } from '@/components/pos/modals/cart-discount-modal';
 import { ItemDiscountModal } from '@/components/pos/modals/item-discount-modal';
 import { TempPriceModal } from '@/components/pos/modals/temp-price-modal';
@@ -914,11 +915,15 @@ function PosContent({
         }
     }, [initialCategories]);
 
-    // Pre-cache images on initial mount from cached products
+    // Pre-cache images & customer list on initial mount so first modal open has zero layout jump
     useEffect(() => {
         if (products.length > 0) {
             precacheProductImages(products);
         }
+        const t = setTimeout(() => {
+            void prefetchPosCustomers();
+        }, 800);
+        return () => clearTimeout(t);
     }, []);
 
     // Auto-cache catalog when updated or loaded (deferred so it never blocks UI clicks/scroll)

@@ -10,6 +10,34 @@ interface CustomerSearchSelectProps {
 
 let cachedCustomers: PosCustomer[] | null = null;
 let cachedCustomersAt = 0;
+let inflightCustomerFetch: Promise<PosCustomer[] | null> | null = null;
+
+export const prefetchPosCustomers = (): Promise<PosCustomer[] | null> => {
+    const now = Date.now();
+    if (cachedCustomers && now - cachedCustomersAt < 60_000) {
+        return Promise.resolve(cachedCustomers);
+    }
+    if (inflightCustomerFetch) {
+        return inflightCustomerFetch;
+    }
+    inflightCustomerFetch = fetch('/pos/customers', {
+        headers: { Accept: 'application/json' },
+    })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+            if (data && Array.isArray(data.customers)) {
+                cachedCustomers = data.customers;
+                cachedCustomersAt = Date.now();
+                return data.customers as PosCustomer[];
+            }
+            return null;
+        })
+        .catch(() => null)
+        .finally(() => {
+            inflightCustomerFetch = null;
+        });
+    return inflightCustomerFetch;
+};
 
 export const CustomerSearchSelect: React.FC<CustomerSearchSelectProps> = ({
     isOpen,
@@ -36,16 +64,11 @@ export const CustomerSearchSelect: React.FC<CustomerSearchSelectProps> = ({
             return;
         }
         let cancelled = false;
-        fetch('/pos/customers', { headers: { Accept: 'application/json' } })
-            .then((res) => (res.ok ? res.json() : null))
-            .then((data) => {
-                if (!cancelled && data && Array.isArray(data.customers)) {
-                    cachedCustomers = data.customers;
-                    cachedCustomersAt = Date.now();
-                    setSavedCustomers(data.customers);
-                }
-            })
-            .catch(() => {});
+        prefetchPosCustomers().then((list) => {
+            if (!cancelled && list) {
+                setSavedCustomers(list);
+            }
+        });
         return () => {
             cancelled = true;
         };
