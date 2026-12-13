@@ -1850,7 +1850,17 @@ function PosContent({
                         )),
             );
         }
-        return list;
+        // Ensure bundling products always appear at the bottom
+        const nonBundles: Product[] = [];
+        const bundles: Product[] = [];
+        for (const p of list) {
+            if (p.is_fixed_bundle) {
+                bundles.push(p);
+            } else {
+                nonBundles.push(p);
+            }
+        }
+        return [...nonBundles, ...bundles];
     }, [products, posCategories, selectedCategoryId, deferredSearchQuery]);
 
     const visibleProducts = useMemo(

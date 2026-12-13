@@ -2715,7 +2715,7 @@ class PosController extends Controller
                 ->get()
                 ->map(fn (FixedBundle $bundle) => $bundle->toPosArray());
 
-            return $fixedBundles->concat($products)->values();
+            return $products->concat($fixedBundles)->values();
         });
     }
 
