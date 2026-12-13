@@ -32,7 +32,7 @@ class SupplierResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::Truck;
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Katalog & Toko';
+    protected static string|\UnitEnum|null $navigationGroup = 'Pesanan';
 
     protected static ?string $navigationLabel = 'Daftar Suplier';
 
@@ -42,7 +42,7 @@ class SupplierResource extends Resource
 
     protected static ?string $slug = 'suplier';
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 6;
 
     protected static ?string $recordTitleAttribute = 'name';
 
