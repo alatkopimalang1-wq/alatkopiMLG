@@ -147,8 +147,9 @@ class MarketplaceProductMappingsTable
                         if (! $record->is_connected) {
                             if ($record->suggestedProduct) {
                                 $parts = ['Preview (Menunggu Persetujuan)'];
-                                if ($record->suggestedVariant?->label) {
-                                    $parts[] = "Varian: {$record->suggestedVariant->label}";
+                                $suggestedVar = \App\Support\VariantHelper::formatLabel($record->suggestedVariant?->label);
+                                if ($suggestedVar !== '') {
+                                    $parts[] = "Varian: {$suggestedVar}";
                                 }
                                 if ($record->suggestedVariant?->sku) {
                                     $parts[] = "SKU: {$record->suggestedVariant->sku}";
@@ -165,8 +166,9 @@ class MarketplaceProductMappingsTable
                             return 'Paket Bundling • ' . $bundle->items->map(fn ($i) => max(1, (int) $i->quantity) . 'x ' . ($i->product?->name ?? 'Produk'))->implode(', ');
                         }
                         $parts = [];
-                        if ($record->variant?->label) {
-                            $parts[] = "Varian: {$record->variant->label}";
+                        $varLabel = \App\Support\VariantHelper::formatLabel($record->variant?->label);
+                        if ($varLabel !== '') {
+                            $parts[] = "Varian: {$varLabel}";
                         }
                         if ($record->variant?->sku) {
                             $parts[] = "SKU: {$record->variant->sku}";

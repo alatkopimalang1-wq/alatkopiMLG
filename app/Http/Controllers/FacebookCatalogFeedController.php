@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Support\VariantHelper;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 
@@ -99,11 +100,13 @@ class FacebookCatalogFeedController extends Controller
             $productDescription = strip_tags($product->getTranslation('description', 'id') ?: ($product->short_description ?: $productName));
             $productLink = $appUrl . '/shop/' . $product->slug;
             $primaryImage = $this->getProductPrimaryImage($product, $appUrl);
+            $brandName = trim((string) ($product->origin ?: '')) ?: 'Alat Kopi Malang';
 
             if ($product->variants->isNotEmpty()) {
                 foreach ($product->variants as $variant) {
                     $variantId = $variant->sku && trim($variant->sku) !== '' ? trim($variant->sku) : (string) $variant->id;
-                    $variantTitle = $productName . ($variant->label ? ' - ' . $variant->label : '');
+                    $formattedVar = VariantHelper::formatLabel($variant->label);
+                    $variantTitle = $productName . ($formattedVar !== '' ? ' - ' . $formattedVar : '');
                     $price = number_format((float) ($variant->price ?: 0), 2, '.', '') . ' IDR';
                     
                     $isOutOfStock = ($variant->stock_status === 'out_of_stock' || $product->stock_status === 'out_of_stock');
@@ -120,7 +123,7 @@ class FacebookCatalogFeedController extends Controller
                     $xml .= '      <g:description><![CDATA[' . mb_substr($productDescription, 0, 4900) . "]]></g:description>\n";
                     $xml .= '      <g:link>' . htmlspecialchars($productLink, ENT_XML1, 'UTF-8') . "</g:link>\n";
                     $xml .= '      <g:image_link>' . htmlspecialchars($variantImage, ENT_XML1, 'UTF-8') . "</g:image_link>\n";
-                    $xml .= "      <g:brand>Sanubari Coffee Roastery</g:brand>\n";
+                    $xml .= '      <g:brand>' . htmlspecialchars($brandName, ENT_XML1, 'UTF-8') . "</g:brand>\n";
                     $xml .= "      <g:condition>new</g:condition>\n";
                     $xml .= '      <g:availability>' . $availability . "</g:availability>\n";
                     $xml .= '      <g:price>' . $price . "</g:price>\n";
@@ -139,7 +142,7 @@ class FacebookCatalogFeedController extends Controller
                 $xml .= '      <g:description><![CDATA[' . mb_substr($productDescription, 0, 4900) . "]]></g:description>\n";
                 $xml .= '      <g:link>' . htmlspecialchars($productLink, ENT_XML1, 'UTF-8') . "</g:link>\n";
                 $xml .= '      <g:image_link>' . htmlspecialchars($primaryImage, ENT_XML1, 'UTF-8') . "</g:image_link>\n";
-                $xml .= "      <g:brand>Sanubari Coffee Roastery</g:brand>\n";
+                $xml .= '      <g:brand>' . htmlspecialchars($brandName, ENT_XML1, 'UTF-8') . "</g:brand>\n";
                 $xml .= "      <g:condition>new</g:condition>\n";
                 $xml .= '      <g:availability>' . $availability . "</g:availability>\n";
                 $xml .= '      <g:price>' . $price . "</g:price>\n";
@@ -186,11 +189,13 @@ class FacebookCatalogFeedController extends Controller
             $productDescription = strip_tags($product->getTranslation('description', 'id') ?: ($product->short_description ?: $productName));
             $productLink = $appUrl . '/shop/' . $product->slug;
             $primaryImage = $this->getProductPrimaryImage($product, $appUrl);
+            $brandName = trim((string) ($product->origin ?: '')) ?: 'Alat Kopi Malang';
 
             if ($product->variants->isNotEmpty()) {
                 foreach ($product->variants as $variant) {
                     $variantId = $variant->sku && trim($variant->sku) !== '' ? trim($variant->sku) : (string) $variant->id;
-                    $variantTitle = $productName . ($variant->label ? ' - ' . $variant->label : '');
+                    $formattedVar = VariantHelper::formatLabel($variant->label);
+                    $variantTitle = $productName . ($formattedVar !== '' ? ' - ' . $formattedVar : '');
                     $price = number_format((float) ($variant->price ?: 0), 2, '.', '') . ' IDR';
                     $availability = ($variant->stock_status === 'out_of_stock' || $product->stock_status === 'out_of_stock') ? 'out_of_stock' : 'in_stock';
                     
@@ -207,7 +212,7 @@ class FacebookCatalogFeedController extends Controller
                         $price,
                         $productLink,
                         $variantImage,
-                        'Sanubari Coffee Roastery',
+                        $brandName,
                         (string) $product->id,
                         'Food, Beverages & Tobacco > Beverages > Coffee',
                         'food > beverages > coffee',
@@ -227,7 +232,7 @@ class FacebookCatalogFeedController extends Controller
                     $price,
                     $productLink,
                     $primaryImage,
-                    'Sanubari Coffee Roastery',
+                    $brandName,
                     (string) $product->id,
                     'Food, Beverages & Tobacco > Beverages > Coffee',
                     'food > beverages > coffee',
