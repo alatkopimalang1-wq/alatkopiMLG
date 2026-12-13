@@ -64,9 +64,10 @@ class SyncCustomersAndSuppliersCommand extends Command
                 }
             });
 
-        // 2. From existing orders (excluding generic placeholders)
+        // 2. From existing POS orders only (do not auto-import website checkout customers)
         $ignoredNames = ['pelanggan kasir', 'pelanggan toko', 'pelanggan', 'pelanggan website', 'guest', '-'];
         Order::query()
+            ->where('order_number', 'like', 'POS-%')
             ->whereNotNull('customer_name')
             ->orderByDesc('id')
             ->chunkById(200, function ($orders) use (&$custCount, $ignoredNames) {
