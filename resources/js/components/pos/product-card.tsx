@@ -23,7 +23,7 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
     return (
         <div
             onClick={() => onClick(product)}
-            className={`pos-product-card-perf group relative flex touch-pan-y cursor-pointer flex-col rounded-xl border border-stone-200/90 bg-white text-left shadow-2xs transition-colors duration-150 hover:border-brand-600/70 hover:shadow-md dark:border-stone-800 dark:bg-stone-900 dark:hover:border-brand-500 ${
+            className={`pos-product-card-perf group relative flex touch-pan-y cursor-pointer flex-col rounded-xl border border-stone-200/90 bg-white text-left shadow-2xs hover:border-brand-600/70 dark:border-stone-800 dark:bg-stone-900 dark:hover:border-brand-500 ${
                 gridDensity === 'compact'
                     ? 'p-1.5 sm:p-2'
                     : gridDensity === 'comfortable'
@@ -59,7 +59,7 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
                     loading="lazy"
                 />
                 {product.is_out_of_stock ? (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/65 backdrop-blur-[1px]">
+                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/65">
                         <span className="rounded border border-white/30 bg-black/90 px-2 py-0.5 text-[10px] font-black tracking-widest text-white uppercase shadow-md">
                             HABIS
                         </span>

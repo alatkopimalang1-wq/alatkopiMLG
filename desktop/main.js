@@ -15,10 +15,13 @@ let mainWindow = null;
 let tray = null;
 let isQuitting = false;
 
-// 3. Command line switches for disk caching and speed
+// 3. Command line switches for disk caching, GPU acceleration, and smooth scrolling
 app.commandLine.appendSwitch('disk-cache-size', '1073741824'); // 1 GB cache for scripts, styles, images
 app.commandLine.appendSwitch('disable-http-cache', 'false');
 app.commandLine.appendSwitch('enable-features', 'NetworkService,NetworkServiceInProcess');
+app.commandLine.appendSwitch('enable-gpu-rasterization');
+app.commandLine.appendSwitch('enable-zero-copy');
+app.commandLine.appendSwitch('ignore-gpu-blocklist');
 
 function createWindow() {
     const ses = session.fromPartition('persist:pos_akm');

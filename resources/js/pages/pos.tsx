@@ -620,30 +620,66 @@ export const normalizePosProduct = (p: any): Product => {
  * Pre-cache product images into Service Worker / Browser Cache API
  * so that they load instantaneously without downloading again on app restart.
  */
+let isPrecachingImages = false;
+const precachedImageUrls = new Set<string>();
+
 export const precacheProductImages = async (productList: Product[]) => {
-    if (typeof window === 'undefined' || !('caches' in window)) return;
-    try {
-        const cache = await caches.open('sanubari-pos-static-v7');
-        for (const p of productList) {
-            if (
-                p.image &&
-                !p.image.endsWith('/brand/logo-circle.png') &&
-                (p.image.startsWith('/storage/') || p.image.startsWith('/'))
-            ) {
-                const match = await cache.match(p.image);
-                if (!match) {
-                    fetch(p.image)
-                        .then((res) => {
-                            if (res && res.status === 200) {
-                                cache.put(p.image, res);
-                            }
-                        })
-                        .catch(() => {});
+    if (typeof window === 'undefined' || !('caches' in window) || isPrecachingImages) return;
+    isPrecachingImages = true;
+
+    const run = async () => {
+        try {
+            const cache = await caches.open('sanubari-pos-static-v7');
+            const urls: string[] = [];
+            for (const p of productList) {
+                if (
+                    p.image &&
+                    !p.image.endsWith('/brand/logo-circle.png') &&
+                    (p.image.startsWith('/storage/') || p.image.startsWith('/')) &&
+                    !precachedImageUrls.has(p.image)
+                ) {
+                    precachedImageUrls.add(p.image);
+                    urls.push(p.image);
                 }
             }
+
+            // Batch in small chunks of 4 so we never starve UI rendering or network
+            const batchSize = 4;
+            for (let i = 0; i < urls.length; i += batchSize) {
+                const batch = urls.slice(i, i + batchSize);
+                await Promise.all(
+                    batch.map(async (url) => {
+                        try {
+                            const match = await cache.match(url);
+                            if (!match) {
+                                const res = await fetch(url);
+                                if (res && res.status === 200) {
+                                    await cache.put(url, res);
+                                }
+                            }
+                        } catch {
+                            // Ignore individual image fetch failure
+                        }
+                    }),
+                );
+                await new Promise((r) => setTimeout(r, 80));
+            }
+        } catch {
+            // Silently continue if cache API is restricted
+        } finally {
+            isPrecachingImages = false;
         }
-    } catch {
-        // Silently continue if cache API is restricted
+    };
+
+    const ric = (window as any).requestIdleCallback;
+    if (typeof ric === 'function') {
+        ric(() => {
+            void run();
+        }, { timeout: 2500 });
+    } else {
+        setTimeout(() => {
+            void run();
+        }, 1200);
     }
 };
 
@@ -885,22 +921,31 @@ function PosContent({
         }
     }, []);
 
-    // Auto-cache catalog when updated or loaded
+    // Auto-cache catalog when updated or loaded (deferred so it never blocks UI clicks/scroll)
     useEffect(() => {
         if (typeof window === 'undefined') return;
         if (products.length > 0 || categories.length > 0) {
-            try {
-                localStorage.setItem(
-                    POS_CACHED_CATALOG_STORAGE_KEY,
-                    JSON.stringify({
-                        products,
-                        categories,
-                        updated_at: new Date().toISOString(),
-                    }),
-                );
-            } catch (e) {
-                console.error('Failed to cache catalog:', e);
+            const writeCache = () => {
+                try {
+                    localStorage.setItem(
+                        POS_CACHED_CATALOG_STORAGE_KEY,
+                        JSON.stringify({
+                            products,
+                            categories,
+                            updated_at: new Date().toISOString(),
+                        }),
+                    );
+                } catch (e) {
+                    console.error('Failed to cache catalog:', e);
+                }
+            };
+            const ric = (window as any).requestIdleCallback;
+            if (typeof ric === 'function') {
+                const id = ric(writeCache, { timeout: 1500 });
+                return () => (window as any).cancelIdleCallback?.(id);
             }
+            const t = setTimeout(writeCache, 150);
+            return () => clearTimeout(t);
         }
     }, [products, categories]);
 
