@@ -32,16 +32,16 @@ jobs:
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
-      - name: Build APK with Gradle
+      - name: Build Release APK with Gradle
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          ./gradlew assembleRelease --no-daemon --stacktrace
 
       - name: Copy and Rename APK
         run: |
           mkdir -p build-output
-          cp android/app/build/outputs/apk/debug/app-debug.apk build-output/POS-AKM.apk
+          cp android/app/build/outputs/apk/release/app-release.apk build-output/POS-AKM.apk
           echo "APK successfully built:"
           ls -lh build-output/
 
