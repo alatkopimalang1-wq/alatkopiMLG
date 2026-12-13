@@ -59,8 +59,13 @@ class PosCashFlow extends Model
             'kebersihan' => 'Kebersihan & Keperluan Toko',
             'transport' => 'Transport / Logistik',
             'gaji' => 'Upah & Gaji Kasir/Barista',
+            'listrik_air' => 'Listrik, Air & Utilitas',
+            'sewa' => 'Sewa Tempat / Ruko',
+            'internet' => 'Internet & Telepon',
+            'iklan_marketing' => 'Iklan & Marketing',
+            'pajak_perizinan' => 'Pajak, Iuran & Perizinan',
             'lainnya' => 'Pengeluaran Lainnya',
-            default => ucfirst(str_replace('_', ' ', $this->category)),
+            default => ucfirst(str_replace('_', ' ', (string) $this->category)),
         };
     }
 }
