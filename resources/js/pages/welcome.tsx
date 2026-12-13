@@ -230,7 +230,6 @@ export default function Welcome({
     const recScrollRef = useRef<HTMLDivElement>(null);
     const larisScrollRef = useRef<HTMLDivElement>(null);
     const articleScrollRef = useRef<HTMLDivElement>(null);
-    const placeScrollRef = useRef<HTMLDivElement>(null);
 
     // Scroll helpers for carousels
     const scrollRec = (direction: 'left' | 'right') => {
@@ -243,12 +242,6 @@ export default function Welcome({
         if (!articleScrollRef.current) return;
         const offset = direction === 'left' ? -340 : 340;
         articleScrollRef.current.scrollBy({ left: offset, behavior: 'smooth' });
-    };
-
-    const scrollPlace = (direction: 'left' | 'right') => {
-        if (!placeScrollRef.current) return;
-        const offset = direction === 'left' ? -340 : 340;
-        placeScrollRef.current.scrollBy({ left: offset, behavior: 'smooth' });
     };
 
     // Video controls state & ref
@@ -521,81 +514,6 @@ export default function Welcome({
 
         return defaultCategoryMenuItems;
     }, [settings?.home_category_menu_items, defaultCategoryMenuItems]);
-
-    // Sanubari Place / Space Experiences (Showroom, Slow Bar, Roastery, Cupping)
-    const defaultPlaceItems = [
-        {
-            id: 'place-slowbar',
-            badge: 'Slow Bar & Tasting',
-            subBadge: '09.00 – 23.00 WIB',
-            title: 'Slow Bar & Manual Brew Experience',
-            desc: 'Cicipi kalibrasi seduhan manual filter V60, Aeropress, dan Kalita Wave langsung di hadapan barista dari biji kopi sangrai minggu ini.',
-            href: '/kunjungi',
-            coverImage:
-                'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=800&q=80',
-            actionText: 'Kunjungi Slow Bar',
-        },
-        {
-            id: 'place-showroom',
-            badge: 'Alat Kopi Malang',
-            subBadge: 'Gedung Sanubari Lt. 1',
-            title: 'Equipment & Commercial Espresso Showroom',
-            desc: 'Kolaborasi dengan Alat Kopi Malang: coba langsung mesin espresso komersial, grinder Mahlkönig/Eureka, dripper, dan timbangan digital.',
-            href: '/kunjungi',
-            coverImage:
-                'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=800&q=80',
-            actionText: 'Eksplorasi Showroom',
-        },
-        {
-            id: 'place-roastery',
-            badge: 'Roasting Room',
-            subBadge: 'Live Roasting',
-            title: 'Laboratorium Roastery & Kurva Digital',
-            desc: 'Pusat sangrai presisi biji kopi lereng Gunung Kawi dengan mesin sangrai berteknologi kurva digital untuk konsistensi profil rasa terbaik.',
-            href: '/tentang',
-            coverImage:
-                'https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop&w=800&q=80',
-            actionText: 'Tentang Roastery',
-        },
-        {
-            id: 'place-cupping',
-            badge: 'Sensory Lab',
-            subBadge: 'Public Cupping',
-            title: 'Sensory Room & Weekly Public Cupping',
-            desc: 'Ruang kalibrasi rasa standar SCA untuk uji sensorik batch baru, cupping bersama roaster, dan workshop seduh terbuka.',
-            href: '/acara',
-            coverImage:
-                'https://images.unsplash.com/photo-1518832553480-cd0e625ed3e6?auto=format&fit=crop&w=800&q=80',
-            actionText: 'Jadwal Acara & Cupping',
-        },
-        {
-            id: 'place-beans-bar',
-            badge: 'Beans Dispensary',
-            subBadge: 'Fresh Roast On-Demand',
-            title: 'Beans Bar & Gilingan Presisi Sesuai Alat',
-            desc: 'Pilih biji kopi langsung dari toples sangrai segar, konsultasikan profil rasa, dan dapatkan gilingan pas untuk alat seduh di rumah Anda.',
-            href: '/shop',
-            coverImage:
-                'https://images.unsplash.com/photo-1587734195503-904fca47e0e9?auto=format&fit=crop&w=800&q=80',
-            actionText: 'Beli Biji Kopi',
-        },
-        {
-            id: 'place-b2b',
-            badge: 'B2B & Wholesale',
-            subBadge: 'Konsultasi Kedai',
-            title: 'Lounge Kemitraan & Custom Blending C.Y.B.R',
-            desc: 'Ruang diskusi hangat untuk pemilik kedai kopi dan horeka untuk mencicipi racikan houseblend kustom serta negosiasi pasokan grosir.',
-            href: '/wholesale',
-            coverImage:
-                'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=800&q=80',
-            actionText: 'Konsultasi Kemitraan',
-        },
-    ];
-
-    const placeItems =
-        settings?.home_place_items && settings.home_place_items.length > 0
-            ? settings.home_place_items
-            : defaultPlaceItems;
 
     const renderPromoBanner = (
         enableVal: unknown,
@@ -908,114 +826,6 @@ export default function Welcome({
                                     className="w-[165px] flex-shrink-0 snap-start sm:w-[280px]"
                                 />
                             ))}
-                    </div>
-                </section>
-
-                {/* ============================================================== */}
-                {/* 2.5 RUANG & PENGALAMAN SANUBARI (Place Slider above Laris Manis)*/}
-                {/* Editorial cards showcasing Roastery, Showroom, Slow Bar, etc.  */}
-                {/* ============================================================== */}
-                <section className="mx-auto w-full max-w-7xl overflow-hidden px-4 sm:px-6 lg:px-8">
-                    <div className="mb-4 flex items-center justify-between sm:mb-6">
-                        <div>
-                            <div className="mb-1 flex items-center gap-2">
-                                <span className="rounded-full bg-accent-copper/15 px-2.5 py-0.5 text-[11px] font-bold tracking-wider text-accent-copper uppercase">
-                                    Ruang & Suasana
-                                </span>
-                            </div>
-                            <h2 className="text-xl font-bold text-brand-950 sm:text-2xl">
-                                {settings?.home_place_title ||
-                                    'Roastery & Showroom Sanubari'}
-                            </h2>
-                            <p className="mt-0.5 text-xs text-brand-700 sm:text-sm">
-                                {settings?.home_place_subtitle ||
-                                    'Kunjungi slow bar, uji coba mesin espresso, dan rasakan atmosfer sangrai lereng Kawi di Kota Malang'}
-                            </p>
-                        </div>
-
-                        <div className="flex items-center gap-2 sm:gap-3">
-                            <Link
-                                href="/kunjungi"
-                                className="hidden items-center gap-1 text-xs font-bold text-brand-800 transition-colors hover:text-accent-copper sm:inline-flex"
-                            >
-                                <span>Kunjungi Showroom</span>
-                                <ArrowRight className="h-3.5 w-3.5" />
-                            </Link>
-
-                            {/* Navigation Arrows */}
-                            <div className="hidden items-center gap-2 sm:flex">
-                                <button
-                                    type="button"
-                                    onClick={() => scrollPlace('left')}
-                                    aria-label="Geser ruang ke kiri"
-                                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-sand-200/60 text-brand-900 transition-transform hover:bg-sand-200 active:scale-95 sm:h-9 sm:w-9"
-                                >
-                                    <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" />
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => scrollPlace('right')}
-                                    aria-label="Geser ruang ke kanan"
-                                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-sand-200/60 text-brand-900 transition-transform hover:bg-sand-200 active:scale-95 sm:h-9 sm:w-9"
-                                >
-                                    <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5" />
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Horizontal Scrolling Track */}
-                    <div
-                        ref={placeScrollRef}
-                        className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pt-1 pb-4 sm:gap-6"
-                    >
-                        {placeItems.map((item) => (
-                            <Link
-                                key={item.id}
-                                href={item.href}
-                                className="group flex w-[270px] flex-shrink-0 snap-start flex-col justify-between overflow-hidden rounded-2xl border border-sand-200 bg-white shadow-xs transition-all duration-300 hover:shadow-xl sm:w-[320px] sm:rounded-3xl"
-                            >
-                                <div>
-                                    <div className="relative aspect-16/10 overflow-hidden bg-cream-50">
-                                        <img
-                                            src={resolveImageUrl(
-                                                item.coverImage,
-                                            )}
-                                            alt={item.title}
-                                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                                            loading="lazy"
-                                        />
-                                    </div>
-
-                                    <div className="space-y-2 p-4 sm:p-5">
-                                        <h3 className="line-clamp-2 text-sm leading-snug font-bold text-brand-950 transition-colors group-hover:text-accent-copper sm:text-base">
-                                            {item.title}
-                                        </h3>
-                                        <p className="line-clamp-2 text-xs leading-relaxed text-brand-600">
-                                            {item.desc}
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <div className="border-sand-100 flex items-center justify-between border-t bg-cream-50/80 px-4 py-3 text-xs font-bold text-brand-800 transition-colors group-hover:text-accent-copper sm:px-5">
-                                    <span>{item.actionText}</span>
-                                    <div className="flex h-6 w-6 items-center justify-center rounded-full bg-sand-200/70 transition-colors group-hover:bg-accent-copper group-hover:text-white">
-                                        <ArrowRight className="h-3.5 w-3.5" />
-                                    </div>
-                                </div>
-                            </Link>
-                        ))}
-                    </div>
-
-                    {/* Mobile "Kunjungi Showroom" Link */}
-                    <div className="flex justify-center pt-3 sm:hidden">
-                        <Link
-                            href="/kunjungi"
-                            className="inline-flex items-center gap-1 text-xs font-bold text-brand-800 transition-colors hover:text-accent-copper"
-                        >
-                            <span>Eksplorasi Roastery & Showroom Malang</span>
-                            <ArrowRight className="h-3.5 w-3.5" />
-                        </Link>
                     </div>
                 </section>
 
