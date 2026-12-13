@@ -131,7 +131,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
     return (
         <div className="pos-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3">
-            <div className="pos-gpu-layer flex max-h-[85vh] w-full max-w-sm flex-col overflow-hidden rounded-xl border border-stone-200 bg-white text-stone-900 shadow-2xl dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100">
+            <div className="pos-gpu-layer flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-stone-200 bg-white text-stone-900 shadow-2xl dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100">
                 <div className="flex shrink-0 items-center justify-between border-b border-stone-100 px-3.5 py-2 dark:border-stone-800">
                     <div className="flex items-center gap-1.5">
                         <Receipt className="h-4 w-4 text-brand-700 dark:text-amber-400" />
