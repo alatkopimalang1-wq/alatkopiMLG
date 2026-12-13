@@ -189,6 +189,7 @@ class EquipmentBundle extends Model
             'stock_status' => 'in_stock',
             'is_out_of_stock' => false,
             'is_bundle' => true,
+            'bundle_type' => 'custom',
             'bundle_url' => "/paket-bundling/{$this->slug}",
             'slots_count' => $slotsCount,
             'max_discount_percent' => $maxDiscountPercent,

@@ -67,6 +67,7 @@ export interface Product {
     preorder_dp_percent?: number;
     is_flash_sale?: boolean;
     is_bundle?: boolean;
+    bundle_type?: 'fixed' | 'custom';
     bundle_url?: string | null;
     slots_count?: number;
     max_discount_percent?: number;

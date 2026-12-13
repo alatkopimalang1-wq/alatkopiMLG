@@ -51,6 +51,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     }>().props;
 
     const isBundle = Boolean(product.is_bundle);
+    const isFixedBundle =
+        isBundle &&
+        (product.bundle_type === 'fixed' ||
+            Boolean(product.bundle_url?.startsWith('/produk-bundling/')));
+    const bundleCtaLabel = isFixedBundle ? 'Lihat Paket' : 'Atur Paket';
     const productHref =
         isBundle && product.bundle_url
             ? product.bundle_url
@@ -238,7 +243,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                             className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-brand-700 px-3 py-2 text-[12.5px] font-bold text-white shadow-xs transition-colors hover:bg-brand-800 active:bg-brand-900 sm:text-xs"
                         >
                             <ShoppingBag className="h-4 w-4 stroke-[2.2]" />
-                            <span>{isBundle ? 'Atur Paket' : '+ Keranjang'}</span>
+                            <span>{isBundle ? bundleCtaLabel : '+ Keranjang'}</span>
                         </Link>
                     )}
                 </div>
@@ -380,7 +385,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                         className="flex items-center gap-1.5 rounded-full bg-brand-900 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-brand-950 active:scale-95"
                     >
                         <ShoppingBag className="h-4 w-4" />
-                        <span>{isBundle ? 'Atur Paket' : 'Pilih'}</span>
+                        <span>{isBundle ? bundleCtaLabel : 'Pilih'}</span>
                     </Link>
                 )}
             </div>

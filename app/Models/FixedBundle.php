@@ -221,6 +221,7 @@ class FixedBundle extends Model
             'stock_status' => $isOutOfStock ? 'out_of_stock' : 'in_stock',
             'is_out_of_stock' => $isOutOfStock,
             'is_bundle' => true,
+            'bundle_type' => 'fixed',
             'bundle_url' => "/produk-bundling/{$this->slug}",
             'slots_count' => $itemsCount,
             'max_discount_percent' => $discountPct,

@@ -37,36 +37,41 @@ class ShopController extends Controller
         $sort = (string) $request->input('sort', 'featured');
 
         $selectedCategory = $catSlug !== '' ? Category::where('slug', $catSlug)->first() : null;
-        $isBundleCategory = $selectedCategory !== null
+        $isFixedBundleFilter = $catSlug === 'paket-bundling' || $series === 'paket-bundling';
+        $isCustomBundleCategory = $selectedCategory !== null
+            && $catSlug !== 'paket-bundling'
+            && $catSlug !== 'paket-custom-bundling'
             && EquipmentBundle::active()->where('category_id', $selectedCategory->id)->exists();
+        $isCustomBundleFilter = $catSlug === 'paket-custom-bundling' || $isCustomBundleCategory;
 
-        $isBundleFilter = in_array($catSlug, ['paket-bundling', 'paket-custom-bundling'], true)
-            || $series === 'paket-bundling'
-            || $isBundleCategory;
-        $includeBundles = $isBundleFilter || (empty($catSlug) && empty($series) && (empty($brand) || $brand === 'all') && $preorder !== 'preorder');
+        $isBundleFilter = $isFixedBundleFilter || $isCustomBundleFilter;
+        $includeAllBundles = empty($catSlug) && empty($series) && (empty($brand) || $brand === 'all') && $preorder !== 'preorder';
 
         $bundleCards = collect();
-        if ($includeBundles) {
-            $bundleQuery = EquipmentBundle::active()
-                ->with(['category', 'slots.category', 'slots.items.variant'])
-                ->orderBy('sort_order')
-                ->orderByDesc('id');
+        if ($isBundleFilter || $includeAllBundles) {
+            $customCards = collect();
+            if ($isCustomBundleFilter || $includeAllBundles) {
+                $bundleQuery = EquipmentBundle::active()
+                    ->with(['category', 'slots.category', 'slots.items.variant'])
+                    ->orderBy('sort_order')
+                    ->orderByDesc('id');
 
-            if ($isBundleCategory && $selectedCategory) {
-                $bundleQuery->where('category_id', $selectedCategory->id);
+                if ($isCustomBundleCategory && $selectedCategory) {
+                    $bundleQuery->where('category_id', $selectedCategory->id);
+                }
+
+                if ($search !== '') {
+                    $bundleQuery->where(function ($bq) use ($search) {
+                        $bq->where('name', 'like', "%{$search}%")
+                            ->orWhere('description', 'like', "%{$search}%");
+                    });
+                }
+
+                $customCards = $bundleQuery->get()->map(fn (EquipmentBundle $b) => $b->toProductCardArray());
             }
-
-            if ($search !== '') {
-                $bundleQuery->where(function ($bq) use ($search) {
-                    $bq->where('name', 'like', "%{$search}%")
-                        ->orWhere('description', 'like', "%{$search}%");
-                });
-            }
-
-            $customCards = $bundleQuery->get()->map(fn (EquipmentBundle $b) => $b->toProductCardArray());
 
             $fixedCards = collect();
-            if ($catSlug === '' || $catSlug === 'paket-bundling' || $series === 'paket-bundling') {
+            if ($isFixedBundleFilter || $includeAllBundles) {
                 $fixedQuery = FixedBundle::active()
                     ->with(['items.product.primaryImage', 'items.variant'])
                     ->orderBy('sort_order')
