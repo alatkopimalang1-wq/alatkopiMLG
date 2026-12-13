@@ -846,7 +846,11 @@ function PosContent({
                 console.error('Failed reading cached categories:', e);
             }
         }
-        return initialCategories || [];
+        return Array.isArray(initialCategories)
+            ? initialCategories
+            : (initialCategories && typeof initialCategories === 'object'
+                ? Object.values(initialCategories)
+                : []);
     });
 
     // Background sync from server props: only update if data actually changed
@@ -1743,6 +1747,9 @@ function PosContent({
 
     // Main / parent categories only on POS
     const posCategories = useMemo(() => {
+        if (!Array.isArray(categories)) {
+            return [];
+        }
         return categories.filter((c) => c.parent_id === null || c.parent_id === undefined);
     }, [categories]);
 

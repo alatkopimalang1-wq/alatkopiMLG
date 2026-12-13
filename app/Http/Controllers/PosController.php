@@ -2741,7 +2741,7 @@ class PosController extends Controller
                 'icon' => $c->icon,
                 'parent_id' => $c->parent_id,
                 'child_ids' => $c->children->pluck('id')->values()->all(),
-            ]);
+            ])->values()->all();
         });
     }
 
