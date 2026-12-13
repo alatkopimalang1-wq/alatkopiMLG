@@ -19,6 +19,7 @@ use App\Services\PosProfitLossExcelService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -55,7 +56,7 @@ class PosController extends Controller
             ->whereDate('created_at', now()->format('Y-m-d'))
             ->latest('created_at')
             ->take(50)
-            ->with('items')
+            ->with(['items.serials'])
             ->get()
             ->map(fn (Order $o) => [
                 'id' => $o->id,
@@ -575,6 +576,8 @@ class PosController extends Controller
                 $itemSerialMap[$createdItem->id] = $recordedSerials;
             }
 
+            Cache::forget('pos_products_catalog_v1');
+
             return response()->json([
                 'success' => true,
                 'message' => 'Transaksi POS berhasil dicatat.',
@@ -901,6 +904,8 @@ class PosController extends Controller
     {
         $user = $request->user();
         if (! $user || (! $user->isAdmin() && ! $user->isOwner())) {
+            Cache::forget('pos_products_catalog_v1');
+
             return response()->json([
                 'success' => false,
                 'message' => 'Laporan laba rugi hanya dapat diakses oleh akun Admin dan Owner.',
@@ -1450,6 +1455,8 @@ class PosController extends Controller
     {
         $user = $request->user();
         if (! $user || ! $user->isOwner()) {
+            Cache::forget('pos_products_catalog_v1');
+
             return response()->json([
                 'success' => false,
                 'message' => 'Hanya akun Owner yang memiliki wewenang untuk menghapus data pengeluaran / arus kas.',
@@ -1598,7 +1605,9 @@ class PosController extends Controller
             $estimatedDrawerCash = $cashSales + $cashIn - $cashOut + $exNet;
 
             if ((float) $validated['amount'] > $estimatedDrawerCash) {
-                return response()->json([
+                Cache::forget('pos_products_catalog_v1');
+
+            return response()->json([
                     'success' => false,
                     'message' => 'Estimasi Kas di Laci (Rp ' . number_format(max(0, $estimatedDrawerCash), 0, ',', '.') . ') kurang dari nominal yang ditukar (Rp ' . number_format((float) $validated['amount'], 0, ',', '.') . ').',
                 ], 422);
@@ -1635,6 +1644,8 @@ class PosController extends Controller
     {
         $user = $request->user();
         if (! $user || ! $user->isOwner()) {
+            Cache::forget('pos_products_catalog_v1');
+
             return response()->json([
                 'success' => false,
                 'message' => 'Hanya akun Owner yang memiliki wewenang untuk menghapus data tukar uang.',
@@ -1814,6 +1825,8 @@ class PosController extends Controller
         $order = Order::with('items')->findOrFail($id);
 
         if ($order->payment_status === 'refunded') {
+            Cache::forget('pos_products_catalog_v1');
+
             return response()->json([
                 'success' => false,
                 'message' => 'Transaksi #'.$order->order_number.' sudah pernah di-refund sebelumnya.',
@@ -2228,8 +2241,8 @@ class PosController extends Controller
      */
     public function catalog(Request $request): JsonResponse
     {
-        $products = $this->getPosProducts();
-        $categories = $this->getPosCategories();
+        $products = $this->getPosProducts(true);
+        $categories = $this->getPosCategories(true);
         $settings = Setting::get('pos_settings', []);
 
         $payload = [
@@ -2462,7 +2475,9 @@ class PosController extends Controller
             $json = json_decode($content, true);
 
             if (! is_array($json)) {
-                return response()->json([
+                Cache::forget('pos_products_catalog_v1');
+
+            return response()->json([
                     'success' => false,
                     'message' => 'Format file JSON tidak valid.',
                 ], 422);
@@ -2482,6 +2497,8 @@ class PosController extends Controller
     {
         $user = $request->user();
         if (! $user || ! $user->isOwner()) {
+            Cache::forget('pos_products_catalog_v1');
+
             return response()->json([
                 'success' => false,
                 'message' => 'Hanya akun Owner yang memiliki akses ke menu kelola staf POS.',
@@ -2513,6 +2530,8 @@ class PosController extends Controller
     {
         $user = $request->user();
         if (! $user || ! $user->isOwner()) {
+            Cache::forget('pos_products_catalog_v1');
+
             return response()->json([
                 'success' => false,
                 'message' => 'Hanya akun Owner yang dapat menambahkan staf baru lewat POS.',
@@ -2567,6 +2586,8 @@ class PosController extends Controller
     {
         $user = $request->user();
         if (! $user || ! $user->isOwner()) {
+            Cache::forget('pos_products_catalog_v1');
+
             return response()->json([
                 'success' => false,
                 'message' => 'Hanya akun Owner yang dapat menghapus staf.',
@@ -2574,6 +2595,8 @@ class PosController extends Controller
         }
 
         if ($id === $user->id) {
+            Cache::forget('pos_products_catalog_v1');
+
             return response()->json([
                 'success' => false,
                 'message' => 'Anda tidak dapat menghapus akun Anda sendiri.',
@@ -2581,6 +2604,8 @@ class PosController extends Controller
         }
 
         if ($id === 1) {
+            Cache::forget('pos_products_catalog_v1');
+
             return response()->json([
                 'success' => false,
                 'message' => 'Akun Super Admin utama (ID 1) tidak dapat dihapus.',
@@ -2600,115 +2625,126 @@ class PosController extends Controller
     /**
      * Get normalized POS products dataset for both Inertia index and offline API catalog.
      */
-    protected function getPosProducts()
+    protected function getPosProducts(bool $forceFresh = false)
     {
-        $products = Product::active()
-            ->forPos()
-            ->with(['primaryImage', 'variants', 'images', 'categories'])
-            ->orderBy('name')
-            ->get()
-            ->map(function (Product $product) {
-                $minPrice = (float) ($product->min_price > 0 ? $product->min_price : ($product->variants->min('price') ?? 0));
-                $maxPrice = (float) ($product->max_price > 0 ? $product->max_price : ($product->variants->max('price') ?? $minPrice));
+        if ($forceFresh) {
+            Cache::forget('pos_products_catalog_v1');
+        }
 
-                $imageUrl = $product->primaryImage?->url
-                    ?? $product->images->first()?->url;
+        return Cache::remember('pos_products_catalog_v1', 120, function () {
+            $products = Product::active()
+                ->forPos()
+                ->with(['primaryImage', 'variants', 'categories:id,slug,parent_id,name'])
+                ->orderBy('name')
+                ->get()
+                ->map(function (Product $product) {
+                    $minPrice = (float) ($product->min_price > 0 ? $product->min_price : ($product->variants->min('price') ?? 0));
+                    $maxPrice = (float) ($product->max_price > 0 ? $product->max_price : ($product->variants->max('price') ?? $minPrice));
 
-                if (! $imageUrl && ! empty($product->all_images)) {
-                    $firstImg = $product->all_images[0]['path'] ?? null;
-                    if ($firstImg) {
-                        $imageUrl = (str_starts_with($firstImg, '/') || str_starts_with($firstImg, 'http'))
-                            ? $firstImg
-                            : Storage::url($firstImg);
+                    $imageUrl = $product->primaryImage?->url;
+
+                    if (! $imageUrl && ! empty($product->all_images)) {
+                        $firstImg = $product->all_images[0]['path'] ?? null;
+                        if ($firstImg) {
+                            $imageUrl = (str_starts_with($firstImg, '/') || str_starts_with($firstImg, 'http'))
+                                ? $firstImg
+                                : Storage::url($firstImg);
+                        }
                     }
-                }
 
-                $isCybrProduct = $product->slug === 'byob'
-                    || $product->series === 'cybr'
-                    || $product->series === 'custom-blend'
-                    || str_contains(strtolower((string) $product->name), 'c.y.b.r');
+                    $isCybrProduct = $product->slug === 'byob'
+                        || $product->series === 'cybr'
+                        || $product->series === 'custom-blend'
+                        || str_contains(strtolower((string) $product->name), 'c.y.b.r');
 
-                if ($isCybrProduct) {
-                    $imageUrl = '/brand/cybr-custom-blend.jpg';
-                } elseif (! $imageUrl) {
-                    $imageUrl = '/brand/logo-circle.png';
-                }
+                    if ($isCybrProduct) {
+                        $imageUrl = '/brand/cybr-custom-blend.jpg';
+                    } elseif (! $imageUrl) {
+                        $imageUrl = '/brand/logo-circle.png';
+                    }
 
-                $isPreorder = (bool) ($product->is_preorder ?? false);
-                $totalStock = (int) ($product->variants->isNotEmpty()
-                    ? $product->variants->sum('stock')
-                    : ($product->stock ?? 0));
-                $isPreorderOut = $isPreorder && $product->stock_status === 'out_of_stock';
+                    $isPreorder = (bool) ($product->is_preorder ?? false);
+                    $totalStock = (int) ($product->variants->isNotEmpty()
+                        ? $product->variants->sum('stock')
+                        : ($product->stock ?? 0));
+                    $isPreorderOut = $isPreorder && $product->stock_status === 'out_of_stock';
 
-                return [
-                    'id' => $product->id,
-                    'name' => $product->name,
-                    'slug' => $product->slug,
-                    'series' => $product->series,
-                    'series_label' => $product->series_label,
-                    'series_badge_color' => Product::getSeriesBadgeColor($product->series),
-                    'category_id' => $product->categories->first()?->id,
-                    'category_name' => $product->categories->first()?->name,
-                    'category_slug' => $product->categories->first()?->slug,
-                    'category_ids' => $product->categories->pluck('id')->toArray(),
-                    'image' => $imageUrl,
-                    'price' => $minPrice,
-                    'min_price' => $minPrice,
-                    'max_price' => $maxPrice,
-                    'is_preorder' => $isPreorder,
-                    'warranty' => $product->warranty,
-                    'has_warranty' => ! empty($product->warranty) && strtolower(trim((string) $product->warranty)) !== 'tidak ada',
-                    'stock' => $totalStock,
-                    'stock_status' => $isPreorder ? ($isPreorderOut ? 'out_of_stock' : 'pre_order') : ($totalStock > 0 ? 'in_stock' : 'out_of_stock'),
-                    'is_out_of_stock' => $isPreorder ? $isPreorderOut : ($totalStock <= 0),
-                    'variants' => $product->variants->map(function (ProductVariant $v) use ($isPreorder) {
-                        $vStock = (int) ($v->stock ?? 0);
+                    return [
+                        'id' => $product->id,
+                        'name' => $product->name,
+                        'slug' => $product->slug,
+                        'series' => $product->series,
+                        'series_label' => $product->series_label,
+                        'series_badge_color' => Product::getSeriesBadgeColor($product->series),
+                        'category_id' => $product->categories->first()?->id,
+                        'category_name' => $product->categories->first()?->name,
+                        'category_slug' => $product->categories->first()?->slug,
+                        'category_ids' => $product->categories->pluck('id')->toArray(),
+                        'image' => $imageUrl,
+                        'price' => $minPrice,
+                        'min_price' => $minPrice,
+                        'max_price' => $maxPrice,
+                        'is_preorder' => $isPreorder,
+                        'warranty' => $product->warranty,
+                        'has_warranty' => ! empty($product->warranty) && strtolower(trim((string) $product->warranty)) !== 'tidak ada',
+                        'stock' => $totalStock,
+                        'stock_status' => $isPreorder ? ($isPreorderOut ? 'out_of_stock' : 'pre_order') : ($totalStock > 0 ? 'in_stock' : 'out_of_stock'),
+                        'is_out_of_stock' => $isPreorder ? $isPreorderOut : ($totalStock <= 0),
+                        'variants' => $product->variants->map(function (ProductVariant $v) use ($isPreorder) {
+                            $vStock = (int) ($v->stock ?? 0);
 
-                        return [
-                            'id' => $v->id,
-                            'label' => $v->label,
-                            'price' => (float) $v->price,
-                            'original_price' => $v->original_price ? (float) $v->original_price : null,
-                            'cost_price' => $v->cost_price !== null ? (float) $v->cost_price : 0.0,
-                            'weight_grams' => (int) $v->weight_grams,
-                            'sku' => $v->sku,
-                            'stock' => $vStock,
-                            'stock_status' => $isPreorder ? ($v->stock_status === 'out_of_stock' ? 'out_of_stock' : 'pre_order') : ($vStock > 0 ? 'in_stock' : 'out_of_stock'),
-                        ];
-                    })->values(),
-                ];
-            });
+                            return [
+                                'id' => $v->id,
+                                'label' => $v->label,
+                                'price' => (float) $v->price,
+                                'original_price' => $v->original_price ? (float) $v->original_price : null,
+                                'cost_price' => $v->cost_price !== null ? (float) $v->cost_price : 0.0,
+                                'weight_grams' => (int) $v->weight_grams,
+                                'sku' => $v->sku,
+                                'stock' => $vStock,
+                                'stock_status' => $isPreorder ? ($v->stock_status === 'out_of_stock' ? 'out_of_stock' : 'pre_order') : ($vStock > 0 ? 'in_stock' : 'out_of_stock'),
+                            ];
+                        })->values(),
+                    ];
+                });
 
-        $fixedBundles = FixedBundle::active()
-            ->forPos()
-            ->with(['items.product.primaryImage', 'items.product.images', 'items.variant'])
-            ->orderBy('sort_order')
-            ->orderBy('id')
-            ->get()
-            ->map(fn (FixedBundle $bundle) => $bundle->toPosArray());
+            $fixedBundles = FixedBundle::active()
+                ->forPos()
+                ->with(['items.product.primaryImage', 'items.variant'])
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get()
+                ->map(fn (FixedBundle $bundle) => $bundle->toPosArray());
 
-        return $fixedBundles->concat($products)->values();
+            return $fixedBundles->concat($products)->values();
+        });
     }
 
     /**
      * Get normalized POS main/parent categories only.
      */
-    protected function getPosCategories()
+    protected function getPosCategories(bool $forceFresh = false)
     {
-        $categories = Category::query()
-            ->whereNull('parent_id')
-            ->with('children:id,parent_id')
-            ->orderBy('sort_order')
-            ->get();
+        if ($forceFresh) {
+            Cache::forget('pos_categories_v1');
+        }
 
-        return $categories->map(fn (Category $c) => [
-            'id' => $c->id,
-            'name' => $c->getTranslation('name', 'id') ?? $c->slug,
-            'slug' => $c->slug,
-            'icon' => $c->icon,
-            'parent_id' => $c->parent_id,
-            'child_ids' => $c->children->pluck('id')->values()->all(),
-        ]);
+        return Cache::remember('pos_categories_v1', 300, function () {
+            $categories = Category::query()
+                ->whereNull('parent_id')
+                ->with('children:id,parent_id')
+                ->orderBy('sort_order')
+                ->get();
+
+            return $categories->map(fn (Category $c) => [
+                'id' => $c->id,
+                'name' => $c->getTranslation('name', 'id') ?? $c->slug,
+                'slug' => $c->slug,
+                'icon' => $c->icon,
+                'parent_id' => $c->parent_id,
+                'child_ids' => $c->children->pluck('id')->values()->all(),
+            ]);
+        });
     }
 
     /**

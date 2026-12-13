@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useRef, useDeferredValue } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import { formatVariantLabel } from '@/lib/variant-utils';
 import {
@@ -1756,6 +1756,15 @@ function PosContent({
     };
 
     // Filtered Products for Cashier View
+    const deferredSearchQuery = useDeferredValue(searchQuery);
+    const deferredInventorySearch = useDeferredValue(inventorySearch);
+    const [visibleProductLimit, setVisibleProductLimit] = useState(48);
+    const loadMoreTriggerRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        setVisibleProductLimit(48);
+    }, [selectedCategoryId, deferredSearchQuery]);
+
     const filteredProducts = useMemo(() => {
         let list = Array.isArray(products) ? products : [];
         if (selectedCategoryId !== 'all') {
@@ -1770,8 +1779,8 @@ function PosContent({
                 );
             }
         }
-        if (searchQuery.trim()) {
-            const q = searchQuery.toLowerCase();
+        if (deferredSearchQuery.trim()) {
+            const q = deferredSearchQuery.toLowerCase();
             list = list.filter(
                 (p) =>
                     (p.name && p.name.toLowerCase().includes(q)) ||
@@ -1785,7 +1794,29 @@ function PosContent({
             );
         }
         return list;
-    }, [products, selectedCategoryId, searchQuery]);
+    }, [products, posCategories, selectedCategoryId, deferredSearchQuery]);
+
+    const visibleProducts = useMemo(
+        () => filteredProducts.slice(0, visibleProductLimit),
+        [filteredProducts, visibleProductLimit],
+    );
+
+    useEffect(() => {
+        const el = loadMoreTriggerRef.current;
+        if (!el || visibleProductLimit >= filteredProducts.length) return;
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries[0]?.isIntersecting) {
+                    setVisibleProductLimit((prev) =>
+                        Math.min(prev + 48, filteredProducts.length),
+                    );
+                }
+            },
+            { rootMargin: '250px' },
+        );
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [visibleProductLimit, filteredProducts.length]);
 
     // Filtered Inventory
     const filteredInventory = useMemo(() => {
@@ -1797,8 +1828,8 @@ function PosContent({
         } else if (inventoryFilter === 'out_of_stock') {
             list = list.filter((p) => (Number(p.stock) || 0) <= 0 || p.is_out_of_stock);
         }
-        if (inventorySearch.trim()) {
-            const q = inventorySearch.toLowerCase();
+        if (deferredInventorySearch.trim()) {
+            const q = deferredInventorySearch.toLowerCase();
             list = list.filter(
                 (p) =>
                     (p.name && p.name.toLowerCase().includes(q)) ||
@@ -1811,7 +1842,7 @@ function PosContent({
             );
         }
         return list;
-    }, [products, inventoryFilter, inventorySearch]);
+    }, [products, inventoryFilter, deferredInventorySearch]);
 
     // Calculations (Diskon Per-Item & Diskon Transaksi)
     const grossSubtotal = useMemo(() => {
@@ -5871,17 +5902,37 @@ function PosContent({
                                     </p>
                                 </div>
                             ) : (
-                                <div className={getCatalogGridClasses(gridDensity, gridColumns)}>
-                                    {filteredProducts.map((product) => (
-                                        <ProductCard
-                                            key={product.id}
-                                            product={product}
-                                            gridDensity={gridDensity}
-                                            onClick={handleProductClick}
-                                            formatRp={formatRp}
-                                        />
-                                    ))}
-                                </div>
+                                <>
+                                    <div className={getCatalogGridClasses(gridDensity, gridColumns)}>
+                                        {visibleProducts.map((product) => (
+                                            <ProductCard
+                                                key={product.id}
+                                                product={product}
+                                                gridDensity={gridDensity}
+                                                onClick={handleProductClick}
+                                                formatRp={formatRp}
+                                            />
+                                        ))}
+                                    </div>
+                                    {visibleProductLimit < filteredProducts.length && (
+                                        <div
+                                            ref={loadMoreTriggerRef}
+                                            className="mt-4 flex justify-center py-2"
+                                        >
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setVisibleProductLimit((prev) =>
+                                                        Math.min(prev + 48, filteredProducts.length),
+                                                    )
+                                                }
+                                                className="cursor-pointer rounded-xl border border-stone-200 bg-white px-4 py-2 text-xs font-bold text-stone-700 shadow-2xs transition hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200"
+                                            >
+                                                Tampilkan lebih banyak ({filteredProducts.length - visibleProductLimit} produk tersisa)
+                                            </button>
+                                        </div>
+                                    )}
+                                </>
                             )}
                         </div>
                     </main>

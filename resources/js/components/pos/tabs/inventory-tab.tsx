@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Package, RefreshCw, AlertTriangle, CheckCircle2, Boxes, Store } from 'lucide-react';
 import { Product } from '@/types/pos';
 
@@ -29,7 +29,15 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
     isSyncingStock = false,
     lastStockSync,
 }) => {
+    const [visibleLimit, setVisibleLimit] = useState(60);
+
+    useEffect(() => {
+        setVisibleLimit(60);
+    }, [inventorySearch, inventoryFilter]);
+
     if (!isActive) return null;
+
+    const visibleInventory = filteredInventory.slice(0, visibleLimit);
 
     const sourceProducts = allProducts.length > 0 ? allProducts : filteredInventory;
 
@@ -159,7 +167,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
 
             {/* Product Cards Grid */}
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-                {filteredInventory.map((p) => {
+                {visibleInventory.map((p) => {
                     const variantRows =
                         Array.isArray(p.variants) && p.variants.length > 0
                             ? p.variants
@@ -336,6 +344,21 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                     );
                 })}
             </div>
+            {visibleLimit < filteredInventory.length && (
+                <div className="flex justify-center pt-2">
+                    <button
+                        type="button"
+                        onClick={() =>
+                            setVisibleLimit((prev) =>
+                                Math.min(prev + 60, filteredInventory.length),
+                            )
+                        }
+                        className="cursor-pointer rounded-xl border border-stone-200 bg-white px-4 py-2 text-xs font-bold text-stone-700 shadow-2xs transition hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200"
+                    >
+                        Tampilkan lebih banyak ({filteredInventory.length - visibleLimit} item tersisa)
+                    </button>
+                </div>
+            )}
         </div>
     );
 };
