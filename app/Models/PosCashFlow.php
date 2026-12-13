@@ -14,6 +14,10 @@ class PosCashFlow extends Model
 
     public const PAYMENT_REKENING = 'rekening';
 
+    public const SOURCE_POS = 'pos';
+
+    public const SOURCE_OWNER_ADMIN = 'owner_admin';
+
     public const PAYMENT_LABELS = [
         self::PAYMENT_TUNAI => 'Tunai',
         self::PAYMENT_REKENING => 'Rekening',
@@ -22,6 +26,7 @@ class PosCashFlow extends Model
     protected $fillable = [
         'user_id',
         'type',
+        'source',
         'payment_method',
         'category',
         'amount',
@@ -37,6 +42,13 @@ class PosCashFlow extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function scopePosOnly($query)
+    {
+        return $query->where(function ($q) {
+            $q->whereNull('source')->orWhere('source', '!=', self::SOURCE_OWNER_ADMIN);
+        });
     }
 
     public function getTypeLabelAttribute(): string

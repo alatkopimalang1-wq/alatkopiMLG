@@ -168,8 +168,8 @@ class PosController extends Controller
             ->where('payment_status', 'refunded')
             ->whereDate('updated_at', $todayDate);
 
-        $cashInQuery = PosCashFlow::whereDate('recorded_at', $todayDate)->where('type', 'in')->where('payment_method', PosCashFlow::PAYMENT_TUNAI);
-        $cashOutQuery = PosCashFlow::whereDate('recorded_at', $todayDate)->where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI);
+        $cashInQuery = PosCashFlow::posOnly()->whereDate('recorded_at', $todayDate)->where('type', 'in')->where('payment_method', PosCashFlow::PAYMENT_TUNAI);
+        $cashOutQuery = PosCashFlow::posOnly()->whereDate('recorded_at', $todayDate)->where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI);
 
         if ($isStaffCashier && $user) {
             $cashSalesQuery->where(function ($q) use ($user) {
@@ -1282,9 +1282,9 @@ class PosController extends Controller
         $user = auth()->user();
         $isStaffCashier = (bool) ($user && ! $user->isOwner());
 
-        $flowsQuery = PosCashFlow::whereBetween('recorded_at', [$start, $end]);
-        $cashInQuery = PosCashFlow::whereBetween('recorded_at', [$start, $end])->where('type', 'in')->where('payment_method', PosCashFlow::PAYMENT_TUNAI);
-        $cashOutQuery = PosCashFlow::whereBetween('recorded_at', [$start, $end])->where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI);
+        $flowsQuery = PosCashFlow::posOnly()->whereBetween('recorded_at', [$start, $end]);
+        $cashInQuery = PosCashFlow::posOnly()->whereBetween('recorded_at', [$start, $end])->where('type', 'in')->where('payment_method', PosCashFlow::PAYMENT_TUNAI);
+        $cashOutQuery = PosCashFlow::posOnly()->whereBetween('recorded_at', [$start, $end])->where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI);
         $cashSalesQuery = Order::where(function ($q) {
             $q->where('order_number', 'like', 'POS-%')->orWhere('payment_details->source', 'pos');
         })
@@ -1384,6 +1384,7 @@ class PosController extends Controller
         $flow = PosCashFlow::create([
             'user_id' => auth()->id(),
             'type' => $validated['type'],
+            'source' => PosCashFlow::SOURCE_POS,
             'payment_method' => $validated['payment_method'] ?? PosCashFlow::PAYMENT_TUNAI,
             'category' => $validated['category'],
             'amount' => $validated['amount'],
@@ -1393,8 +1394,8 @@ class PosController extends Controller
 
         $user = auth()->user();
         $targetDateStr = $recordedAt->format('Y-m-d');
-        $inQuery = PosCashFlow::whereDate('recorded_at', $targetDateStr)->where('type', 'in')->where('payment_method', PosCashFlow::PAYMENT_TUNAI);
-        $outQuery = PosCashFlow::whereDate('recorded_at', $targetDateStr)->where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI);
+        $inQuery = PosCashFlow::posOnly()->whereDate('recorded_at', $targetDateStr)->where('type', 'in')->where('payment_method', PosCashFlow::PAYMENT_TUNAI);
+        $outQuery = PosCashFlow::posOnly()->whereDate('recorded_at', $targetDateStr)->where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI);
         $cashSalesQuery = Order::where(function ($q) {
             $q->where('order_number', 'like', 'POS-%')->orWhere('payment_details->source', 'pos');
         })
@@ -1465,8 +1466,8 @@ class PosController extends Controller
         $dateStr = $flow->recorded_at->format('Y-m-d');
         $flow->delete();
 
-        $totalIn = (float) PosCashFlow::whereDate('recorded_at', $dateStr)->where('type', 'in')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->sum('amount');
-        $totalOut = (float) PosCashFlow::whereDate('recorded_at', $dateStr)->where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->sum('amount');
+        $totalIn = (float) PosCashFlow::posOnly()->whereDate('recorded_at', $dateStr)->where('type', 'in')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->sum('amount');
+        $totalOut = (float) PosCashFlow::posOnly()->whereDate('recorded_at', $dateStr)->where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->sum('amount');
         $cashSales = (float) Order::where(function ($q) {
             $q->where('order_number', 'like', 'POS-%')->orWhere('payment_details->source', 'pos');
         })
@@ -1574,11 +1575,11 @@ class PosController extends Controller
                 ->where('payment_status', 'paid')
                 ->whereDate('created_at', $targetDateStr);
 
-            $cashInQuery = PosCashFlow::whereDate('recorded_at', $targetDateStr)
+            $cashInQuery = PosCashFlow::posOnly()->whereDate('recorded_at', $targetDateStr)
                 ->where('type', 'in')
                 ->where('payment_method', PosCashFlow::PAYMENT_TUNAI);
 
-            $cashOutQuery = PosCashFlow::whereDate('recorded_at', $targetDateStr)
+            $cashOutQuery = PosCashFlow::posOnly()->whereDate('recorded_at', $targetDateStr)
                 ->where('type', 'out')
                 ->where('payment_method', PosCashFlow::PAYMENT_TUNAI);
 
@@ -1859,8 +1860,8 @@ class PosController extends Controller
             ->whereDate('created_at', $todayDate)
             ->sum('total_amount');
 
-        $todayCashIn = (float) PosCashFlow::whereDate('recorded_at', $todayDate)->where('type', 'in')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->sum('amount');
-        $todayCashOut = (float) PosCashFlow::whereDate('recorded_at', $todayDate)->where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->sum('amount');
+        $todayCashIn = (float) PosCashFlow::posOnly()->whereDate('recorded_at', $todayDate)->where('type', 'in')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->sum('amount');
+        $todayCashOut = (float) PosCashFlow::posOnly()->whereDate('recorded_at', $todayDate)->where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->sum('amount');
 
         return response()->json([
             'success' => true,

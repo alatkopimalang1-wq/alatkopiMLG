@@ -85,7 +85,9 @@ class OwnerExpenseResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->where('type', 'out');
+        return parent::getEloquentQuery()
+            ->where('type', 'out')
+            ->where('source', PosCashFlow::SOURCE_OWNER_ADMIN);
     }
 
     public static function routineCategories(): array

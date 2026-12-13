@@ -15,6 +15,7 @@ class CreateOwnerExpense extends CreateRecord
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         $data['type'] = 'out';
+        $data['source'] = \App\Models\PosCashFlow::SOURCE_OWNER_ADMIN;
         $data['user_id'] = auth()->id();
         $data['recorded_at'] = $data['recorded_at'] ?? now();
 
