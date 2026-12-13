@@ -346,15 +346,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 )}
             </Link>
 
-            <div className="mt-auto flex items-center justify-between pt-3">
-                <div>
+            <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+                <div className="min-w-0">
                     <span
-                        className={`block text-[13px] ${isOutOfStock ? 'text-neutral-400' : 'text-brand-700'}`}
+                        className={`block text-[12px] ${isOutOfStock ? 'text-neutral-400' : 'text-brand-700'}`}
                     >
                         Mulai
                     </span>
                     <span
-                        className={`text-base font-bold ${isOutOfStock ? 'text-neutral-500' : 'text-brand-950'}`}
+                        className={`block whitespace-nowrap text-[15px] font-bold ${isOutOfStock ? 'text-neutral-500' : 'text-brand-950'}`}
                     >
                         {formatRupiah(primaryVariant.price)}
                     </span>
@@ -375,16 +375,16 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                     <button
                         type="button"
                         disabled
-                        className="flex cursor-not-allowed items-center gap-1.5 rounded-full bg-neutral-800 px-4 py-2 text-[13px] font-semibold text-neutral-400 opacity-90 shadow-none"
+                        className="flex shrink-0 cursor-not-allowed items-center gap-1.5 whitespace-nowrap rounded-full bg-neutral-800 px-3.5 py-2 text-[12.5px] font-semibold text-neutral-400 opacity-90 shadow-none"
                     >
                         <span className="text-white/70">Habis</span>
                     </button>
                 ) : (
                     <Link
                         href={productHref}
-                        className="flex items-center gap-1.5 rounded-full bg-brand-900 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-brand-950 active:scale-95"
+                        className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-brand-900 px-3.5 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-brand-950 active:scale-95"
                     >
-                        <ShoppingBag className="h-4 w-4" />
+                        <ShoppingBag className="h-3.5 w-3.5 shrink-0" />
                         <span>{isBundle ? bundleCtaLabel : 'Pilih'}</span>
                     </Link>
                 )}
