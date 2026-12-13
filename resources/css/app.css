@@ -482,12 +482,10 @@ body {
 /* POS Mobile High-Performance & Hardware Acceleration */
 .pos-gpu-layer {
     transform: translateZ(0);
-    will-change: transform, opacity;
-    backface-visibility: hidden;
 }
 
 .pos-modal-overlay {
-    contain: strict;
+    contain: layout;
     overscroll-behavior: contain;
 }
 

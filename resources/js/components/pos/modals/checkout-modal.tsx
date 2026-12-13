@@ -222,7 +222,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                                     }}
                                     className="w-full rounded-lg border border-stone-300 bg-white py-1.5 pr-3 pl-9 text-base font-bold text-stone-900 focus:border-brand-600 focus:ring-1 focus:ring-brand-600 focus:outline-none dark:border-stone-700 dark:bg-stone-900 dark:text-white dark:focus:border-emerald-500"
                                     placeholder="0"
-                                    autoFocus
+                                    autoFocus={
+                                        typeof window !== 'undefined' &&
+                                        window.innerWidth >= 768 &&
+                                        !('ontouchstart' in window)
+                                    }
                                 />
                             </div>
                         </div>

@@ -36,8 +36,8 @@ export const HoldOrderModal: React.FC<HoldOrderModalProps> = ({
     if (!isOpen) return null;
 
     return (
-        <div className="pos-modal-overlay fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-3 sm:p-4">
-            <div className="pos-gpu-layer my-auto w-full max-w-md animate-in space-y-4 rounded-2xl border border-stone-200 bg-white p-5 text-stone-900 shadow-2xl duration-150 zoom-in-95 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100">
+        <div className="pos-modal-overlay fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-3">
+            <div className="pos-gpu-layer my-auto w-full max-w-sm space-y-3 rounded-xl border border-stone-200 bg-white p-4 text-stone-900 shadow-2xl dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100">
                 <div className="flex items-center justify-between border-b border-stone-100 pb-3 dark:border-stone-800">
                     <div className="flex items-center gap-2">
                         <Clock className="h-5 w-5 text-amber-600 dark:text-amber-400" />
@@ -84,7 +84,11 @@ export const HoldOrderModal: React.FC<HoldOrderModalProps> = ({
                         <input
                             type="text"
                             required
-                            autoFocus
+                            autoFocus={
+                                typeof window !== 'undefined' &&
+                                window.innerWidth >= 768 &&
+                                !('ontouchstart' in window)
+                            }
                             value={customerName}
                             onChange={(e) => setCustomerName(e.target.value)}
                             placeholder="Contoh: Kak Rendy / Meja 3 / Baju Biru"

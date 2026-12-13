@@ -5132,15 +5132,15 @@ function PosContent({
             {/* SLIDE-OUT SIDEBAR DRAWER (BERSIH HIJAU + PUTIH PERSIS REFERENSI USER)       */}
             {/* ========================================================================= */}
             {isSidebarOpen && (
-                <div className="pos-modal-overlay fixed inset-0 z-50 flex animate-in duration-200 fade-in">
+                <div className="pos-modal-overlay fixed inset-0 z-50 flex">
                     {/* Backdrop */}
                     <div
-                        className="fixed inset-0 cursor-pointer bg-black/60 transition-opacity"
+                        className="fixed inset-0 cursor-pointer bg-black/60"
                         onClick={() => setIsSidebarOpen(false)}
                     />
 
                     {/* Left Slide Panel */}
-                    <div className="pos-gpu-layer relative z-10 flex h-full w-72 animate-in flex-col border-r border-stone-200 bg-white text-stone-800 shadow-2xl duration-200 slide-in-from-left sm:w-80 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200">
+                    <div className="pos-gpu-layer relative z-10 flex h-full w-72 flex-col border-r border-stone-200 bg-white text-stone-800 shadow-2xl sm:w-80 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200">
                         {/* Top Back Arrow Button */}
                         <div className="flex justify-end px-3 pt-3 pb-0">
                             <button

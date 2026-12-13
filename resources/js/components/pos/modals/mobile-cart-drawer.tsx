@@ -81,9 +81,9 @@ export const MobileCartDrawer: React.FC<MobileCartDrawerProps> = ({
     if (!isOpen) return null;
 
     return (
-        <div className="pos-modal-overlay fixed inset-0 z-50 flex animate-in flex-col justify-end duration-200 fade-in md:hidden">
+        <div className="pos-modal-overlay fixed inset-0 z-50 flex flex-col justify-end md:hidden">
             <div className="fixed inset-0 cursor-pointer bg-black/70" onClick={onClose} />
-            <div className="pos-gpu-layer relative z-10 flex max-h-[85vh] animate-in flex-col rounded-t-3xl border-t border-stone-200 bg-white text-stone-900 shadow-2xl duration-200 slide-in-from-bottom dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100">
+            <div className="pos-gpu-layer relative z-10 flex max-h-[85vh] flex-col rounded-t-3xl border-t border-stone-200 bg-white text-stone-900 shadow-2xl dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100">
                 <div className="flex items-center justify-between border-b border-stone-200 p-4 dark:border-stone-800">
                     <div className="flex items-center gap-2">
                         <ShoppingCart className="h-5 w-5 shrink-0 text-stone-800 dark:text-stone-200" />

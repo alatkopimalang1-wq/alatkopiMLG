@@ -94,7 +94,11 @@ export const SharePreBillModal: React.FC<SharePreBillModalProps> = ({
                             </label>
                             <input
                                 type="tel"
-                                autoFocus
+                                autoFocus={
+                                    typeof window !== 'undefined' &&
+                                    window.innerWidth >= 768 &&
+                                    !('ontouchstart' in window)
+                                }
                                 value={customerPhone}
                                 onChange={(e) => setCustomerPhone(e.target.value)}
                                 placeholder="08123456789"
