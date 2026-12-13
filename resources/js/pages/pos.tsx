@@ -4961,9 +4961,7 @@ function PosContent({
             bank_info: sharePreBillIncludeBank
                 ? paymentForm.bank_info
                 : undefined,
-            qris_instructions: sharePreBillIncludeBank
-                ? paymentForm.qris_instructions
-                : undefined,
+            qris_instructions: undefined,
         };
     }, [
         cart,

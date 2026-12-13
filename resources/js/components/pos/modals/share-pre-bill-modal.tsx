@@ -126,7 +126,7 @@ export const SharePreBillModal: React.FC<SharePreBillModalProps> = ({
                             className="h-4 w-4 cursor-pointer rounded text-brand-700 accent-brand-700 dark:text-emerald-500 dark:accent-emerald-500"
                         />
                         <span className="text-[11px] font-medium text-stone-700 dark:text-stone-200">
-                            Sertakan info rekening bank & QRIS (untuk pembayaran non-tunai)
+                            Sertakan info transfer rekening bank (untuk pembayaran non-tunai)
                         </span>
                     </label>
 
