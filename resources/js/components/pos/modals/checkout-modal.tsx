@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
     Receipt,
     X,
@@ -12,6 +12,7 @@ import {
     Sparkles,
 } from 'lucide-react';
 import { PaymentSettings } from '@/types/pos';
+import type { PosCustomer } from '@/components/pos/tabs/customers-tab';
 
 export interface CheckoutSerialCartItem {
     id: string;
@@ -86,6 +87,24 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     cartItems = [],
     onUpdateItemSerials,
 }) => {
+    const [savedCustomers, setSavedCustomers] = useState<PosCustomer[]>([]);
+
+    useEffect(() => {
+        if (!isOpen) return;
+        let cancelled = false;
+        fetch('/pos/customers', { headers: { Accept: 'application/json' } })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((data) => {
+                if (!cancelled && data && Array.isArray(data.customers)) {
+                    setSavedCustomers(data.customers);
+                }
+            })
+            .catch(() => {});
+        return () => {
+            cancelled = true;
+        };
+    }, [isOpen]);
+
     if (!isOpen) return null;
 
     const warrantyItems = cartItems.filter(
@@ -299,6 +318,40 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                             </b>
                             .
                         </p>
+                    </div>
+                )}
+
+                {savedCustomers.length > 0 && (
+                    <div>
+                        <label className="text-[11px] font-medium text-stone-600 dark:text-stone-300">
+                            Pilih Pelanggan Tersimpan:
+                        </label>
+                        <select
+                            value=""
+                            onChange={(e) => {
+                                const id = Number(e.target.value);
+                                const found = savedCustomers.find((c) => c.id === id);
+                                if (found) {
+                                    setCustomerName(found.name || '');
+                                    setCustomerPhone(found.phone || '');
+                                    if (found.address) {
+                                        setCustomerAddress(found.address);
+                                    }
+                                }
+                            }}
+                            className="mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs text-stone-900 focus:border-brand-600 focus:bg-white focus:outline-none dark:border-stone-700 dark:bg-stone-800 dark:text-white dark:focus:border-emerald-500 dark:focus:bg-stone-900"
+                        >
+                            <option value="">
+                                -- Pilih pelanggan tersimpan atau ketik manual di bawah --
+                            </option>
+                            {savedCustomers.map((c) => (
+                                <option key={c.id} value={c.id}>
+                                    {c.name}
+                                    {c.phone ? ` (${c.phone})` : ''}
+                                    {c.city ? ` - ${c.city}` : ''}
+                                </option>
+                            ))}
+                        </select>
                     </div>
                 )}
 
