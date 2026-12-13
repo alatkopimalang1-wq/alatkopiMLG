@@ -27,6 +27,7 @@ class StaffAccess
             Resources\Categories\CategoryResource::class,                             // 2. Kategori
             Pages\ManageEquipmentBrands::class,                                       // 3. Merek / Brand Alat Kopi
             Resources\ProductPurchases\ProductPurchaseResource::class,                // 4. Pembelian Produk
+            Resources\Suppliers\SupplierResource::class,                              // 5. Daftar Suplier
             Pages\InventoriStok::class,                                               // 5. Inventori
             Resources\StockDocuments\StokMasukResource::class,                        // 6. Stok Masuk
             Resources\StockDocuments\StokKeluarResource::class,                       // 7. Stok Keluar
@@ -41,6 +42,7 @@ class StaffAccess
             Resources\Orders\OrderResource::class,                                    // Pesanan Website
             Resources\EcommerceOrders\EcommerceOrderResource::class,                  // Pesanan Ecommerce
             Resources\PosOrders\PosOrderResource::class,                              // Riwayat Transaksi Pos
+            Resources\Customers\CustomerResource::class,                              // Daftar Pelanggan
 
             // Halaman Awal
             Pages\HalamanAwal\ManageBrandPilihan::class,                              // Brand Pilihan
