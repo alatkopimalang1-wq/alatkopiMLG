@@ -113,7 +113,7 @@ class User extends Authenticatable implements FilamentUser, PasskeyUser
             return in_array($this->pos_role, ['owner', 'admin', 'kasir'], true);
         }
 
-        return in_array($this->role, ['owner', 'admin', 'kasir'], true);
+        return in_array($this->role, ['owner', 'admin', 'kasir', 'editor'], true);
     }
 
     public function orders(): HasMany

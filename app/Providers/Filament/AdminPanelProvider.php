@@ -83,6 +83,7 @@ class AdminPanelProvider extends PanelProvider
                     ->icon('heroicon-o-computer-desktop')
                     ->group('Pengaturan')
                     ->sort(20)
+                    ->visible(fn (): bool => auth()->user() !== null)
                     ->openUrlInNewTab(),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
