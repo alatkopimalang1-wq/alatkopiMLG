@@ -180,6 +180,7 @@ Route::post('/pos/logout', [PosAuthController::class, 'logout'])->name('pos.logo
 Route::get('/pos/download-apk', [PosAuthController::class, 'downloadApk'])->name('pos.download-apk');
 Route::get('/downloads/Sanubari-POS.apk', [PosAuthController::class, 'downloadApk'])->name('pos.download-apk.direct');
 Route::get('/pos/download-pc', [PosAuthController::class, 'downloadPc'])->name('pos.download-pc');
+Route::get('/downloads/POS-AKM-Setup.exe', [PosAuthController::class, 'downloadPc'])->name('pos.download-pc.akm');
 Route::get('/downloads/Sanubari-POS-Setup.exe', [PosAuthController::class, 'downloadPc'])->name('pos.download-pc.direct');
 
 // Customer Account Portal (Akun Saya, Riwayat Pesanan, Alamat, Profil)

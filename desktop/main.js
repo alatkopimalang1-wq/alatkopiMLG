@@ -9,7 +9,7 @@ if (!gotTheLock) {
 }
 
 // 2. Direct POS URL (skips login redirect if session cookie is already saved)
-const POS_URL = process.env.POS_URL || 'https://sanubariroastery.co.id/pos';
+const POS_URL = process.env.POS_URL || 'https://alatkopimalang.co.id/pos';
 
 let mainWindow = null;
 let tray = null;
@@ -21,7 +21,7 @@ app.commandLine.appendSwitch('disable-http-cache', 'false');
 app.commandLine.appendSwitch('enable-features', 'NetworkService,NetworkServiceInProcess');
 
 function createWindow() {
-    const ses = session.fromPartition('persist:sanubari_pos');
+    const ses = session.fromPartition('persist:pos_akm');
     ses.setSpellCheckerEnabled(false);
 
     mainWindow = new BrowserWindow({
@@ -29,12 +29,12 @@ function createWindow() {
         height: 800,
         minWidth: 1024,
         minHeight: 600,
-        title: 'Sanubari POS — Terminal Kasir',
+        title: 'POS AKM — Terminal Kasir',
         icon: path.join(__dirname, 'icon.png'),
         backgroundColor: '#141210',
         autoHideMenuBar: true,
         webPreferences: {
-            partition: 'persist:sanubari_pos', // Permanent partition for cookies, LocalStorage, IndexedDB & HTTP cache
+            partition: 'persist:pos_akm', // Permanent partition for cookies, LocalStorage, IndexedDB & HTTP cache
             preload: path.join(__dirname, 'preload.js'),
             nodeIntegration: false,
             contextIsolation: true,
@@ -64,7 +64,7 @@ function createWindow() {
 
     // Custom User Agent for PC Desktop App
     const defaultUA = mainWindow.webContents.getUserAgent();
-    mainWindow.webContents.setUserAgent(`${defaultUA} SanubariPOS-Desktop/1.0`);
+    mainWindow.webContents.setUserAgent(`${defaultUA} POS-AKM-Desktop/1.0`);
 
     // Load the POS live application
     mainWindow.loadURL(POS_URL);
@@ -98,11 +98,11 @@ function createTray() {
     try {
         const trayIconPath = path.join(__dirname, 'icon.png');
         tray = new Tray(trayIconPath);
-        tray.setToolTip('Sanubari POS — Terminal Kasir');
+        tray.setToolTip('POS AKM — Terminal Kasir');
 
         const contextMenu = Menu.buildFromTemplate([
             {
-                label: 'Buka Sanubari POS',
+                label: 'Buka POS AKM',
                 click: () => {
                     if (mainWindow) {
                         mainWindow.show();

@@ -14,6 +14,8 @@ jobs:
   build-windows:
     name: Build Windows PC App (.exe)
     runs-on: windows-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout Code
@@ -38,6 +40,18 @@ jobs:
       - name: Upload Windows Executables
         uses: actions/upload-artifact@v4
         with:
-          name: Sanubari-POS-Windows
+          name: POS-AKM-Windows
           path: desktop/dist/*.exe
           retention-days: 30
+
+      - name: Publish Windows EXE to Latest Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: pos-desktop-latest
+          name: POS AKM Windows Desktop (.exe)
+          files: |
+            desktop/dist/POS-AKM-Setup.exe
+            desktop/dist/POS-AKM-Portable.exe
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

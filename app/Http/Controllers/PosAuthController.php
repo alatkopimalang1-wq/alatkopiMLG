@@ -148,19 +148,19 @@ class PosAuthController extends Controller
     }
 
     /**
-     * Download Windows PC Application for Sanubari POS.
+     * Download Windows PC Application for POS AKM.
      */
     public function downloadPc()
     {
-        $filePath = public_path('downloads/Sanubari-POS-Setup.exe');
+        $filePath = public_path('downloads/POS-AKM-Setup.exe');
 
         if (file_exists($filePath)) {
-            return response()->download($filePath, 'Sanubari-POS-Setup.exe', [
+            return response()->download($filePath, 'POS-AKM-Setup.exe', [
                 'Content-Type' => 'application/vnd.microsoft.portable-executable',
             ]);
         }
 
-        return redirect()->route('pos.login')->with('status', 'File installer PC (.exe) sedang disiapkan. Anda dapat langsung memasang aplikasi ke komputer/PC kasir sekarang dengan mengklik tombol "Pasang di PC (PWA Windows)" di layar ini.');
+        return redirect()->away('https://github.com/alatkopimalang1-wq/alatkopiMLG/releases/download/pos-desktop-latest/POS-AKM-Setup.exe');
     }
 
     /**

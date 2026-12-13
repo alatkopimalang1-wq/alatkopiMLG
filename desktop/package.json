@@ -1,9 +1,9 @@
 {
-  "name": "sanubari-pos-desktop",
-  "version": "1.0.0",
-  "description": "Sanubari POS Desktop Application for Windows PC",
+  "name": "pos-akm-desktop",
+  "version": "1.0.1",
+  "description": "POS AKM Desktop Application for Windows PC",
   "main": "main.js",
-  "author": "Sanubari Roastery",
+  "author": "Alat Kopi Malang",
   "license": "MIT",
   "scripts": {
     "start": "electron .",
@@ -16,8 +16,8 @@
     "png-to-ico": "^3.0.2"
   },
   "build": {
-    "appId": "id.co.sanubari.pos.desktop",
-    "productName": "Sanubari POS",
+    "appId": "id.co.alatkopimalang.pos.desktop",
+    "productName": "POS AKM",
     "directories": {
       "output": "dist"
     },
@@ -29,11 +29,15 @@
       "icon": "icon.ico"
     },
     "nsis": {
+      "artifactName": "POS-AKM-Setup.exe",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Sanubari POS"
+      "shortcutName": "POS AKM"
+    },
+    "portable": {
+      "artifactName": "POS-AKM-Portable.exe"
     }
   }
 }
