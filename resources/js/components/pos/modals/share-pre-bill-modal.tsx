@@ -1,6 +1,7 @@
 import React from 'react';
 import { X, Share2, Smartphone, Copy, Download, Printer } from 'lucide-react';
 import { PreBillData } from '@/lib/thermal-printer';
+import { CustomerSearchSelect } from '@/components/pos/customer-search-select';
 
 interface SharePreBillModalProps {
     isOpen: boolean;
@@ -84,6 +85,14 @@ export const SharePreBillModal: React.FC<SharePreBillModalProps> = ({
                 </div>
 
                 {/* Customer Info Form */}
+                <CustomerSearchSelect
+                    isOpen={isOpen}
+                    onSelect={(c) => {
+                        setCustomerName(c.name || '');
+                        setCustomerPhone(c.phone || '');
+                    }}
+                />
+
                 <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
                     <div>
                         <label className="flex items-center gap-1 text-[11px] font-bold text-stone-700 dark:text-stone-200">

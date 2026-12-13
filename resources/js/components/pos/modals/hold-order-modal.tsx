@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, Clock } from 'lucide-react';
+import { CustomerSearchSelect } from '@/components/pos/customer-search-select';
 
 interface HoldOrderModalProps {
     isOpen: boolean;
@@ -67,6 +68,14 @@ export const HoldOrderModal: React.FC<HoldOrderModalProps> = ({
                 </div>
 
                 <form onSubmit={onSubmit} className="space-y-3 text-xs">
+                    <CustomerSearchSelect
+                        isOpen={isOpen}
+                        onSelect={(c) => {
+                            setCustomerName(c.name || '');
+                            setCustomerPhone(c.phone || '');
+                        }}
+                    />
+
                     <div>
                         <label className="flex items-center gap-1 text-[11px] font-bold text-stone-800 dark:text-stone-200">
                             <span>Nama Pelanggan / Nomor Antrian</span>
