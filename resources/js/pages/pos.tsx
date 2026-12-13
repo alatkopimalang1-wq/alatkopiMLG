@@ -2715,8 +2715,9 @@ function PosContent({
                         .filter((c) => c.product_id === bItem.product_id && c.variant_id === bItem.variant_id)
                         .reduce((sum, c) => sum + c.quantity, 0);
                     if (existingQtyForVariant + bItem.quantity > bItem.stock) {
+                        const bv = formatVariantLabel(bItem.variant_label);
                         showToast(
-                            `Stok ${bItem.product_name} (${bItem.variant_label}) tidak mencukupi (tersisa ${bItem.stock} pcs)`,
+                            `Stok ${bItem.product_name}${bv ? ` (${bv})` : ''} tidak mencukupi (tersisa ${bItem.stock} pcs)`,
                         );
                         return;
                     }
@@ -2806,7 +2807,8 @@ function PosContent({
                             const isPre = Boolean(prod?.is_preorder || prod?.stock_status === 'pre_order');
                             const vari = prod?.variants?.find((v) => v.id === item.variant_id) as any;
                             if (!isPre && vari && vari.stock !== undefined && newQty > Number(vari.stock)) {
-                                showToast(`Stok maksimal ${item.product_name} (${item.variant_label}) hanya ${vari.stock} pcs`);
+                                const iv = formatVariantLabel(item.variant_label);
+                                showToast(`Stok maksimal ${item.product_name}${iv ? ` (${iv})` : ''} hanya ${vari.stock} pcs`);
                                 newQty = Math.max(1, Number(vari.stock));
                             }
                         }
@@ -2840,8 +2842,9 @@ function PosContent({
                         .filter((c) => c.product_id === bItem.product_id && c.variant_id === bItem.variant_id)
                         .reduce((sum, c) => sum + c.quantity, 0);
                     if (totalInCartForVariant + delta * unitQty > maxStock) {
+                        const bv = formatVariantLabel(bItem.variant_label);
                         showToast(
-                            `Stok ${bItem.product_name} (${bItem.variant_label}) tidak mencukupi (tersisa ${maxStock} pcs)`,
+                            `Stok ${bItem.product_name}${bv ? ` (${bv})` : ''} tidak mencukupi (tersisa ${maxStock} pcs)`,
                         );
                         return;
                     }

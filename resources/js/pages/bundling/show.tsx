@@ -14,6 +14,7 @@ import {
 import { PublicLayout } from '@/layouts/public-layout';
 import { useCart } from '@/context/cart-context';
 import { formatRupiah } from '@/lib/trans';
+import { formatVariantLabel, isDefaultStandardVariant } from '@/lib/variant-utils';
 import { ProductCard } from '@/components/product-card';
 import { ImageZoom } from '@animate-ui/react/primitives/effects/image-zoom';
 import { SlidingNumber } from '@animate-ui/react/primitives/texts/sliding-number';
@@ -482,7 +483,7 @@ export default function BundlingShow({
                 const chosen = selectedBySlot[slot.id];
                 if (!chosen) return null;
                 const sQty = slotQtyBySlot[slot.id] ?? 1;
-                return `- ${slot.title}: ${chosen.product_name} (${chosen.variant_label}) x${sQty * bundleQty} = ${chosen.bundle_price === 0 ? 'GRATIS' : formatRupiah(chosen.bundle_price * sQty * bundleQty)}`;
+                return `- ${slot.title}: ${chosen.product_name}${!isDefaultStandardVariant(chosen.variant_label) ? ` (${chosen.variant_label})` : ''} x${sQty * bundleQty} = ${chosen.bundle_price === 0 ? 'GRATIS' : formatRupiah(chosen.bundle_price * sQty * bundleQty)}`;
             })
             .filter(Boolean)
             .join('\n');
@@ -989,7 +990,7 @@ export default function BundlingShow({
                                                 </span>
                                                 <div className="font-semibold text-brand-950">
                                                     {chosen
-                                                        ? `${chosen.product_name}${chosen.variant_label && chosen.variant_label !== 'Standard' ? ` (${chosen.variant_label})` : ''}`
+                                                        ? `${chosen.product_name}${!isDefaultStandardVariant(chosen.variant_label) ? ` (${chosen.variant_label})` : ''}`
                                                         : 'Belum dipilih'}
                                                     {chosen?.is_preorder && (
                                                         <span className="ml-1.5 inline-flex items-center rounded border border-amber-200 bg-amber-50 px-1.5 py-0.2 text-[9px] font-bold tracking-wide text-amber-800 uppercase">
@@ -1205,8 +1206,8 @@ export default function BundlingShow({
                                                 }`}
                                             >
                                                 <span className="text-sm font-bold">
-                                                    {opt.variant_label ||
-                                                        'Standard'}{' '}
+                                                    {formatVariantLabel(opt.variant_label) ||
+                                                        opt.variant_label}{' '}
                                                     {opt.is_out_of_stock
                                                         ? '(Habis)'
                                                         : ''}

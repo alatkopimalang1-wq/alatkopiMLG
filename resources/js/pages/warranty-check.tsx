@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
+import { formatVariantLabel } from '@/lib/variant-utils';
 import {
     AlertCircle,
     ArrowLeft,
@@ -237,9 +238,9 @@ export default function WarrantyCheckPage({
                                         <div className="text-sm font-bold text-stone-900 dark:text-white">
                                             {result.product_name}
                                         </div>
-                                        {result.variant_label && (
+                                        {formatVariantLabel(result.variant_label) && (
                                             <div className="text-xs text-stone-600 dark:text-stone-400">
-                                                Varian: {result.variant_label}
+                                                Varian: {formatVariantLabel(result.variant_label)}
                                             </div>
                                         )}
                                     </div>

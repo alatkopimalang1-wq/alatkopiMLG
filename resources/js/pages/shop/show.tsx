@@ -122,16 +122,14 @@ export default function ProductShow({
         product.variants && product.variants.length > 0,
     );
 
-    const hasSelectableVariants = isEquipment
-        ? Boolean(
-              product.variants &&
-              product.variants.length > 0 &&
-              !(
-                  product.variants.length === 1 &&
-                  product.variants[0].label === 'Standard'
-              ),
-          )
-        : true;
+    const hasSelectableVariants = Boolean(
+        product.variants &&
+        product.variants.length > 0 &&
+        !(
+            product.variants.length === 1 &&
+            isDefaultStandardVariant(product.variants[0].label)
+        ),
+    );
 
     const variants = hasRealVariants
         ? product.variants!

@@ -156,7 +156,7 @@ class LaporanStokProduk extends Page
                     'brand' => $variant->product?->origin ?: '-',
                     'is_consignment' => (bool) ($variant->product?->is_consignment ?? false),
                     'consignor_name' => $variant->product?->consignor?->name ?: null,
-                    'variant_label' => $variant->label ?: 'Standard',
+                    'variant_label' => ($variant->label && !in_array(strtolower(trim((string) $variant->label)), ['standard', 'standar', 'default'], true)) ? $variant->label : '-',
                     'sku' => $variant->sku ?: '-',
                     'stock' => $stock,
                     'buy_price' => $buyPrice,

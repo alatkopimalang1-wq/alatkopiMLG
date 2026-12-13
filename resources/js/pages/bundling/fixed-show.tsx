@@ -229,7 +229,7 @@ export default function FixedBundleShow({
         const lines = bundle.items
             .map(
                 (item) =>
-                    `- ${item.product_name} (${item.variant_label}) x${item.quantity * bundleQty} = ${formatRupiah(item.bundle_price * item.quantity * bundleQty)}`,
+                    `- ${item.product_name}${!isDefaultStandardVariant(item.variant_label) ? ` (${item.variant_label})` : ''} x${item.quantity * bundleQty} = ${formatRupiah(item.bundle_price * item.quantity * bundleQty)}`,
             )
             .join('\n');
 
