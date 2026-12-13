@@ -104,8 +104,8 @@ export default function OrderInvoicePage({ order, settings }: InvoiceProps) {
         order.customer_address.toLowerCase().includes('ambil di toko');
 
     const pageTitle = isPaid
-        ? `Invoice-LUNAS-${order.order_number}-Sanubari-Roastery`
-        : `Invoice-${order.order_number}-Sanubari-Roastery`;
+        ? `Invoice-LUNAS-${order.order_number}-Alat-Kopi-Malang`
+        : `Invoice-${order.order_number}-Alat-Kopi-Malang`;
 
     return (
         <div className="bg-sand-100/60 min-h-screen px-4 py-6 font-sans text-brand-950 selection:bg-brand-700 selection:text-white sm:px-6 sm:py-10 print:m-0 print:bg-white print:p-0">

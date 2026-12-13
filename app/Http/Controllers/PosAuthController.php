@@ -137,7 +137,7 @@ class PosAuthController extends Controller
         $pdfBinary = PosInvoicePdfGenerator::generate($data);
 
         $custSlug = Str::slug((string) ($data['customer_name'] ?? 'Pelanggan')) ?: 'Pelanggan';
-        $filename = 'Invoice-Sanubari-Roastery-'.$custSlug.'-'.now()->format('Ymd-His').'.pdf';
+        $filename = 'Invoice-Alat-Kopi-Malang-'.$custSlug.'-'.now()->format('Ymd-His').'.pdf';
 
         return response($pdfBinary, 200, [
             'Content-Type' => 'application/pdf',

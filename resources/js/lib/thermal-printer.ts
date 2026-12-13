@@ -2393,7 +2393,7 @@ export function generatePlainTextSalesReport(
     }
 
     lines.push(doubleDivider);
-    lines.push(padBoth('LAPORAN RESMI POS SANUBARI', cols));
+    lines.push(padBoth('LAPORAN RESMI POS AKM', cols));
 
     return lines.join('\n');
 }
@@ -3022,8 +3022,8 @@ export function buildA4InvoicePdfBytes(preBill: PreBillData): Uint8Array {
         preBill.address || 'Ruko Tlogomas Square Kav. 34, Jl. Raya Tlogomas, Lowokwaru, Kota Malang';
     const phone = preBill.phone || '+6282132095241';
     const date = preBill.date || '';
-    const cashierName = preBill.cashier_name || 'Kasir Sanubari';
-    const customerName = (preBill.customer_name || '').trim() || 'Pelanggan Sanubari';
+    const cashierName = preBill.cashier_name || 'Kasir Alat Kopi Malang';
+    const customerName = (preBill.customer_name || '').trim() || 'Pelanggan Alat Kopi Malang';
     const isPaid = Boolean(preBill.notes && preBill.notes.toLowerCase().includes('no. struk:'));
 
     const pages: string[][] = [];
@@ -3601,7 +3601,7 @@ export function buildA4InvoicePdfBytes(preBill: PreBillData): Uint8Array {
             marginX,
             contentWidth,
             footerY + 16,
-            'Terima kasih telah memesan di Alat Kopi Malang! Dokumen ini adalah faktur digital resmi format A4 yang diterbitkan oleh sistem POS Sanubari.',
+            'Terima kasih telah memesan di Alat Kopi Malang! Dokumen ini adalah faktur digital resmi format A4 yang diterbitkan oleh sistem POS Alat Kopi Malang.',
             'F1',
             8.0,
             [0.612, 0.639, 0.686],
@@ -3679,7 +3679,7 @@ export function printA4InvoiceWeb(preBill: PreBillData): void {
         .replace(/[^a-zA-Z0-9_-]/g, '-')
         .replace(/-+/g, '-')
         .replace(/^-|-$/g, '') || 'Pelanggan';
-    const fileName = `Invoice-Sanubari-Roastery-${custClean}.pdf`;
+    const fileName = `Invoice-Alat-Kopi-Malang-${custClean}.pdf`;
 
     const isAndroidApp =
         isAndroidNativeBluetoothAvailable() ||

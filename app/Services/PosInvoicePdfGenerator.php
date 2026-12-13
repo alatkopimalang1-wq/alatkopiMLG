@@ -20,8 +20,8 @@ class PosInvoicePdfGenerator
         $address = trim((string) ($data['address'] ?? 'Ruko Tlogomas Square Kav. 34, Jl. Raya Tlogomas, Lowokwaru, Kota Malang'));
         $phone = trim((string) ($data['phone'] ?? '+6282132095241'));
         $date = trim((string) ($data['date'] ?? now()->format('d M Y, H.i')));
-        $cashierName = trim((string) ($data['cashier_name'] ?? 'Kasir Sanubari'));
-        $customerName = trim((string) ($data['customer_name'] ?? 'Pelanggan Sanubari')) ?: 'Pelanggan Sanubari';
+        $cashierName = trim((string) ($data['cashier_name'] ?? 'Kasir Alat Kopi Malang'));
+        $customerName = trim((string) ($data['customer_name'] ?? 'Pelanggan Alat Kopi Malang')) ?: 'Pelanggan Alat Kopi Malang';
         $customerPhone = trim((string) ($data['customer_phone'] ?? ''));
         $customerAddress = trim((string) ($data['customer_address'] ?? ''));
         $shippingCourier = trim((string) ($data['shipping_courier'] ?? ''));
@@ -304,7 +304,7 @@ class PosInvoicePdfGenerator
         // --- 5. FOOTER ---
         $footerY = max($leftCursorY + $stampH + 30, $bottomTopY + $totalsBoxH + 30);
         $ops[] = self::line($marginX, $footerY, $rightX, $footerY, [0.898, 0.906, 0.922], 0.8);
-        $footerMsg = 'Terima kasih telah memesan di Alat Kopi Malang! Dokumen ini adalah faktur digital resmi format A4 yang diterbitkan oleh sistem POS Sanubari.';
+        $footerMsg = 'Terima kasih telah memesan di Alat Kopi Malang! Dokumen ini adalah faktur digital resmi format A4 yang diterbitkan oleh sistem POS Alat Kopi Malang.';
         $ops[] = self::textCentered($marginX, $contentWidth, $footerY + 16, $footerMsg, 'F1', 8.0, [0.612, 0.639, 0.686]);
 
         $pages[] = $ops;

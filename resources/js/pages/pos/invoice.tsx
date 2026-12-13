@@ -82,7 +82,7 @@ export default function PosDigitalInvoicePage({
         }
     }, [autoDownload]);
 
-    const pageTitle = `Invoice-${order.order_number}-Sanubari-Roastery`;
+    const pageTitle = `Invoice-${order.order_number}-Alat-Kopi-Malang`;
 
     return (
         <div className="min-h-screen bg-stone-100 px-4 py-6 font-sans text-stone-900 selection:bg-brand-700 selection:text-white sm:px-6 sm:py-10 print:m-0 print:bg-white print:p-0">
@@ -160,7 +160,7 @@ export default function PosDigitalInvoicePage({
                                 <br />
                                 WhatsApp: {settings.phone || '0821-3209-5241'} ·
                                 Email:{' '}
-                                {settings.email || 'halo@sanubariroastery.id'}
+                                {settings.email || 'halo@alatkopimalang.co.id'}
                             </p>
                         </div>
                     </div>
@@ -344,7 +344,7 @@ export default function PosDigitalInvoicePage({
                             </div>
                         )}
 
-                        {/* Stempel Fisik Sanubari */}
+                        {/* Stempel Fisik Alat Kopi Malang */}
                         <div className="inline-block rotate-[-2deg] rounded-xl border-2 border-stone-700 bg-white px-4 py-2 text-xs font-black tracking-widest text-stone-800 uppercase shadow-2xs select-none">
                             <div className="text-[9px] font-bold tracking-normal">
                                 ALAT KOPI MALANG
@@ -395,7 +395,7 @@ export default function PosDigitalInvoicePage({
                     </p>
                     <p>
                         Dokumen ini adalah bukti faktur digital resmi yang sah
-                        yang dicetak secara elektronik oleh sistem POS Sanubari.
+                        yang dicetak secara elektronik oleh sistem POS Alat Kopi Malang.
                     </p>
                 </div>
             </div>
