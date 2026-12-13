@@ -8,12 +8,17 @@ interface CustomerSearchSelectProps {
     label?: string;
 }
 
+let cachedCustomers: PosCustomer[] | null = null;
+let cachedCustomersAt = 0;
+
 export const CustomerSearchSelect: React.FC<CustomerSearchSelectProps> = ({
     isOpen,
     onSelect,
     label = 'Pilih Pelanggan Tersimpan:',
 }) => {
-    const [savedCustomers, setSavedCustomers] = useState<PosCustomer[]>([]);
+    const [savedCustomers, setSavedCustomers] = useState<PosCustomer[]>(
+        () => cachedCustomers ?? [],
+    );
     const [customerSearch, setCustomerSearch] = useState('');
     const [showDropdown, setShowDropdown] = useState(false);
 
@@ -23,11 +28,20 @@ export const CustomerSearchSelect: React.FC<CustomerSearchSelectProps> = ({
             setShowDropdown(false);
             return;
         }
+        const now = Date.now();
+        if (cachedCustomers && now - cachedCustomersAt < 60_000) {
+            if (savedCustomers.length === 0 && cachedCustomers.length > 0) {
+                setSavedCustomers(cachedCustomers);
+            }
+            return;
+        }
         let cancelled = false;
         fetch('/pos/customers', { headers: { Accept: 'application/json' } })
             .then((res) => (res.ok ? res.json() : null))
             .then((data) => {
                 if (!cancelled && data && Array.isArray(data.customers)) {
+                    cachedCustomers = data.customers;
+                    cachedCustomersAt = Date.now();
                     setSavedCustomers(data.customers);
                 }
             })
@@ -69,7 +83,7 @@ export const CustomerSearchSelect: React.FC<CustomerSearchSelectProps> = ({
                         setShowDropdown(true);
                     }}
                     placeholder="Ketik untuk mencari nama, no. HP, atau kota pelanggan..."
-                    className="w-full rounded-xl border border-stone-200 bg-stone-50 py-2 pr-8 pl-8.5 text-xs text-stone-900 focus:border-brand-600 focus:bg-white focus:outline-none dark:border-stone-700 dark:bg-stone-800 dark:text-white dark:focus:border-emerald-500 dark:focus:bg-stone-900"
+                    className="w-full rounded-lg border border-stone-200 bg-stone-50 py-1.5 pr-8 pl-8.5 text-xs text-stone-900 focus:border-brand-600 focus:bg-white focus:outline-none dark:border-stone-700 dark:bg-stone-800 dark:text-white dark:focus:border-emerald-500 dark:focus:bg-stone-900"
                 />
                 {customerSearch ? (
                     <button
