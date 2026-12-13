@@ -6417,6 +6417,20 @@ function PosContent({
                                                         </span>
                                                     </button>
                                                 )}
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        updateQuantity(
+                                                            item.id,
+                                                            -item.quantity,
+                                                        )
+                                                    }
+                                                    className="flex cursor-pointer items-center gap-1 rounded border border-dashed border-rose-300 bg-rose-50/70 px-2 py-0.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 dark:border-rose-700/70 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/50"
+                                                    title="Hapus produk ini dari keranjang"
+                                                >
+                                                    <Trash2 className="h-3 w-3" />
+                                                    <span>Hapus</span>
+                                                </button>
                                             </div>
                                         </div>
 
