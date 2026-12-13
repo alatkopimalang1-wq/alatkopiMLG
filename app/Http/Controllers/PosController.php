@@ -253,7 +253,7 @@ class PosController extends Controller
                 'is_owner' => auth()->user() && auth()->user()->isOwner(),
                 'is_admin' => auth()->user() && auth()->user()->isAdmin(),
                 'is_staff_restricted' => $isStaffCashier,
-                'can_view_profit_loss' => auth()->user() && (auth()->user()->isAdmin() || auth()->user()->isOwner()),
+                'can_view_profit_loss' => auth()->user() && auth()->user()->isOwner(),
             ],
             'staffList' => (auth()->user() && auth()->user()->isOwner())
                 ? User::query()
@@ -903,12 +903,10 @@ class PosController extends Controller
     public function profitLossReport(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (! $user || (! $user->isAdmin() && ! $user->isOwner())) {
-            Cache::forget('pos_products_catalog_v1');
-
+        if (! $user || ! $user->isOwner()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Laporan laba rugi hanya dapat diakses oleh akun Admin dan Owner.',
+                'message' => 'Laporan laba rugi hanya dapat diakses oleh akun Owner.',
             ], 403);
         }
 
@@ -926,8 +924,8 @@ class PosController extends Controller
     public function exportProfitLossExcel(Request $request, PosProfitLossExcelService $excelService): \Illuminate\Http\Response
     {
         $user = $request->user();
-        if (! $user || (! $user->isAdmin() && ! $user->isOwner())) {
-            abort(403, 'Laporan laba rugi hanya dapat diakses oleh akun Admin dan Owner.');
+        if (! $user || ! $user->isOwner()) {
+            abort(403, 'Laporan laba rugi hanya dapat diakses oleh akun Owner.');
         }
 
         $data = $this->calculateProfitLossData($request);

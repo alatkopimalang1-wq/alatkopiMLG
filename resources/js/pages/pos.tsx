@@ -764,7 +764,7 @@ function PosContent({
         cashier.is_staff_restricted ?? !isOwner,
     );
     const canAccessProfitLoss = Boolean(
-        cashier.can_view_profit_loss ?? (isOwner || isAdmin),
+        cashier.can_view_profit_loss ?? isOwner,
     );
 
     // --- STAFF MANAGEMENT STATE (OWNER & ADMIN ONLY) ---
