@@ -222,6 +222,8 @@ Route::middleware(['auth'])->group(function () {
         Route::patch('/pos/warranties/claims/{claim}', [PosController::class, 'updateWarrantyClaim'])->name('pos.warranties.claims.update');
         Route::get('/pos/customers', [PosController::class, 'customers'])->name('pos.customers.index');
         Route::post('/pos/customers', [PosController::class, 'storeCustomer'])->name('pos.customers.store');
+        Route::get('/pos/suppliers', [PosController::class, 'suppliers'])->name('pos.suppliers.index');
+        Route::post('/pos/suppliers', [PosController::class, 'storeSupplier'])->name('pos.suppliers.store');
     });
 });
 

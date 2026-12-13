@@ -13,6 +13,7 @@ use App\Models\PosMoneyExchange;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Setting;
+use App\Models\Supplier;
 use App\Models\User;
 use App\Services\PosProfitLossExcelService;
 use Illuminate\Http\JsonResponse;
@@ -2978,6 +2979,67 @@ class PosController extends Controller
             'success' => true,
             'message' => "Pelanggan \"{$customer->name}\" berhasil ditambahkan.",
             'customer' => $customer,
+        ]);
+    }
+
+    /**
+     * List active suppliers for POS (with optional search query).
+     */
+    public function suppliers(Request $request): JsonResponse
+    {
+        $q = trim((string) $request->query('q', ''));
+
+        $suppliers = Supplier::query()
+            ->where('is_active', true)
+            ->when($q !== '', function ($query) use ($q) {
+                $query->where(function ($sub) use ($q) {
+                    $sub->where('name', 'like', "%{$q}%")
+                        ->orWhere('contact_person', 'like', "%{$q}%")
+                        ->orWhere('phone', 'like', "%{$q}%")
+                        ->orWhere('email', 'like', "%{$q}%")
+                        ->orWhere('city', 'like', "%{$q}%")
+                        ->orWhere('address', 'like', "%{$q}%");
+                });
+            })
+            ->orderBy('name')
+            ->limit(250)
+            ->get(['id', 'name', 'contact_person', 'phone', 'email', 'city', 'address', 'notes', 'created_at']);
+
+        return response()->json([
+            'suppliers' => $suppliers,
+        ]);
+    }
+
+    /**
+     * Create a new supplier record from POS.
+     */
+    public function storeSupplier(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'contact_person' => 'nullable|string|max:120',
+            'phone' => 'nullable|string|max:50',
+            'email' => 'nullable|email|max:255',
+            'city' => 'nullable|string|max:120',
+            'address' => 'nullable|string|max:500',
+            'notes' => 'nullable|string|max:500',
+        ]);
+
+        $supplier = Supplier::create([
+            'name' => trim($validated['name']),
+            'contact_person' => ! empty($validated['contact_person']) ? trim($validated['contact_person']) : null,
+            'phone' => ! empty($validated['phone']) ? trim($validated['phone']) : null,
+            'email' => ! empty($validated['email']) ? trim($validated['email']) : null,
+            'city' => ! empty($validated['city']) ? trim($validated['city']) : null,
+            'address' => ! empty($validated['address']) ? trim($validated['address']) : null,
+            'notes' => ! empty($validated['notes']) ? trim($validated['notes']) : null,
+            'is_active' => true,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => "Suplier \"{$supplier->name}\" berhasil ditambahkan.",
+            'supplier' => $supplier,
         ]);
     }
 }

@@ -146,6 +146,7 @@ import { TransactionsTab } from '@/components/pos/tabs/transactions-tab';
 import { InventoryTab } from '@/components/pos/tabs/inventory-tab';
 import { WarrantyTab } from '@/components/pos/tabs/warranty-tab';
 import { CustomersTab } from '@/components/pos/tabs/customers-tab';
+import { SuppliersTab } from '@/components/pos/tabs/suppliers-tab';
 import { CashFlowTab } from '@/components/pos/tabs/cash-flow-tab';
 import { ReportsTab } from '@/components/pos/tabs/reports-tab';
 import { ProfitLossTab } from '@/components/pos/tabs/profit-loss-tab';
@@ -495,6 +496,7 @@ type PosActiveTab =
     | 'inventory'
     | 'warranty'
     | 'customers'
+    | 'suppliers'
     | 'cash_flow'
     | 'reports'
     | 'profit_loss'
@@ -1067,6 +1069,7 @@ function PosContent({
                 'inventory',
                 'warranty',
                 'customers',
+                'suppliers',
                 'cash_flow',
                 'reports',
                 'profit_loss',
@@ -1111,6 +1114,7 @@ function PosContent({
                 'inventory',
                 'warranty',
                 'customers',
+                'suppliers',
                 'cash_flow',
                 'reports',
                 'profit_loss',
@@ -5194,6 +5198,20 @@ function PosContent({
                                 <span>Pelanggan</span>
                             </button>
 
+                            {/* 3d. Suplier */}
+                            <button
+                                type="button"
+                                onClick={() => navigateToTab('suppliers')}
+                                className={`flex w-full cursor-pointer items-center gap-4 px-5 py-3.5 text-left text-sm font-semibold transition ${
+                                    activeTab === 'suppliers'
+                                        ? 'bg-[#f0f2f5] font-bold text-stone-900 dark:bg-stone-800 dark:text-stone-100'
+                                        : 'text-stone-800 hover:bg-stone-50 dark:text-stone-200 dark:hover:bg-stone-800/60'
+                                }`}
+                            >
+                                <Truck className="h-5 w-5 shrink-0 stroke-[2.2] text-stone-800 dark:text-stone-300" />
+                                <span>Suplier</span>
+                            </button>
+
                             {/* 4. Kas Masuk-Keluar */}
                             <button
                                 type="button"
@@ -6606,6 +6624,11 @@ function PosContent({
                     setActiveTab('cashier');
                     showToast(`Pelanggan "${customer.name}" dipilih`);
                 }}
+            />
+
+            <SuppliersTab
+                isActive={activeTab === 'suppliers'}
+                showToast={showToast}
             />
 
             {/* ========================================================================= */}
