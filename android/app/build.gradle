@@ -3,16 +3,16 @@ plugins {
 }
 
 android {
-    namespace 'id.co.sanubari.pos'
+    namespace 'id.co.alatkopimalang.pos'
     compileSdk 35
     buildToolsVersion "35.0.0"
 
     defaultConfig {
-        applicationId "id.co.sanubari.pos"
+        applicationId "id.co.alatkopimalang.pos"
         minSdk 24
         targetSdk 35
-        versionCode 3
-        versionName "3.0.0"
+        versionCode 4
+        versionName "3.0.1"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }

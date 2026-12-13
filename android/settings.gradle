@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "SanubariPOS"
+rootProject.name = "POS-AKM"
 include ':app'

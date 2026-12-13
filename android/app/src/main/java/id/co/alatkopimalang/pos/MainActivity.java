@@ -1,4 +1,4 @@
-package id.co.sanubari.pos;
+package id.co.alatkopimalang.pos;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
