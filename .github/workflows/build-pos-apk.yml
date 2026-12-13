@@ -12,7 +12,7 @@ on:
 
 jobs:
   build-apk:
-    name: Build Sanubari POS APK
+    name: Build POS AKM APK
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -41,23 +41,23 @@ jobs:
       - name: Copy and Rename APK
         run: |
           mkdir -p build-output
-          cp android/app/build/outputs/apk/debug/app-debug.apk build-output/Sanubari-POS.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk build-output/POS-AKM.apk
           echo "APK successfully built:"
           ls -lh build-output/
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Sanubari-POS-APK
-          path: build-output/Sanubari-POS.apk
+          name: POS-AKM-APK
+          path: build-output/POS-AKM.apk
           retention-days: 30
 
       - name: Publish APK to Latest Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: pos-apk-latest
-          name: Sanubari POS Android APK (Latest v2.0 - Native Bluetooth)
-          files: build-output/Sanubari-POS.apk
+          name: POS AKM Android APK (v3.0 - Android 15)
+          files: build-output/POS-AKM.apk
           prerelease: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

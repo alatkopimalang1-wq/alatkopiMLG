@@ -106,15 +106,15 @@ class PosAuthController extends Controller
             return $this->streamInvoicePdfFromPayload((string) $request->query('payload'));
         }
 
-        $filePath = public_path('downloads/Sanubari-POS.apk');
+        $filePath = public_path('downloads/POS-AKM.apk');
 
         if (file_exists($filePath)) {
-            return response()->download($filePath, 'Sanubari-POS.apk', [
+            return response()->download($filePath, 'POS-AKM.apk', [
                 'Content-Type' => 'application/vnd.android.package-archive',
             ]);
         }
 
-        return redirect()->away('https://github.com/alatkopimalang1-wq/sanubari/releases/download/pos-apk-latest/Sanubari-POS.apk');
+        return redirect()->away('https://github.com/alatkopimalang1-wq/alatkopiMLG/releases/download/pos-apk-latest/POS-AKM.apk');
     }
 
     /**

@@ -57,7 +57,7 @@ import org.json.JSONObject;
 
 public class MainActivity extends AppCompatActivity {
 
-    private static final String POS_URL = "https://sanubariroastery.co.id/pos";
+    private static final String POS_URL = "https://alatkopimalang.co.id/pos";
     private static final String PREFS_NAME = "SanubariPosBluetoothPrefs";
     private static final String PREF_BT_ADDRESS = "saved_bt_address";
     private static final String PREF_BT_NAME = "saved_bt_name";
@@ -217,10 +217,11 @@ public class MainActivity extends AppCompatActivity {
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             settings.setSafeBrowsingEnabled(true);
+            webView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
         }
 
-        // Custom User-Agent identifying modern Sanubari POS Android v2.0 with Native Bluetooth
-        String customUA = settings.getUserAgentString() + " SanubariPOS-Android/2.0";
+        // Custom User-Agent identifying modern POS AKM Android v3.0 with Native Bluetooth
+        String customUA = settings.getUserAgentString() + " SanubariPOS-Android/3.0 POS-AKM-Android/3.0";
         settings.setUserAgentString(customUA);
 
         // Expose Native Android Bluetooth & Print Bridge to JavaScript
