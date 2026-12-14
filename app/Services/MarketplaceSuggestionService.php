@@ -32,9 +32,20 @@ class MarketplaceSuggestionService
             ]);
         }
 
+        $seriesMap = Product::getSeriesOptions(false, true);
+        $brandGenericStop = ['series', 'classic', 'experimental', 'lainnya', 'other', 'umum', 'default'];
+        $knownBrandTokens = [];
+        foreach ($seriesMap as $slug => $label) {
+            foreach (static::normalize($label . ' ' . str_replace(['-', '_'], ' ', (string) $slug)) as $bt) {
+                if (! in_array($bt, $brandGenericStop, true)) {
+                    $knownBrandTokens[$bt] = true;
+                }
+            }
+        }
+
         $products = Product::active()
             ->with('variants:id,product_id,label,sku,stock')
-            ->get(['id', 'name']);
+            ->get(['id', 'name', 'series']);
 
         $skuMap = [];
         $prodData = [];
@@ -59,12 +70,22 @@ class MarketplaceSuggestionService
                 ];
             }
 
+            $brandLabel = (string) ($seriesMap[$p->series] ?? $p->series ?? '');
+            $brandTokens = array_values(array_diff(
+                static::normalize($brandLabel . ' ' . str_replace(['-', '_'], ' ', (string) $p->series)),
+                $brandGenericStop
+            ));
+
             $tokens = static::normalize($p->name);
-            if (count($tokens) >= 2) {
+            $combinedTokens = array_values(array_unique(array_merge($tokens, $brandTokens)));
+
+            if (count($combinedTokens) >= 2) {
                 $prodData[] = [
                     'id' => $p->id,
                     'name' => $p->name,
                     'tokens' => $tokens,
+                    'brand_tokens' => $brandTokens,
+                    'combined_tokens' => $combinedTokens,
                     'variants' => $p->variants,
                     'variants_tokens' => $variantsWithTokens,
                 ];
@@ -123,6 +144,10 @@ class MarketplaceSuggestionService
 
             $mvTokens = $hasMeaningfulVariant ? static::normalize($mpVariantName) : [];
             $hasVariantTokens = count($mvTokens) > 0;
+            $mpDetectedBrands = array_values(array_filter(
+                $mpTokens,
+                fn (string $t) => isset($knownBrandTokens[$t])
+            ));
 
             $best = null;
             $bestVariant = null;
@@ -134,9 +159,27 @@ class MarketplaceSuggestionService
                     continue;
                 }
 
-                $inter = array_intersect($mpTokens, $pd['tokens']);
-                $cnt = count($inter);
-                if ($cnt < 2) {
+                // Brand conflict guard: if MP explicitly names a known brand and website product has a different brand
+                $brandScore = 0.0;
+                $hasWebBrand = ! empty($pd['brand_tokens']);
+                if ($hasWebBrand) {
+                    $brandHits = count(array_intersect($mpTokens, $pd['brand_tokens']));
+                    if ($brandHits > 0) {
+                        $brandScore = $brandHits / count($pd['brand_tokens']);
+                    } elseif (! empty($mpDetectedBrands)) {
+                        continue;
+                    }
+                }
+
+                $interCombined = array_intersect($mpTokens, $pd['combined_tokens']);
+                $cntCombined = count($interCombined);
+                if ($cntCombined < 2) {
+                    continue;
+                }
+
+                // Ensure at least 1 token matches the actual product title (not just brand name)
+                $interTitle = array_intersect($mpTokens, $pd['tokens']);
+                if (count($interTitle) < 1) {
                     continue;
                 }
 
@@ -195,13 +238,19 @@ class MarketplaceSuggestionService
                     $variantScore = $varHits / count($mvTokens);
                 }
 
-                $union = count(array_unique(array_merge($mpTokens, $pd['tokens'])));
-                $covWeb = $cnt / count($pd['tokens']);
-                $titleScore = ($covWeb * 0.65) + (($cnt / $union) * 0.35);
+                $union = count(array_unique(array_merge($mpTokens, $pd['combined_tokens'])));
+                $covWeb = $cntCombined / count($pd['combined_tokens']);
+                $titleScore = ($covWeb * 0.65) + (($cntCombined / $union) * 0.35);
 
-                $score = $hasVariantTokens
-                    ? ($titleScore * 0.55) + ($variantScore * 0.45)
-                    : $titleScore;
+                if ($hasVariantTokens) {
+                    $score = $hasWebBrand
+                        ? ($titleScore * 0.45) + ($variantScore * 0.40) + ($brandScore * 0.15)
+                        : ($titleScore * 0.52) + ($variantScore * 0.48);
+                } else {
+                    $score = $hasWebBrand
+                        ? ($titleScore * 0.80) + ($brandScore * 0.20)
+                        : $titleScore;
+                }
 
                 if ($score > $bestScore) {
                     $bestScore = $score;
@@ -285,8 +334,11 @@ class MarketplaceSuggestionService
         $s = mb_strtolower((string) $text);
         $s = static::normalizeUnitsString($s);
 
-        // Normalize common flavor, color, and compound variant synonyms
+        // Normalize common flavor, color, brand, and compound variant synonyms
         $synonyms = [
+            'one two cup' => 'one two cup otc',
+            'onetwocup' => 'one two cup otc',
+            'otc' => 'one two cup otc',
             'greentea' => 'green tea matcha',
             'green tea' => 'green tea matcha',
             'matcha' => 'green tea matcha',
