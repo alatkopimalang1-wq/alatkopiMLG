@@ -207,15 +207,15 @@ class MarketplaceSuggestionService
                     continue;
                 }
 
-                // Numeric/unit & model-number guard (e.g. 350ml vs 600ml, 58.5mm vs 51.5mm, 7102 vs 7110)
+                // Numeric/unit & model-code guard (e.g. 350ml vs 600ml, 58.5mm vs 51.5mm, T60 vs 600N)
                 $webNameNorm = static::normalizeUnitsString(mb_strtolower($pd['name']));
-                preg_match_all('/\b\d+(?:[.,]\d+)?(?:ml|mm|gr|kg|l|w|oz|bar|cup|cm)?\b/i', $webNameNorm, $webNums);
+                preg_match_all('/\b(?:\d+(?:[.,]\d+)?[a-z]*|[a-z]{1,3}\d{2,}[a-z]*)\b/i', $webNameNorm, $webNums);
                 if (! empty($webNums[0])) {
                     $numMatch = true;
                     $mpVarLower = static::normalizeUnitsString(mb_strtolower($mpVariantName));
                     foreach ($webNums[0] as $num) {
                         $numQuoted = preg_quote($num, '/');
-                        if (! preg_match('/(?<![0-9.,])' . $numQuoted . '(?![a-z0-9.,])/i', $mpLower)) {
+                        if (! preg_match('/(?<![a-z0-9.,])' . $numQuoted . '(?![a-z0-9.,])/i', $mpLower)) {
                             $numMatch = false;
                             break;
                         }
@@ -416,39 +416,34 @@ class MarketplaceSuggestionService
         $s = mb_strtolower((string) $text);
         $s = static::normalizeUnitsString($s);
 
-        // Normalize common flavor, color, brand, and compound variant synonyms
+        // Collapse synonyms into a SINGLE canonical token so multi-word brands/colors never inflate token hit counts
         $synonyms = [
-            'one two cups' => 'one two cup otc',
-            'one two cup' => 'one two cup otc',
-            'onetwocups' => 'one two cup otc',
-            'onetwocup' => 'one two cup otc',
-            'otc' => 'one two cup otc',
+            'one two cups' => 'otc',
+            'one two cup' => 'otc',
+            'onetwocups' => 'otc',
+            'onetwocup' => 'otc',
             'flavorlab' => 'flavourlab',
-            'flavourlab' => 'flavourlab',
-            'labr' => 'labore labr',
-            'labore' => 'labore labr',
+            'labr' => 'labore',
             'mokapot' => 'moka pot',
-            'greentea' => 'green tea matcha',
-            'green tea' => 'green tea matcha',
-            'matcha' => 'green tea matcha',
+            'chesnut' => 'chestnut',
+            'griner' => 'grinder',
+            'greentea' => 'matcha',
+            'green tea' => 'matcha',
             'redvelvet' => 'red velvet',
-            'cokelat' => 'coklat chocolate',
-            'choco' => 'coklat chocolate',
-            'chocolate' => 'coklat chocolate',
+            'cokelat' => 'chocolate',
+            'coklat' => 'chocolate',
+            'choco' => 'chocolate',
             'karamel' => 'caramel',
             'vanila' => 'vanilla',
             'stroberi' => 'strawberry',
             'alpukat' => 'avocado',
-            'hitam' => 'hitam black',
-            'black' => 'hitam black',
-            'putih' => 'putih white',
-            'white' => 'putih white',
-            'merah' => 'merah red',
-            'biru' => 'biru blue',
-            'hijau' => 'hijau green',
-            'transparan' => 'clear bening transparan',
-            'bening' => 'clear bening transparan',
-            'clear' => 'clear bening transparan',
+            'hitam' => 'black',
+            'putih' => 'white',
+            'merah' => 'red',
+            'biru' => 'blue',
+            'hijau' => 'green',
+            'transparan' => 'clear',
+            'bening' => 'clear',
         ];
         foreach ($synonyms as $from => $to) {
             $s = (string) preg_replace('/\b' . preg_quote($from, '/') . '\b/u', " {$to} ", $s);
