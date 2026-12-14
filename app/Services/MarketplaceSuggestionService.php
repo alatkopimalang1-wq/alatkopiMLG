@@ -198,8 +198,16 @@ class MarketplaceSuggestionService
                 preg_match_all('/\b\d+(?:ml|mm|gr|kg|l|w|oz|bar|cup|cm)?\b/i', $webNameNorm, $webNums);
                 if (! empty($webNums[0])) {
                     $numMatch = true;
+                    $mpVarLower = static::normalizeUnitsString(mb_strtolower($mpVariantName));
                     foreach ($webNums[0] as $num) {
                         if (! str_contains($mpLower, $num)) {
+                            $numMatch = false;
+                            break;
+                        }
+                        if (preg_match('/^\d+(ml|mm|gr|kg|oz|cm)$/i', $num, $uMatch)
+                            && preg_match('/\b\d+' . preg_quote($uMatch[1], '/') . '\b/i', $mpVarLower)
+                            && ! str_contains($mpVarLower, $num)
+                        ) {
                             $numMatch = false;
                             break;
                         }
