@@ -272,6 +272,11 @@ class MarketplaceSuggestionService
             'davinci' => 'DaVinci',
             'toffin' => 'Toffin',
             'dripp' => 'DRiPP',
+            'zerohero' => 'ZeroHero',
+            'torhams' => 'Torhams',
+            'raptor' => 'Raptor',
+            'phoenix' => 'Phoenix',
+            'merak' => 'Merak',
         ] as $bToken => $bLabel) {
             $knownBrandLabels[$bToken] = $knownBrandLabels[$bToken] ?? $bLabel;
         }
@@ -451,20 +456,22 @@ class MarketplaceSuggestionService
                     continue;
                 }
 
-                // --- B. BRAND GUARD ---
-                // Reject if both specify brands and have 0 overlap; also if web is OTC and MP explicitly names another non-OTC brand
+                // --- B. BRAND GUARD (Two-way strict brand verification) ---
                 $matchedBrands = [];
+                $webNonOtcBrands = array_values(array_diff($pd['brand_tokens'], ['otc']));
+                $mpNonOtcBrands = array_values(array_diff($mpDetectedBrands, ['otc']));
+
                 if (! empty($pd['brand_tokens']) && ! empty($mpDetectedBrands)) {
                     $matchedBrands = array_values(array_intersect($mpDetectedBrands, $pd['brand_tokens']));
                     if (empty($matchedBrands)) {
                         continue;
                     }
-                } elseif (empty($pd['brand_tokens']) && ! empty($mpDetectedBrands)) {
-                    // MP names a specific brand (e.g. Vesper / Hario / Denali), website title does NOT have that brand -> reject!
-                    $nonOtcMpBrands = array_diff($mpDetectedBrands, ['otc']);
-                    if (! empty($nonOtcMpBrands)) {
-                        continue;
-                    }
+                } elseif (empty($pd['brand_tokens']) && ! empty($mpNonOtcBrands)) {
+                    // MP names a specific brand (e.g. Vesper / Hario / Denali), website product does NOT -> reject!
+                    continue;
+                } elseif (! empty($webNonOtcBrands) && empty($mpDetectedBrands)) {
+                    // Website product is a specific branded item (e.g. Vesper / ZeroHero / Raptor), MP is generic/unbranded -> reject!
+                    continue;
                 }
 
                 // --- C. MODEL CODE GUARD (e.g. S3 vs S5 vs C3, 7110 vs 7102, T60 vs 600N, OD-15, KB3) ---
@@ -576,7 +583,9 @@ class MarketplaceSuggestionService
                                 continue; // Color conflict (e.g. Hitam vs Putih/Silver)
                             }
                             $reasons[] = 'Warna: ' . implode(', ', array_unique($cInter));
-                        } elseif ($pd['variants']->count() > 1) {
+                        } elseif (! empty($mpVarColors) || $pd['variants']->count() > 1) {
+                            // MP variant explicitly asks for a specific color (e.g. UNGU / TOSCA / Black),
+                            // while website product has no color -> reject so multi-color SKUs don't collapse into a colorless item!
                             continue;
                         }
                     } elseif (! empty($vm['own_colors']) && $pd['variants']->count() > 1) {
@@ -943,7 +952,9 @@ class MarketplaceSuggestionService
 
     protected static function normalizeUnitsString(string $text): string
     {
-        $s = (string) preg_replace('/\b(\d+(?:[.,]\d+)?)\s*(ml|mm|gr|g|kg|lt|l|w|oz|bar|cups|cup|cm|mah|pcs|slot)\b/i', '$1$2', $text);
+        // Separate Shopee comma-joined variant tokens like 'Navy,500 ml' -> 'Navy 500 ml' while preserving decimals like '1,7mm'
+        $s = (string) preg_replace('/(?<!\d),|,(?!\d)/', ' ', $text);
+        $s = (string) preg_replace('/\b(\d+(?:[.,]\d+)?)\s*(ml|mm|gr|g|kg|lt|l|w|oz|bar|cups|cup|cm|mah|pcs|slot)\b/i', '$1$2', $s);
         $s = (string) preg_replace('/\b(\d+)cups\b/i', '$1cup', $s);
         $s = (string) preg_replace('/\b(\d+)g\b/i', '$1gr', $s);
         $s = (string) preg_replace('/\b(\d+)lt\b/i', '$1l', $s);
@@ -978,6 +989,8 @@ class MarketplaceSuggestionService
             'flavorlab' => 'flavourlab',
             'labr' => 'labore',
             'mokapot' => 'moka pot',
+            'phonix' => 'phoenix',
+            'zero hero' => 'zerohero',
             'chesnut' => 'chestnut',
             'griner' => 'grinder',
             'termometer' => 'thermometer',
