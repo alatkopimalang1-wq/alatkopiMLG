@@ -178,6 +178,18 @@ class MarketplaceSuggestionService
      */
     public static function generateSuggestions(?string $platform = 'all', int $limit = 50, bool $refreshExisting = false): int
     {
+        // Clear stale suggestion fields on rows that have already been connected
+        MarketplaceProductMapping::query()
+            ->where(function ($q) {
+                $q->whereNotNull('product_id')->orWhereNotNull('fixed_bundle_id');
+            })
+            ->whereNotNull('suggested_product_id')
+            ->update([
+                'suggested_product_id' => null,
+                'suggested_product_variant_id' => null,
+                'suggested_score' => null,
+            ]);
+
         if ($refreshExisting) {
             $resetQuery = MarketplaceProductMapping::query()
                 ->whereNull('product_id')
@@ -277,6 +289,14 @@ class MarketplaceSuggestionService
             'raptor' => 'Raptor',
             'phoenix' => 'Phoenix',
             'merak' => 'Merak',
+            'xmark' => 'XMARK',
+            'digipounds' => 'Digipounds',
+            'kona' => 'Kona',
+            'futto' => 'Futto',
+            'kbx' => 'KBX',
+            'duralex' => 'Duralex',
+            'murane' => 'Murane',
+            'mosa' => 'Mosa',
         ] as $bToken => $bLabel) {
             $knownBrandLabels[$bToken] = $knownBrandLabels[$bToken] ?? $bLabel;
         }
@@ -328,6 +348,7 @@ class MarketplaceSuggestionService
                 $variantsMeta[] = [
                     'variant' => $v,
                     'tokens' => static::normalize($vLabel),
+                    'type_flags' => static::extractProductTypeFlags($p->name . ' ' . $vLabel),
                     'colors' => ! empty($vColors) ? $vColors : $prodColors,
                     'own_colors' => $vColors,
                     'flavors' => ! empty($vFlavors) ? $vFlavors : $prodFlavors,
@@ -452,9 +473,6 @@ class MarketplaceSuggestionService
                 if ($mpIsBeverage !== $pd['is_beverage']) {
                     continue;
                 }
-                if (! static::areProductTypesCompatible($mpTypeFlags, $pd['type_flags'])) {
-                    continue;
-                }
 
                 // --- B. BRAND GUARD (Two-way strict brand verification) ---
                 $matchedBrands = [];
@@ -514,6 +532,11 @@ class MarketplaceSuggestionService
                 foreach ($pd['variants_meta'] as $vm) {
                     $reasons = [];
 
+                    // 0. Per-variant product type & feature compatibility (e.g. wood handle, built-in thermo, distributor vs tamper)
+                    if (! static::areProductTypesCompatible($mpTypeFlags, $vm['type_flags'])) {
+                        continue;
+                    }
+
                     // 1. Flavor check (strict for syrup/powder/beverage)
                     if ($pd['is_beverage'] || ! empty($mpFlavors) || ! empty($vm['flavors'])) {
                         if (! empty($mpFlavors)) {
@@ -555,6 +578,14 @@ class MarketplaceSuggestionService
                         continue;
                     }
 
+                    // Pack/set quantity in MP (even in MP title, e.g. 'Set 4 Pcs') must also match website
+                    if (isset($mpEffectiveSizes['pack'])) {
+                        $webPacks = $vm['sizes']['pack'] ?? [];
+                        if (empty(array_intersect($mpEffectiveSizes['pack'], $webPacks))) {
+                            continue;
+                        }
+                    }
+
                     // Every size explicitly specified in MP VARIANT must also match website if website has sizes or MP variant is size-based
                     foreach ($mpVarSizes as $unit => $mpVals) {
                         if (isset($vm['sizes'][$unit])) {
@@ -584,9 +615,9 @@ class MarketplaceSuggestionService
                                 continue; // Color conflict (e.g. Hitam vs Putih/Silver)
                             }
                             $reasons[] = 'Warna: ' . implode(', ', array_unique($cInter));
-                        } elseif (! empty($mpVarColors) || $pd['variants']->count() > 1) {
-                            // MP variant explicitly asks for a specific color (e.g. UNGU / TOSCA / Black),
-                            // while website product has no color -> reject so multi-color SKUs don't collapse into a colorless item!
+                        } else {
+                            // MP explicitly specifies a color (in variant or unambiguous single-color title)
+                            // while website product has no color -> reject so colored SKUs don't match plain stainless/clear items!
                             continue;
                         }
                     } elseif (! empty($vm['own_colors']) && $pd['variants']->count() > 1) {
@@ -795,8 +826,16 @@ class MarketplaceSuggestionService
             'dosing_ring' => (bool) preg_match('/\b(dosing\s*ring|dosing\s*funnel|pembatas\s*porta)\b/u', $s),
             'portafilter' => (bool) preg_match('/\b(portafilter|porta\s*filter)\b/u', $s)
                 && ! preg_match('/\b(puck\s*screen|tamping\s*mat|tamper\s*mat|alas\s*tamper|dosing\s*ring|basket|filter\s*basket|holder|wall\s*rack)\b/u', $s),
+            'distributor' => (bool) preg_match('/\b(distributor|distribution|distribusi|ocd|macaron)\b/u', $s)
+                && ! preg_match('/\b(wdt|needle|jarum)\b/u', $s),
+            'wdt_tool' => (bool) preg_match('/\b(wdt|needle|jarum)\b/u', $s),
             'tamper_tool' => (bool) preg_match('/\b(tamper)\b/u', $s)
-                && ! preg_match('/\b(tamping\s*mat|tamping\s*matt|tamper\s*mat|alas\s*tamper|station|stand|holder)\b/u', $s),
+                && ! preg_match('/\b(tamping\s*mat|tamping\s*matt|tamper\s*mat|alas\s*tamper|station|stand|holder|distributor|distribution|distribusi|ocd|macaron)\b/u', $s),
+            'thermometer_tool' => (bool) preg_match('/\b(thermometer|termometer)\b/u', $s)
+                && ! preg_match('/\b(kettle|ketel|teko|milk\s*jug|jug)\b/u', $s),
+            'with_thermo' => (bool) preg_match('/\b(kettle|ketel|teko|milk\s*jug|jug)\b/u', $s)
+                && (bool) preg_match('/\b(thermo|thermometer|termometer)\b/u', $s),
+            'wood_feature' => (bool) preg_match('/\b(wood|wooden|kayu)\b/u', $s),
             'chamber' => (bool) preg_match('/\b(chamber|chamberr)\b/u', $s),
             'bayonet' => (bool) preg_match('/\b(bayonet)\b/u', $s),
             'plunger' => (bool) preg_match('/\b(plunger)\b/u', $s),
@@ -910,6 +949,16 @@ class MarketplaceSuggestionService
             }
         }
 
+        // Multi-item set / pack count (2..30 pcs/set, excluding paper filter counts like 40/50/100 pcs)
+        if (preg_match_all('/\b(?:set\s*(\d{1,2})(?:\s*(?:pcs|item|items))?|(\d{1,2})\s*set|(\d{1,2})\s*pcs|isi\s*(\d{1,2}))\b/iu', $text, $pMatches, PREG_SET_ORDER)) {
+            foreach ($pMatches as $pm) {
+                $num = (int) (($pm[1] ?? '') !== '' ? $pm[1] : (($pm[2] ?? '') !== '' ? $pm[2] : (($pm[3] ?? '') !== '' ? $pm[3] : ($pm[4] ?? 0))));
+                if ($num >= 2 && $num <= 30) {
+                    $sizes['pack'][] = $num . 'set';
+                }
+            }
+        }
+
         foreach ($sizes as $u => $list) {
             $sizes[$u] = array_values(array_unique($list));
         }
@@ -1008,6 +1057,11 @@ class MarketplaceSuggestionService
             'penggiling' => 'grinder',
             'leher angsa' => 'gooseneck',
             'ketel' => 'kettle',
+            'teko' => 'kettle',
+            'gagang' => 'handle',
+            'kayu' => 'wood',
+            'distribusi' => 'distributor',
+            'distribution' => 'distributor',
             'timbangan' => 'scale',
             'termometer' => 'thermometer',
             'kaca' => 'glass',
