@@ -18,6 +18,7 @@ class MarketplaceProductMapping extends Model
         'suggested_product_id',
         'suggested_product_variant_id',
         'suggested_score',
+        'rejected_product_ids',
         'marketplace_product_id',
         'marketplace_product_name',
         'marketplace_image_url',
@@ -51,6 +52,7 @@ class MarketplaceProductMapping extends Model
         'marketplace_stock' => 'integer',
         'marketplace_price' => 'decimal:2',
         'suggested_score' => 'float',
+        'rejected_product_ids' => 'array',
         'last_synced_at' => 'datetime',
     ];
 

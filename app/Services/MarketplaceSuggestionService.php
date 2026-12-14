@@ -86,15 +86,18 @@ class MarketplaceSuggestionService
             'marketplace_product_name',
             'marketplace_sku_name',
             'seller_sku',
+            'rejected_product_ids',
         ]);
 
         $candidates = [];
         $ignoredVariants = ['', 'default', 'standard', 'standar', 'regular', 'not specified', 'none', '-'];
 
         foreach ($mps as $m) {
-            // 1. Exact SKU match
+            $rejectedSet = array_flip(array_map('intval', is_array($m->rejected_product_ids) ? $m->rejected_product_ids : []));
+
+            // 1. Exact SKU match (unless previously rejected by admin)
             $sellerSku = strtoupper(trim((string) $m->seller_sku));
-            if ($sellerSku !== '' && isset($skuMap[$sellerSku])) {
+            if ($sellerSku !== '' && isset($skuMap[$sellerSku]) && ! isset($rejectedSet[(int) $skuMap[$sellerSku]['prod_id']])) {
                 $candidates[] = [
                     'mp_id' => $m->id,
                     'prod_id' => $skuMap[$sellerSku]['prod_id'],
@@ -127,6 +130,10 @@ class MarketplaceSuggestionService
             $mpLower = static::normalizeUnitsString(mb_strtolower($mpFull));
 
             foreach ($prodData as $pd) {
+                if (isset($rejectedSet[(int) $pd['id']])) {
+                    continue;
+                }
+
                 $inter = array_intersect($mpTokens, $pd['tokens']);
                 $cnt = count($inter);
                 if ($cnt < 2) {
@@ -251,10 +258,17 @@ class MarketplaceSuggestionService
 
     public static function rejectMapping(MarketplaceProductMapping $record): void
     {
+        $rejected = array_map('intval', is_array($record->rejected_product_ids) ? $record->rejected_product_ids : []);
+        if ($record->suggested_product_id) {
+            $rejected[] = (int) $record->suggested_product_id;
+        }
+        $rejected = array_values(array_unique(array_filter($rejected)));
+
         $record->update([
             'suggested_product_id' => null,
             'suggested_product_variant_id' => null,
             'suggested_score' => null,
+            'rejected_product_ids' => $rejected,
         ]);
     }
 
