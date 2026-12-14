@@ -145,11 +145,16 @@ class ListMarketplaceProductMappings extends ListRecords
                         ->minValue(1)
                         ->maxValue(200)
                         ->required(),
+                    \Filament\Forms\Components\Toggle::make('refresh_existing')
+                        ->label('Hitung Ulang Saran yang Belum Di-ACC')
+                        ->helperText('Jika aktif, saran lama yang masih berstatus Menunggu ACC akan dihitung ulang berdasarkan variasi (rasa, ukuran, warna).')
+                        ->default(true),
                 ])
                 ->action(function (array $data) {
                     $count = \App\Services\MarketplaceSuggestionService::generateSuggestions(
                         $data['platform'] ?? 'tiktok',
-                        (int) ($data['limit'] ?? 50)
+                        (int) ($data['limit'] ?? 50),
+                        (bool) ($data['refresh_existing'] ?? true)
                     );
 
                     Notification::make()

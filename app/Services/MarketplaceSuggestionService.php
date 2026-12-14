@@ -12,8 +12,26 @@ class MarketplaceSuggestionService
     /**
      * Generate preview mapping suggestions for unconnected active marketplace products.
      */
-    public static function generateSuggestions(?string $platform = 'tiktok', int $limit = 50): int
+    public static function generateSuggestions(?string $platform = 'tiktok', int $limit = 50, bool $refreshExisting = false): int
     {
+        if ($refreshExisting) {
+            $resetQuery = MarketplaceProductMapping::query()
+                ->where('marketplace_status', 'ACTIVATE')
+                ->whereNull('product_id')
+                ->whereNull('fixed_bundle_id')
+                ->whereNotNull('suggested_product_id');
+
+            if ($platform && $platform !== 'all') {
+                $resetQuery->where('platform', $platform);
+            }
+
+            $resetQuery->update([
+                'suggested_product_id' => null,
+                'suggested_product_variant_id' => null,
+                'suggested_score' => null,
+            ]);
+        }
+
         $products = Product::active()
             ->with('variants:id,product_id,label,sku,stock')
             ->get(['id', 'name']);
@@ -26,6 +44,7 @@ class MarketplaceSuggestionService
                 continue;
             }
 
+            $variantsWithTokens = [];
             foreach ($p->variants as $v) {
                 $skuKey = strtoupper(trim((string) $v->sku));
                 if ($skuKey !== '') {
@@ -34,6 +53,10 @@ class MarketplaceSuggestionService
                         'var_id' => $v->id,
                     ];
                 }
+                $variantsWithTokens[] = [
+                    'variant' => $v,
+                    'tokens' => static::normalize($v->label),
+                ];
             }
 
             $tokens = static::normalize($p->name);
@@ -43,6 +66,7 @@ class MarketplaceSuggestionService
                     'name' => $p->name,
                     'tokens' => $tokens,
                     'variants' => $p->variants,
+                    'variants_tokens' => $variantsWithTokens,
                 ];
             }
         }
@@ -65,6 +89,7 @@ class MarketplaceSuggestionService
         ]);
 
         $candidates = [];
+        $ignoredVariants = ['', 'default', 'standard', 'standar', 'regular', 'not specified', 'none', '-'];
 
         foreach ($mps as $m) {
             // 1. Exact SKU match
@@ -79,21 +104,27 @@ class MarketplaceSuggestionService
                 continue;
             }
 
-            // 2. Title + variant similarity match
+            // 2. Title + variant (flavor, size, color) similarity match
             $mpVariantName = trim((string) $m->marketplace_sku_name);
-            if (stripos((string) $m->marketplace_product_name, ' DAN ') !== false && $mpVariantName === '') {
+            $hasMeaningfulVariant = ! in_array(mb_strtolower($mpVariantName), $ignoredVariants, true);
+
+            if (stripos((string) $m->marketplace_product_name, ' DAN ') !== false && ! $hasMeaningfulVariant) {
                 continue;
             }
 
-            $mpFull = trim($m->marketplace_product_name . ' ' . $mpVariantName);
+            $mpFull = trim($m->marketplace_product_name . ' ' . ($hasMeaningfulVariant ? $mpVariantName : ''));
             $mpTokens = static::normalize($mpFull);
             if (count($mpTokens) < 2) {
                 continue;
             }
 
+            $mvTokens = $hasMeaningfulVariant ? static::normalize($mpVariantName) : [];
+            $hasVariantTokens = count($mvTokens) > 0;
+
             $best = null;
+            $bestVariant = null;
             $bestScore = 0.0;
-            $mpLower = strtolower($mpFull);
+            $mpLower = static::normalizeUnitsString(mb_strtolower($mpFull));
 
             foreach ($prodData as $pd) {
                 $inter = array_intersect($mpTokens, $pd['tokens']);
@@ -102,7 +133,9 @@ class MarketplaceSuggestionService
                     continue;
                 }
 
-                preg_match_all('/\b\d+(?:ml|mm|gr|g|l|w|oz|bar|cup)?\b/i', strtolower($pd['name']), $webNums);
+                // Numeric/unit guard (e.g. 350ml vs 600ml, 58mm vs 51mm)
+                $webNameNorm = static::normalizeUnitsString(mb_strtolower($pd['name']));
+                preg_match_all('/\b\d+(?:ml|mm|gr|kg|l|w|oz|bar|cup|cm)?\b/i', $webNameNorm, $webNums);
                 if (! empty($webNums[0])) {
                     $numMatch = true;
                     foreach ($webNums[0] as $num) {
@@ -116,46 +149,66 @@ class MarketplaceSuggestionService
                     }
                 }
 
+                // Variant matching (flavor, size, color) against website product title & variants
+                $chosenVar = $pd['variants']->first();
+                $variantScore = 0.0;
+
+                if ($pd['variants']->count() > 1) {
+                    if (! $hasVariantTokens) {
+                        continue;
+                    }
+
+                    $bestVarHits = 0;
+                    $matchedVar = null;
+                    foreach ($pd['variants_tokens'] as $vtEntry) {
+                        $vc = count(array_intersect($mvTokens, $vtEntry['tokens']));
+                        if ($vc > $bestVarHits) {
+                            $bestVarHits = $vc;
+                            $matchedVar = $vtEntry['variant'];
+                        }
+                    }
+
+                    if (! $matchedVar || $bestVarHits === 0) {
+                        continue;
+                    }
+
+                    $chosenVar = $matchedVar;
+                    $variantScore = $bestVarHits / count($mvTokens);
+                } elseif ($hasVariantTokens) {
+                    // Website product has 1 variant: MP variant (flavor/size/color) MUST match
+                    // either the website product title OR its single variant label
+                    $singleVarTokens = $pd['variants_tokens'][0]['tokens'] ?? [];
+                    $webCombinedTokens = array_unique(array_merge($pd['tokens'], $singleVarTokens));
+                    $varHits = count(array_intersect($mvTokens, $webCombinedTokens));
+
+                    if ($varHits === 0) {
+                        continue;
+                    }
+
+                    $variantScore = $varHits / count($mvTokens);
+                }
+
                 $union = count(array_unique(array_merge($mpTokens, $pd['tokens'])));
                 $covWeb = $cnt / count($pd['tokens']);
-                $score = ($covWeb * 0.65) + (($cnt / $union) * 0.35);
+                $titleScore = ($covWeb * 0.65) + (($cnt / $union) * 0.35);
+
+                $score = $hasVariantTokens
+                    ? ($titleScore * 0.55) + ($variantScore * 0.45)
+                    : $titleScore;
 
                 if ($score > $bestScore) {
                     $bestScore = $score;
                     $best = $pd;
+                    $bestVariant = $chosenVar;
                 }
             }
 
-            if ($best && $bestScore >= 0.65) {
-                $chosenVar = $best['variants']->first();
-
-                if ($best['variants']->count() > 1) {
-                    if ($mpVariantName === '' || in_array(strtolower($mpVariantName), ['default', 'standard'], true)) {
-                        continue;
-                    }
-
-                    $mvTokens = static::normalize($mpVariantName);
-                    $bestVarScore = 0;
-                    $matchedVar = null;
-                    foreach ($best['variants'] as $v) {
-                        $vt = static::normalize($v->label);
-                        $vc = count(array_intersect($mvTokens, $vt));
-                        if ($vc > $bestVarScore) {
-                            $bestVarScore = $vc;
-                            $matchedVar = $v;
-                        }
-                    }
-                    if (! $matchedVar) {
-                        continue;
-                    }
-                    $chosenVar = $matchedVar;
-                }
-
+            if ($best && $bestVariant && $bestScore >= 0.60) {
                 $candidates[] = [
                     'mp_id' => $m->id,
                     'prod_id' => $best['id'],
-                    'var_id' => $chosenVar->id,
-                    'score' => round($bestScore, 3),
+                    'var_id' => $bestVariant->id,
+                    'score' => round(min(0.999, $bestScore), 3),
                 ];
             }
         }
@@ -205,18 +258,53 @@ class MarketplaceSuggestionService
         ]);
     }
 
+    protected static function normalizeUnitsString(string $text): string
+    {
+        return (string) preg_replace('/\b(\d+)\s+(ml|mm|gr|kg|l|w|oz|bar|cup|cm)\b/i', '$1$2', $text);
+    }
+
     /**
      * @return array<int, string>
      */
     protected static function normalize(?string $text): array
     {
         $s = mb_strtolower((string) $text);
+        $s = static::normalizeUnitsString($s);
+
+        // Normalize common flavor, color, and compound variant synonyms
+        $synonyms = [
+            'greentea' => 'green tea matcha',
+            'green tea' => 'green tea matcha',
+            'matcha' => 'green tea matcha',
+            'redvelvet' => 'red velvet',
+            'cokelat' => 'coklat chocolate',
+            'choco' => 'coklat chocolate',
+            'chocolate' => 'coklat chocolate',
+            'karamel' => 'caramel',
+            'vanila' => 'vanilla',
+            'stroberi' => 'strawberry',
+            'alpukat' => 'avocado',
+            'hitam' => 'hitam black',
+            'black' => 'hitam black',
+            'putih' => 'putih white',
+            'white' => 'putih white',
+            'merah' => 'merah red',
+            'biru' => 'biru blue',
+            'hijau' => 'hijau green',
+            'transparan' => 'clear bening transparan',
+            'bening' => 'clear bening transparan',
+            'clear' => 'clear bening transparan',
+        ];
+        foreach ($synonyms as $from => $to) {
+            $s = str_replace($from, " {$to} ", $s);
+        }
+
         $s = preg_replace('/[^a-z0-9\s]+/u', ' ', $s);
         $stop = [
             'dan', 'yang', 'untuk', 'dengan', 'dari', 'di', 'ke', 'ini', 'itu',
             'alat', 'kopi', 'coffee', 'original', 'promo', 'murah', 'terlaris',
             'best', 'seller', 'cod', 'free', 'gratis', 'ready', 'stock', 'baru',
-            'the', 'of', 'and', 'for', 'with', 'in',
+            'the', 'of', 'and', 'for', 'with', 'in', 'semua', 'rasa', 'varian',
         ];
 
         return array_values(array_unique(array_filter(
