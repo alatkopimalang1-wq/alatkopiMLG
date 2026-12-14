@@ -132,11 +132,11 @@ class ListMarketplaceProductMappings extends ListRecords
                     \Filament\Forms\Components\Select::make('platform')
                         ->label('Marketplace')
                         ->options([
+                            'all' => 'Semua Marketplace (TikTok & Shopee)',
                             'tiktok' => 'TikTok Shop',
                             'shopee' => 'Shopee',
-                            'all' => 'Semua Marketplace',
                         ])
-                        ->default('tiktok')
+                        ->default('all')
                         ->required(),
                     \Filament\Forms\Components\TextInput::make('limit')
                         ->label('Jumlah Saran Maksimal')

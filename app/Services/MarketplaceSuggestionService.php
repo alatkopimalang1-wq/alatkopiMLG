@@ -34,23 +34,43 @@ class MarketplaceSuggestionService
             ]);
         }
 
-        $seriesMap = Product::getSeriesOptions(false, true);
-        $brandGenericStop = ['series', 'classic', 'experimental', 'lainnya', 'other', 'umum', 'default'];
+        // Build real brand token dictionary from equipment_brands setting + known brands
+        // (Do NOT use Product::$series, because series='alat-kopi' maps to 'Alat Seduh'!)
+        $brandGenericStop = [
+            'series', 'classic', 'experimental', 'lainnya', 'other', 'umum', 'default',
+            'seduh', 'custom', 'blend', 'manual', 'brew', 'roastery', 'coffee', 'kopi', 'alat',
+        ];
         $knownBrandTokens = [];
-        foreach ($seriesMap as $slug => $label) {
-            foreach (static::normalize($label . ' ' . str_replace(['-', '_'], ' ', (string) $slug)) as $bt) {
-                if (! in_array($bt, $brandGenericStop, true)) {
+        $rawEquipBrands = (array) \App\Models\Setting::get('equipment_brands', []);
+        foreach ($rawEquipBrands as $eb) {
+            $bName = is_array($eb) ? (string) ($eb['name'] ?? '') : '';
+            if ($bName === '') {
+                continue;
+            }
+            foreach (static::normalize($bName) as $bt) {
+                if (strlen($bt) >= 3 && ! in_array($bt, $brandGenericStop, true)) {
                     $knownBrandTokens[$bt] = true;
                 }
             }
         }
+        foreach ([
+            'vesper', 'denali', 'flavourlab', 'labore', 'blackbean', 'jingga',
+            'timemore', 'hario', 'bialetti', 'ferratti', 'milesto', 'latina',
+            'trieste', 'suji', 'focket', 'trosten', 'compak', 'eureka', 'acaia',
+            'brewista', 'fellow', 'aeropress', 'delter', 'wacaco', 'staresso',
+            'normcore', 'ikape', 'bomber', 'otc',
+        ] as $extraBrand) {
+            $knownBrandTokens[$extraBrand] = true;
+        }
+        // Generic English words that appear in 'One Two Cups' should not trigger single-word brand conflicts
+        unset($knownBrandTokens['one'], $knownBrandTokens['two'], $knownBrandTokens['cup'], $knownBrandTokens['cups']);
 
         $products = Product::active()
             ->with([
                 'variants:id,product_id,label,sku,stock',
                 'primaryImage:id,product_id,path',
             ])
-            ->get(['id', 'name', 'series']);
+            ->get(['id', 'name']);
 
         $skuMap = [];
         $prodData = [];
@@ -75,23 +95,19 @@ class MarketplaceSuggestionService
                 ];
             }
 
-            $brandLabel = (string) ($seriesMap[$p->series] ?? $p->series ?? '');
-            $brandTokens = array_values(array_diff(
-                static::normalize($brandLabel . ' ' . str_replace(['-', '_'], ' ', (string) $p->series)),
-                $brandGenericStop
+            $tokens = static::normalize($p->name);
+            $brandTokens = array_values(array_filter(
+                $tokens,
+                fn (string $t) => isset($knownBrandTokens[$t])
             ));
 
-            $tokens = static::normalize($p->name);
-            $combinedTokens = array_values(array_unique(array_merge($tokens, $brandTokens)));
-
-            if (count($combinedTokens) >= 2) {
+            if (count($tokens) >= 2) {
                 $prodData[] = [
                     'id' => $p->id,
                     'name' => $p->name,
                     'image_path' => $p->primaryImage?->path,
                     'tokens' => $tokens,
                     'brand_tokens' => $brandTokens,
-                    'combined_tokens' => $combinedTokens,
                     'variants' => $p->variants,
                     'variants_tokens' => $variantsWithTokens,
                 ];
@@ -165,16 +181,15 @@ class MarketplaceSuggestionService
                     continue;
                 }
 
-                // Brand conflict guard: if MP explicitly names a known brand and website product has a different brand
-                $brandScore = 0.0;
-                $hasWebBrand = ! empty($pd['brand_tokens']);
-                if ($hasWebBrand) {
-                    $brandHits = count(array_intersect($mpTokens, $pd['brand_tokens']));
-                    if ($brandHits > 0) {
-                        $brandScore = $brandHits / count($pd['brand_tokens']);
-                    } elseif (! empty($mpDetectedBrands)) {
+                // Brand conflict guard: ONLY reject when BOTH MP and Website explicitly specify different brands
+                // (never penalize when one side simply omits the brand name, e.g. OTC omitted in MP title)
+                $brandBonus = 0.0;
+                if (! empty($pd['brand_tokens']) && ! empty($mpDetectedBrands)) {
+                    $brandHits = count(array_intersect($mpDetectedBrands, $pd['brand_tokens']));
+                    if ($brandHits === 0) {
                         continue;
                     }
+                    $brandBonus = 0.05;
                 }
 
                 $interTitle = array_intersect($mpTokens, $pd['tokens']);
@@ -193,9 +208,9 @@ class MarketplaceSuggestionService
                     continue;
                 }
 
-                // Numeric/unit guard (e.g. 350ml vs 600ml, 58mm vs 51mm)
+                // Numeric/unit guard (e.g. 350ml vs 600ml, 58mm vs 51mm, 1kg == 1000gr)
                 $webNameNorm = static::normalizeUnitsString(mb_strtolower($pd['name']));
-                preg_match_all('/\b\d+(?:ml|mm|gr|kg|l|w|oz|bar|cup|cm)?\b/i', $webNameNorm, $webNums);
+                preg_match_all('/\b\d+(?:ml|mm|gr|kg|l|w|oz|bar|cup|cm)\b/i', $webNameNorm, $webNums);
                 if (! empty($webNums[0])) {
                     $numMatch = true;
                     $mpVarLower = static::normalizeUnitsString(mb_strtolower($mpVariantName));
@@ -222,26 +237,34 @@ class MarketplaceSuggestionService
                 $variantScore = 0.0;
 
                 if ($pd['variants']->count() > 1) {
-                    if (! $hasVariantTokens) {
-                        continue;
-                    }
+                    $lookupVarTokens = $hasVariantTokens ? $mvTokens : $mpTokens;
 
                     $bestVarHits = 0;
+                    $tiedCount = 0;
                     $matchedVar = null;
                     foreach ($pd['variants_tokens'] as $vtEntry) {
-                        $vc = count(array_intersect($mvTokens, $vtEntry['tokens']));
+                        if (empty($vtEntry['tokens'])) {
+                            continue;
+                        }
+                        $vc = count(array_intersect($lookupVarTokens, $vtEntry['tokens']));
                         if ($vc > $bestVarHits) {
                             $bestVarHits = $vc;
                             $matchedVar = $vtEntry['variant'];
+                            $tiedCount = 1;
+                        } elseif ($vc > 0 && $vc === $bestVarHits) {
+                            $tiedCount++;
                         }
                     }
 
-                    if (! $matchedVar || $bestVarHits === 0) {
+                    // Require an unambiguous variant match (especially when MP variant was empty and inferred from MP title)
+                    if (! $matchedVar || $bestVarHits === 0 || (! $hasVariantTokens && $tiedCount > 1)) {
                         continue;
                     }
 
                     $chosenVar = $matchedVar;
-                    $variantScore = $bestVarHits / count($mvTokens);
+                    $variantScore = $hasVariantTokens
+                        ? ($bestVarHits / count($mvTokens))
+                        : 1.0;
                 } elseif ($hasVariantTokens) {
                     // Website product has 1 variant: MP variant (flavor/size/color) MUST match
                     // either the website product title OR its single variant label
@@ -256,15 +279,9 @@ class MarketplaceSuggestionService
                     $variantScore = $varHits / count($mvTokens);
                 }
 
-                if ($hasVariantTokens) {
-                    $score = $hasWebBrand
-                        ? ($titleScore * 0.65) + ($variantScore * 0.25) + ($brandScore * 0.10)
-                        : ($titleScore * 0.70) + ($variantScore * 0.30);
-                } else {
-                    $score = $hasWebBrand
-                        ? ($titleScore * 0.85) + ($brandScore * 0.15)
-                        : $titleScore;
-                }
+                $score = $hasVariantTokens
+                    ? ($titleScore * 0.72) + ($variantScore * 0.28) + $brandBonus
+                    : $titleScore + $brandBonus;
 
                 if ($score >= 0.58) {
                     $scoredCandidates[] = [
@@ -373,7 +390,22 @@ class MarketplaceSuggestionService
 
     protected static function normalizeUnitsString(string $text): string
     {
-        return (string) preg_replace('/\b(\d+)\s+(ml|mm|gr|kg|l|w|oz|bar|cup|cm)\b/i', '$1$2', $text);
+        $s = (string) preg_replace('/\b(\d+(?:[.,]\d+)?)\s*(ml|mm|gr|g|kg|lt|l|w|oz|bar|cups|cup|cm)\b/i', '$1$2', $text);
+        $s = (string) preg_replace('/\b(\d+)cups\b/i', '$1cup', $s);
+        $s = (string) preg_replace('/\b(\d+)g\b/i', '$1gr', $s);
+        $s = (string) preg_replace('/\b(\d+)lt\b/i', '$1l', $s);
+
+        // Canonicalize kg -> gr (e.g. 1kg -> 1000gr) and l -> ml (e.g. 1l -> 1000ml)
+        $s = (string) preg_replace_callback('/\b(\d+(?:[.,]\d+)?)kg\b/i', function (array $m): string {
+            $grams = (int) round(((float) str_replace(',', '.', $m[1])) * 1000);
+            return $grams . 'gr';
+        }, $s);
+        $s = (string) preg_replace_callback('/\b(\d+(?:[.,]\d+)?)l\b/i', function (array $m): string {
+            $ml = (int) round(((float) str_replace(',', '.', $m[1])) * 1000);
+            return $ml . 'ml';
+        }, $s);
+
+        return $s;
     }
 
     /**
@@ -386,9 +418,16 @@ class MarketplaceSuggestionService
 
         // Normalize common flavor, color, brand, and compound variant synonyms
         $synonyms = [
+            'one two cups' => 'one two cup otc',
             'one two cup' => 'one two cup otc',
+            'onetwocups' => 'one two cup otc',
             'onetwocup' => 'one two cup otc',
             'otc' => 'one two cup otc',
+            'flavorlab' => 'flavourlab',
+            'flavourlab' => 'flavourlab',
+            'labr' => 'labore labr',
+            'labore' => 'labore labr',
+            'mokapot' => 'moka pot',
             'greentea' => 'green tea matcha',
             'green tea' => 'green tea matcha',
             'matcha' => 'green tea matcha',
