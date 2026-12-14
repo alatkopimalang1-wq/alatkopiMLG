@@ -6,6 +6,8 @@ use App\Models\MarketplaceProductMapping;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 
 class MarketplaceSuggestionService
 {
@@ -44,7 +46,10 @@ class MarketplaceSuggestionService
         }
 
         $products = Product::active()
-            ->with('variants:id,product_id,label,sku,stock')
+            ->with([
+                'variants:id,product_id,label,sku,stock',
+                'primaryImage:id,product_id,path',
+            ])
             ->get(['id', 'name', 'series']);
 
         $skuMap = [];
@@ -83,6 +88,7 @@ class MarketplaceSuggestionService
                 $prodData[] = [
                     'id' => $p->id,
                     'name' => $p->name,
+                    'image_path' => $p->primaryImage?->path,
                     'tokens' => $tokens,
                     'brand_tokens' => $brandTokens,
                     'combined_tokens' => $combinedTokens,
@@ -106,6 +112,7 @@ class MarketplaceSuggestionService
             'id',
             'marketplace_product_name',
             'marketplace_sku_name',
+            'marketplace_image_url',
             'seller_sku',
             'rejected_product_ids',
         ]);
@@ -149,9 +156,7 @@ class MarketplaceSuggestionService
                 fn (string $t) => isset($knownBrandTokens[$t])
             ));
 
-            $best = null;
-            $bestVariant = null;
-            $bestScore = 0.0;
+            $scoredCandidates = [];
             $mpLower = static::normalizeUnitsString(mb_strtolower($mpFull));
 
             foreach ($prodData as $pd) {
@@ -252,20 +257,49 @@ class MarketplaceSuggestionService
                         : $titleScore;
                 }
 
-                if ($score > $bestScore) {
-                    $bestScore = $score;
-                    $best = $pd;
-                    $bestVariant = $chosenVar;
+                if ($score >= 0.52) {
+                    $scoredCandidates[] = [
+                        'pd' => $pd,
+                        'variant' => $chosenVar,
+                        'score' => $score,
+                    ];
                 }
             }
 
-            if ($best && $bestVariant && $bestScore >= 0.60) {
-                $candidates[] = [
-                    'mp_id' => $m->id,
-                    'prod_id' => $best['id'],
-                    'var_id' => $bestVariant->id,
-                    'score' => round(min(0.999, $bestScore), 3),
-                ];
+            if (! empty($scoredCandidates)) {
+                usort($scoredCandidates, fn (array $a, array $b) => $b['score'] <=> $a['score']);
+                $topCandidates = array_slice($scoredCandidates, 0, 5);
+
+                $mpImgSig = static::getMarketplaceImageSignature($m->marketplace_image_url);
+                $best = null;
+                $bestVariant = null;
+                $bestScore = 0.0;
+
+                foreach ($topCandidates as $cand) {
+                    $candScore = $cand['score'];
+                    if ($mpImgSig !== null && ! empty($cand['pd']['image_path'])) {
+                        $webImgSig = static::getWebsiteImageSignature($cand['pd']['image_path']);
+                        if ($webImgSig !== null) {
+                            $imgSim = static::compareImageSignatures($mpImgSig, $webImgSig);
+                            $candScore = ($cand['score'] * 0.78) + ($imgSim * 0.22);
+                        }
+                    }
+
+                    if ($candScore > $bestScore) {
+                        $bestScore = $candScore;
+                        $best = $cand['pd'];
+                        $bestVariant = $cand['variant'];
+                    }
+                }
+
+                if ($best && $bestVariant && $bestScore >= 0.58) {
+                    $candidates[] = [
+                        'mp_id' => $m->id,
+                        'prod_id' => $best['id'],
+                        'var_id' => $bestVariant->id,
+                        'score' => round(min(0.999, $bestScore), 3),
+                    ];
+                }
             }
         }
 
@@ -377,5 +411,147 @@ class MarketplaceSuggestionService
             explode(' ', (string) $s),
             fn (string $t) => strlen($t) >= 2 && ! in_array($t, $stop, true)
         )));
+    }
+
+    /**
+     * @return array{hash: string, rgb: array{0: float, 1: float, 2: float}}|null
+     */
+    protected static function getWebsiteImageSignature(?string $relativePath): ?array
+    {
+        if (! $relativePath) {
+            return null;
+        }
+
+        return Cache::remember('web_img_sig_v1_' . md5($relativePath), 86400, function () use ($relativePath) {
+            try {
+                $fullPath = Storage::disk('public')->path($relativePath);
+                if (! is_file($fullPath)) {
+                    return null;
+                }
+                $bytes = @file_get_contents($fullPath);
+                if ($bytes === false) {
+                    return null;
+                }
+
+                return static::computeImageSignatureFromBytes($bytes);
+            } catch (\Throwable) {
+                return null;
+            }
+        });
+    }
+
+    /**
+     * @return array{hash: string, rgb: array{0: float, 1: float, 2: float}}|null
+     */
+    protected static function getMarketplaceImageSignature(?string $url): ?array
+    {
+        if (! $url || ! str_starts_with($url, 'http')) {
+            return null;
+        }
+
+        return Cache::remember('mp_img_sig_v1_' . md5($url), 86400, function () use ($url) {
+            try {
+                $res = Http::timeout(2)->connectTimeout(1)->get($url);
+                if (! $res->successful()) {
+                    return null;
+                }
+
+                return static::computeImageSignatureFromBytes($res->body());
+            } catch (\Throwable) {
+                return null;
+            }
+        });
+    }
+
+    /**
+     * Compute a 64-bit perceptual difference hash (dHash) + average RGB color.
+     *
+     * @return array{hash: string, rgb: array{0: float, 1: float, 2: float}}|null
+     */
+    protected static function computeImageSignatureFromBytes(string $bytes): ?array
+    {
+        if (! function_exists('imagecreatefromstring')) {
+            return null;
+        }
+
+        $src = @imagecreatefromstring($bytes);
+        if (! $src) {
+            return null;
+        }
+
+        $sw = imagesx($src);
+        $sh = imagesy($src);
+        if ($sw <= 0 || $sh <= 0) {
+            return null;
+        }
+
+        $thumb = imagecreatetruecolor(9, 8);
+        imagefill($thumb, 0, 0, imagecolorallocate($thumb, 255, 255, 255));
+        imagecopyresampled($thumb, $src, 0, 0, 0, 0, 9, 8, $sw, $sh);
+
+        $hash = '';
+        $rSum = 0.0;
+        $gSum = 0.0;
+        $bSum = 0.0;
+        $pixelCount = 0;
+
+        for ($y = 0; $y < 8; $y++) {
+            $prevGray = null;
+            for ($x = 0; $x < 9; $x++) {
+                $rgb = imagecolorat($thumb, $x, $y);
+                $r = ($rgb >> 16) & 0xFF;
+                $g = ($rgb >> 8) & 0xFF;
+                $b = $rgb & 0xFF;
+                $gray = ($r * 0.299) + ($g * 0.587) + ($b * 0.114);
+
+                if ($x < 8) {
+                    $rSum += $r;
+                    $gSum += $g;
+                    $bSum += $b;
+                    $pixelCount++;
+                }
+
+                if ($prevGray !== null) {
+                    $hash .= ($prevGray > $gray) ? '1' : '0';
+                }
+                $prevGray = $gray;
+            }
+        }
+
+        return [
+            'hash' => $hash,
+            'rgb' => [
+                $rSum / max(1, $pixelCount),
+                $gSum / max(1, $pixelCount),
+                $bSum / max(1, $pixelCount),
+            ],
+        ];
+    }
+
+    /**
+     * @param  array{hash: string, rgb: array{0: float, 1: float, 2: float}}  $a
+     * @param  array{hash: string, rgb: array{0: float, 1: float, 2: float}}  $b
+     */
+    protected static function compareImageSignatures(array $a, array $b): float
+    {
+        $h1 = $a['hash'];
+        $h2 = $b['hash'];
+        $diff = 0;
+        $len = min(strlen($h1), strlen($h2));
+        for ($i = 0; $i < $len; $i++) {
+            if ($h1[$i] !== $h2[$i]) {
+                $diff++;
+            }
+        }
+        $dHashSim = $len > 0 ? (1.0 - ($diff / $len)) : 0.5;
+
+        $colorDiff = (
+            abs($a['rgb'][0] - $b['rgb'][0]) +
+            abs($a['rgb'][1] - $b['rgb'][1]) +
+            abs($a['rgb'][2] - $b['rgb'][2])
+        ) / (3.0 * 255.0);
+        $colorSim = 1.0 - $colorDiff;
+
+        return max(0.0, min(1.0, ($dHashSim * 0.70) + ($colorSim * 0.30)));
     }
 }
