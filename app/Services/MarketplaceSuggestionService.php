@@ -119,6 +119,7 @@ class MarketplaceSuggestionService
 
         $candidates = [];
         $ignoredVariants = ['', 'default', 'standard', 'standar', 'regular', 'not specified', 'none', '-'];
+        $imgDownloadsUsed = 0;
 
         foreach ($mps as $m) {
             $rejectedSet = array_flip(array_map('intval', is_array($m->rejected_product_ids) ? $m->rejected_product_ids : []));
@@ -188,7 +189,7 @@ class MarketplaceSuggestionService
                 $titleScore = ($covWebTitle * 0.70) + (($cntTitle / $unionTitle) * 0.30);
 
                 // Strict product-name gate: never match products whose names don't genuinely match
-                if ($titleScore < 0.55) {
+                if ($titleScore < 0.48) {
                     continue;
                 }
 
@@ -257,7 +258,7 @@ class MarketplaceSuggestionService
                         : $titleScore;
                 }
 
-                if ($score >= 0.60) {
+                if ($score >= 0.58) {
                     $scoredCandidates[] = [
                         'pd' => $pd,
                         'variant' => $chosenVar,
@@ -270,7 +271,14 @@ class MarketplaceSuggestionService
                 usort($scoredCandidates, fn (array $a, array $b) => $b['score'] <=> $a['score']);
                 $topCandidates = array_slice($scoredCandidates, 0, 5);
 
-                $mpImgSig = static::getMarketplaceImageSignature($m->marketplace_image_url);
+                // Only fetch external MP image when breaking ties between close top candidates
+                // (never let image download time out the request or penalize a good text match)
+                $needsTieBreaker = count($topCandidates) >= 2
+                    && ($topCandidates[0]['score'] - $topCandidates[1]['score']) < 0.10;
+                $mpImgSig = ($needsTieBreaker && $imgDownloadsUsed < 15)
+                    ? static::getMarketplaceImageSignature($m->marketplace_image_url, $imgDownloadsUsed)
+                    : null;
+
                 $best = null;
                 $bestVariant = null;
                 $bestScore = 0.0;
@@ -281,7 +289,7 @@ class MarketplaceSuggestionService
                         $webImgSig = static::getWebsiteImageSignature($cand['pd']['image_path']);
                         if ($webImgSig !== null) {
                             $imgSim = static::compareImageSignatures($mpImgSig, $webImgSig);
-                            $candScore = ($cand['score'] * 0.88) + ($imgSim * 0.12);
+                            $candScore = min(0.999, $cand['score'] + ($imgSim * 0.08));
                         }
                     }
 
@@ -292,7 +300,7 @@ class MarketplaceSuggestionService
                     }
                 }
 
-                if ($best && $bestVariant && $bestScore >= 0.65) {
+                if ($best && $bestVariant && $bestScore >= 0.60) {
                     $candidates[] = [
                         'mp_id' => $m->id,
                         'prod_id' => $best['id'],
@@ -443,15 +451,22 @@ class MarketplaceSuggestionService
     /**
      * @return array{hash: string, rgb: array{0: float, 1: float, 2: float}}|null
      */
-    protected static function getMarketplaceImageSignature(?string $url): ?array
+    protected static function getMarketplaceImageSignature(?string $url, int &$downloadsUsed = 0): ?array
     {
         if (! $url || ! str_starts_with($url, 'http')) {
             return null;
         }
 
-        return Cache::remember('mp_img_sig_v1_' . md5($url), 86400, function () use ($url) {
+        $cacheKey = 'mp_img_sig_v1_' . md5($url);
+        if (Cache::has($cacheKey)) {
+            return Cache::get($cacheKey);
+        }
+
+        $downloadsUsed++;
+
+        return Cache::remember($cacheKey, 86400, function () use ($url) {
             try {
-                $res = Http::timeout(2)->connectTimeout(1)->get($url);
+                $res = Http::timeout(1)->connectTimeout(1)->get($url);
                 if (! $res->successful()) {
                     return null;
                 }
