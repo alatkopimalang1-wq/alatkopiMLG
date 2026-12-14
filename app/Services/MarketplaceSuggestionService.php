@@ -18,7 +18,6 @@ class MarketplaceSuggestionService
     {
         if ($refreshExisting) {
             $resetQuery = MarketplaceProductMapping::query()
-                ->where('marketplace_status', 'ACTIVATE')
                 ->whereNull('product_id')
                 ->whereNull('fixed_bundle_id')
                 ->whereNotNull('suggested_product_id');
@@ -208,20 +207,21 @@ class MarketplaceSuggestionService
                     continue;
                 }
 
-                // Numeric/unit guard (e.g. 350ml vs 600ml, 58mm vs 51mm, 1kg == 1000gr)
+                // Numeric/unit & model-number guard (e.g. 350ml vs 600ml, 58.5mm vs 51.5mm, 7102 vs 7110)
                 $webNameNorm = static::normalizeUnitsString(mb_strtolower($pd['name']));
-                preg_match_all('/\b\d+(?:ml|mm|gr|kg|l|w|oz|bar|cup|cm)\b/i', $webNameNorm, $webNums);
+                preg_match_all('/\b\d+(?:[.,]\d+)?(?:ml|mm|gr|kg|l|w|oz|bar|cup|cm)?\b/i', $webNameNorm, $webNums);
                 if (! empty($webNums[0])) {
                     $numMatch = true;
                     $mpVarLower = static::normalizeUnitsString(mb_strtolower($mpVariantName));
                     foreach ($webNums[0] as $num) {
-                        if (! str_contains($mpLower, $num)) {
+                        $numQuoted = preg_quote($num, '/');
+                        if (! preg_match('/(?<![0-9.,])' . $numQuoted . '(?![a-z0-9.,])/i', $mpLower)) {
                             $numMatch = false;
                             break;
                         }
-                        if (preg_match('/^\d+(ml|mm|gr|kg|oz|cm)$/i', $num, $uMatch)
-                            && preg_match('/\b\d+' . preg_quote($uMatch[1], '/') . '\b/i', $mpVarLower)
-                            && ! str_contains($mpVarLower, $num)
+                        if (preg_match('/^\d+(?:[.,]\d+)?(ml|mm|gr|kg|oz|cm|cup)$/i', $num, $uMatch)
+                            && preg_match('/(?<![0-9.,])\d+(?:[.,]\d+)?' . preg_quote($uMatch[1], '/') . '\b/i', $mpVarLower)
+                            && ! preg_match('/(?<![0-9.,])' . $numQuoted . '\b/i', $mpVarLower)
                         ) {
                             $numMatch = false;
                             break;
