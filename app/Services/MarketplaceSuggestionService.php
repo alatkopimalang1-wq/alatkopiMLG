@@ -460,16 +460,17 @@ class MarketplaceSuggestionService
                 $matchedBrands = [];
                 $webNonOtcBrands = array_values(array_diff($pd['brand_tokens'], ['otc']));
                 $mpNonOtcBrands = array_values(array_diff($mpDetectedBrands, ['otc']));
+                $hasExactModelMatch = ! empty($pd['models']) && count(array_intersect($pd['models'], $mpModels)) === count($pd['models']);
 
                 if (! empty($pd['brand_tokens']) && ! empty($mpDetectedBrands)) {
                     $matchedBrands = array_values(array_intersect($mpDetectedBrands, $pd['brand_tokens']));
                     if (empty($matchedBrands)) {
                         continue;
                     }
-                } elseif (empty($pd['brand_tokens']) && ! empty($mpNonOtcBrands)) {
-                    // MP names a specific brand (e.g. Vesper / Hario / Denali), website product does NOT -> reject!
+                } elseif (empty($pd['brand_tokens']) && ! empty($mpNonOtcBrands) && ! $hasExactModelMatch) {
+                    // MP names a specific brand (e.g. Vesper / Hario / Denali), website product does NOT (unless exact model code like 5700 matches) -> reject!
                     continue;
-                } elseif (! empty($webNonOtcBrands) && empty($mpDetectedBrands)) {
+                } elseif (! empty($webNonOtcBrands) && empty($mpDetectedBrands) && ! $hasExactModelMatch) {
                     // Website product is a specific branded item (e.g. Vesper / ZeroHero / Raptor), MP is generic/unbranded -> reject!
                     continue;
                 }
@@ -652,10 +653,10 @@ class MarketplaceSuggestionService
 
                 $attrBonus = min(0.18, count($bestVarReasons) * 0.06);
                 $score = $hasVariantTokens
-                    ? ($titleScore * 0.75) + (min(1.0, $bestVarBonus) * 0.25) + $brandBonus + ($attrBonus * 0.5)
-                    : ($titleScore * 0.90) + $brandBonus + $attrBonus;
+                    ? ($titleScore * 0.78) + (min(1.0, $bestVarBonus) * 0.22) + $brandBonus + ($attrBonus * 0.5)
+                    : $titleScore + $brandBonus + ($attrBonus * 0.5);
 
-                if ($score >= 0.58) {
+                if ($score >= 0.56) {
                     $scoredCandidates[] = [
                         'pd' => $pd,
                         'variant' => $bestVarEntry['variant'],
@@ -697,7 +698,7 @@ class MarketplaceSuggestionService
                     }
                 }
 
-                if ($bestCand && $bestScore >= 0.62) {
+                if ($bestCand && $bestScore >= 0.58) {
                     $candidates[] = [
                         'mp_id' => $m->id,
                         'prod_id' => $bestCand['pd']['id'],
@@ -958,10 +959,17 @@ class MarketplaceSuggestionService
     {
         // Separate Shopee comma-joined variant tokens like 'Navy,500 ml' -> 'Navy 500 ml' while preserving decimals like '1,7mm'
         $s = (string) preg_replace('/(?<!\d),|,(?!\d)/', ' ', $text);
-        $s = (string) preg_replace('/\b(\d+(?:[.,]\d+)?)\s*(ml|mm|gr|g|kg|lt|l|w|oz|bar|cups|cup|cm|mah|pcs|slot)\b/i', '$1$2', $s);
+        $s = (string) preg_replace('/\b(\d+(?:[.,]\d+)?)\s*(ml|mm|gr|g|kg|liter|litre|lt|l|cc|cl|w|oz|bar|cups|cup|cm|mah|pcs|slot)\b/i', '$1$2', $s);
         $s = (string) preg_replace('/\b(\d+)cups\b/i', '$1cup', $s);
         $s = (string) preg_replace('/\b(\d+)g\b/i', '$1gr', $s);
-        $s = (string) preg_replace('/\b(\d+)lt\b/i', '$1l', $s);
+        $s = (string) preg_replace('/\b(\d+(?:[.,]\d+)?)cc\b/i', '$1ml', $s);
+        $s = (string) preg_replace('/\b(\d+(?:[.,]\d+)?)(?:liter|litre|lt)\b/i', '$1l', $s);
+
+        // Canonicalize cl -> ml (e.g. 22cl -> 220ml, 16cl -> 160ml)
+        $s = (string) preg_replace_callback('/\b(\d+(?:[.,]\d+)?)cl\b/i', function (array $m): string {
+            $ml = (int) round(((float) str_replace(',', '.', $m[1])) * 10);
+            return $ml . 'ml';
+        }, $s);
 
         // Canonicalize kg -> gr (e.g. 1kg -> 1000gr) and l -> ml (e.g. 1.1l -> 1100ml)
         $s = (string) preg_replace_callback('/\b(\d+(?:[.,]\d+)?)kg\b/i', function (array $m): string {
@@ -997,7 +1005,18 @@ class MarketplaceSuggestionService
             'zero hero' => 'zerohero',
             'chesnut' => 'chestnut',
             'griner' => 'grinder',
+            'penggiling' => 'grinder',
+            'leher angsa' => 'gooseneck',
+            'ketel' => 'kettle',
+            'timbangan' => 'scale',
             'termometer' => 'thermometer',
+            'kaca' => 'glass',
+            'botol' => 'bottle',
+            'sirup' => 'syrup',
+            'bubuk' => 'powder',
+            'sikat' => 'brush',
+            'kuas' => 'brush',
+            'tamping matt' => 'tamping mat',
             'greentea' => 'matcha',
             'green tea' => 'matcha',
             'redvelvet' => 'red velvet',
