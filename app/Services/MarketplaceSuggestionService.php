@@ -792,6 +792,10 @@ class MarketplaceSuggestionService
             'knock_box' => (bool) preg_match('/\b(knock\s*box|wadah\s*ampas)\b/u', $s),
             'puck_screen' => (bool) preg_match('/\b(puck\s*screen)\b/u', $s) && ! preg_match('/\b(remover|holder|stand)\b/u', $s),
             'dosing_ring' => (bool) preg_match('/\b(dosing\s*ring|dosing\s*funnel|pembatas\s*porta)\b/u', $s),
+            'portafilter' => (bool) preg_match('/\b(portafilter|porta\s*filter)\b/u', $s)
+                && ! preg_match('/\b(puck\s*screen|tamping\s*mat|tamper\s*mat|alas\s*tamper|dosing\s*ring|basket|filter\s*basket|holder|wall\s*rack)\b/u', $s),
+            'tamper_tool' => (bool) preg_match('/\b(tamper)\b/u', $s)
+                && ! preg_match('/\b(tamping\s*mat|tamping\s*matt|tamper\s*mat|alas\s*tamper|station|stand|holder)\b/u', $s),
             'chamber' => (bool) preg_match('/\b(chamber|chamberr)\b/u', $s),
             'bayonet' => (bool) preg_match('/\b(bayonet)\b/u', $s),
             'plunger' => (bool) preg_match('/\b(plunger)\b/u', $s),
