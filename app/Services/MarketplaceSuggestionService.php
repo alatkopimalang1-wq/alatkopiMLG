@@ -4,7 +4,7 @@ namespace App\Services;
 
 use App\Models\MarketplaceProductMapping;
 use App\Models\Product;
-use App\Models\ProductVariant;
+use App\Models\Setting;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -12,9 +12,171 @@ use Illuminate\Support\Facades\Storage;
 class MarketplaceSuggestionService
 {
     /**
-     * Generate preview mapping suggestions for unconnected active marketplace products.
+     * Canonical color dictionary (token => canonical color key).
+     * Note: 'chocolate'/'brown' is handled contextually so chocolate flavor isn't confused with brown color.
+     *
+     * @var array<string, string>
      */
-    public static function generateSuggestions(?string $platform = 'tiktok', int $limit = 50, bool $refreshExisting = false): int
+    protected const COLOR_MAP = [
+        'black' => 'Hitam',
+        'hitam' => 'Hitam',
+        'blk' => 'Hitam',
+        'white' => 'Putih',
+        'putih' => 'Putih',
+        'wht' => 'Putih',
+        'silver' => 'Silver',
+        'perak' => 'Silver',
+        'chrome' => 'Silver',
+        'red' => 'Merah',
+        'merah' => 'Merah',
+        'maroon' => 'Merah',
+        'crimson' => 'Merah',
+        'blue' => 'Biru',
+        'biru' => 'Biru',
+        'navy' => 'Biru',
+        'green' => 'Hijau',
+        'hijau' => 'Hijau',
+        'olive' => 'Hijau',
+        'army' => 'Hijau',
+        'tosca' => 'Tosca',
+        'turquoise' => 'Tosca',
+        'teal' => 'Tosca',
+        'pink' => 'Pink',
+        'rose' => 'Pink',
+        'yellow' => 'Kuning',
+        'kuning' => 'Kuning',
+        'orange' => 'Orange',
+        'oranye' => 'Orange',
+        'purple' => 'Ungu',
+        'ungu' => 'Ungu',
+        'violet' => 'Ungu',
+        'lilac' => 'Ungu',
+        'grey' => 'Abu-abu',
+        'gray' => 'Abu-abu',
+        'abu' => 'Abu-abu',
+        'gunmetal' => 'Abu-abu',
+        'gold' => 'Gold',
+        'emas' => 'Gold',
+        'copper' => 'Copper',
+        'tembaga' => 'Copper',
+        'bronze' => 'Copper',
+        'rainbow' => 'Rainbow',
+        'pelangi' => 'Rainbow',
+        'iridescent' => 'Rainbow',
+        'clear' => 'Transparan',
+        'transparan' => 'Transparan',
+        'transparent' => 'Transparan',
+        'bening' => 'Transparan',
+        'brown' => 'Coklat',
+        'walnut' => 'Coklat',
+        'khaki' => 'Coklat',
+    ];
+
+    /**
+     * Canonical flavor dictionary (phrase/word => canonical flavor label).
+     * Ordered longest-phrase first so compound flavors ('salted caramel', 'red velvet', 'green tea') match accurately.
+     *
+     * @var array<string, string>
+     */
+    protected const FLAVOR_MAP = [
+        'salted caramel' => 'Salted Caramel',
+        'red velvet' => 'Red Velvet',
+        'redvelvet' => 'Red Velvet',
+        'green tea' => 'Green Tea / Matcha',
+        'greentea' => 'Green Tea / Matcha',
+        'matcha' => 'Green Tea / Matcha',
+        'gula aren' => 'Gula Aren',
+        'palm sugar' => 'Gula Aren',
+        'brown sugar' => 'Brown Sugar',
+        'black tea' => 'Black Tea',
+        'thai tea' => 'Thai Tea',
+        'earl grey' => 'Earl Grey',
+        'passion fruit' => 'Markisa / Passion Fruit',
+        'markisa' => 'Markisa / Passion Fruit',
+        'blue curacao' => 'Blue Curacao',
+        'cotton candy' => 'Cotton Candy',
+        'bubble gum' => 'Bubblegum',
+        'bubblegum' => 'Bubblegum',
+        'mixed berry' => 'Mixed Berry',
+        'irish cream' => 'Irish',
+        'irish' => 'Irish',
+        'butterscotch' => 'Butterscotch',
+        'tiramisu' => 'Tiramisu',
+        'hazelnut' => 'Hazelnut',
+        'macadamia' => 'Macadamia',
+        'pistachio' => 'Pistachio',
+        'almond' => 'Almond',
+        'caramel' => 'Caramel',
+        'karamel' => 'Caramel',
+        'vanilla' => 'Vanilla',
+        'vanila' => 'Vanilla',
+        'avocado' => 'Avocado',
+        'alpukat' => 'Avocado',
+        'taro' => 'Taro',
+        'strawberry' => 'Strawberry',
+        'stroberi' => 'Strawberry',
+        'blueberry' => 'Blueberry',
+        'raspberry' => 'Raspberry',
+        'blackberry' => 'Blackberry',
+        'apple' => 'Apple',
+        'apel' => 'Apple',
+        'berry' => 'Berry',
+        'lychee' => 'Lychee',
+        'leci' => 'Lychee',
+        'peach' => 'Peach',
+        'mango' => 'Mango',
+        'mangga' => 'Mango',
+        'melon' => 'Melon',
+        'watermelon' => 'Semangka',
+        'semangka' => 'Semangka',
+        'banana' => 'Banana',
+        'pisang' => 'Banana',
+        'coconut' => 'Coconut',
+        'kelapa' => 'Coconut',
+        'pandan' => 'Pandan',
+        'klepon' => 'Klepon',
+        'peppermint' => 'Peppermint',
+        'mojito' => 'Mojito',
+        'lemon' => 'Lemon',
+        'yuzu' => 'Yuzu',
+        'kiwi' => 'Kiwi',
+        'pineapple' => 'Nanas',
+        'nanas' => 'Nanas',
+        'grape' => 'Anggur',
+        'anggur' => 'Anggur',
+        'guava' => 'Jambu',
+        'soursop' => 'Sirsak',
+        'chocolate' => 'Coklat',
+        'cokelat' => 'Coklat',
+        'coklat' => 'Coklat',
+        'choco' => 'Coklat',
+        'mocha' => 'Mocha',
+        'mocca' => 'Mocha',
+        'cappuccino' => 'Cappuccino',
+        'yogurt' => 'Yogurt',
+        'yoghurt' => 'Yogurt',
+        'cheese' => 'Cheese',
+        'keju' => 'Cheese',
+        'cookies' => 'Cookies',
+        'oreo' => 'Cookies',
+        'creamy' => 'Creamy Milk',
+        'charcoal' => 'Charcoal',
+        'rum' => 'Rum',
+        'amaretto' => 'Amaretto',
+        'cinnamon' => 'Cinnamon',
+        'ginger' => 'Ginger',
+        'lavender' => 'Lavender',
+        'osmanthus' => 'Osmanthus',
+        'sakura' => 'Sakura',
+        'elderflower' => 'Elderflower',
+        'grenadine' => 'Grenadine',
+    ];
+
+    /**
+     * Generate preview mapping suggestions for unconnected active marketplace products
+     * using 5-dimension verification: Judul/Tipe Produk, Merk, Warna, Ukuran, dan Rasa (+ Tie-breaker Gambar).
+     */
+    public static function generateSuggestions(?string $platform = 'all', int $limit = 50, bool $refreshExisting = false): int
     {
         if ($refreshExisting) {
             $resetQuery = MarketplaceProductMapping::query()
@@ -30,39 +192,89 @@ class MarketplaceSuggestionService
                 'suggested_product_id' => null,
                 'suggested_product_variant_id' => null,
                 'suggested_score' => null,
+                'sync_message' => null,
             ]);
         }
 
-        // Build real brand token dictionary from equipment_brands setting + known brands
-        // (Do NOT use Product::$series, because series='alat-kopi' maps to 'Alat Seduh'!)
+        // Build real brand dictionary from equipment_brands setting + known brands
         $brandGenericStop = [
             'series', 'classic', 'experimental', 'lainnya', 'other', 'umum', 'default',
             'seduh', 'custom', 'blend', 'manual', 'brew', 'roastery', 'coffee', 'kopi', 'alat',
+            'one', 'two', 'cup', 'cups', 'pro', 'plus', 'mini', 'max',
         ];
-        $knownBrandTokens = [];
-        $rawEquipBrands = (array) \App\Models\Setting::get('equipment_brands', []);
+        $knownBrandLabels = [];
+        $rawEquipBrands = (array) Setting::get('equipment_brands', []);
         foreach ($rawEquipBrands as $eb) {
-            $bName = is_array($eb) ? (string) ($eb['name'] ?? '') : '';
+            $bName = is_array($eb) ? trim((string) ($eb['name'] ?? '')) : '';
             if ($bName === '') {
+                continue;
+            }
+            if (preg_match('/one\s+two\s+cups?/i', $bName)) {
+                $knownBrandLabels['otc'] = 'One Two Cups (OTC)';
                 continue;
             }
             foreach (static::normalize($bName) as $bt) {
                 if (strlen($bt) >= 3 && ! in_array($bt, $brandGenericStop, true)) {
-                    $knownBrandTokens[$bt] = true;
+                    $knownBrandLabels[$bt] = $bName;
                 }
             }
         }
         foreach ([
-            'vesper', 'denali', 'flavourlab', 'labore', 'blackbean', 'jingga',
-            'timemore', 'hario', 'bialetti', 'ferratti', 'milesto', 'latina',
-            'trieste', 'suji', 'focket', 'trosten', 'compak', 'eureka', 'acaia',
-            'brewista', 'fellow', 'aeropress', 'delter', 'wacaco', 'staresso',
-            'normcore', 'ikape', 'bomber', 'otc',
-        ] as $extraBrand) {
-            $knownBrandTokens[$extraBrand] = true;
+            'vesper' => 'Vesper',
+            'denali' => 'Denali',
+            'flavourlab' => 'Flavourlab',
+            'labore' => 'Labore',
+            'blackbean' => 'Blackbean',
+            'jingga' => 'Jingga',
+            'timemore' => 'Timemore',
+            'hario' => 'Hario',
+            'bialetti' => 'Bialetti',
+            'ferratti' => 'Ferratti Ferro',
+            'milesto' => 'Milesto',
+            'latina' => 'Latina',
+            'trieste' => 'Trieste',
+            'suji' => 'Suji',
+            'focket' => 'Focket',
+            'trosten' => 'Trosten',
+            'compak' => 'Compak',
+            'eureka' => 'Eureka',
+            'acaia' => 'Acaia',
+            'brewista' => 'Brewista',
+            'fellow' => 'Fellow',
+            'aeropress' => 'AeroPress',
+            'delter' => 'Delter',
+            'wacaco' => 'Wacaco',
+            'staresso' => 'Staresso',
+            'normcore' => 'Normcore',
+            'ikape' => 'Ikape',
+            'bomber' => 'MHW-3BOMBER',
+            'otc' => 'One Two Cups (OTC)',
+            'merova' => 'Merova',
+            'hambach' => 'Hambach',
+            'mayaka' => 'Mayaka',
+            'rok' => 'Rok Presso',
+            'taffware' => 'Taffware',
+            'aneng' => 'Aneng',
+            'kalita' => 'Kalita',
+            'chemex' => 'Chemex',
+            'comandante' => 'Comandante',
+            '1zpresso' => '1Zpresso',
+            'mazzer' => 'Mazzer',
+            'rancilio' => 'Rancilio',
+            'gaggia' => 'Gaggia',
+            'delonghi' => 'DeLonghi',
+            'breville' => 'Breville',
+            'kruve' => 'Kruve',
+            'cafec' => 'Cafec',
+            'origami' => 'Origami',
+            'monin' => 'Monin',
+            'torani' => 'Torani',
+            'davinci' => 'DaVinci',
+            'toffin' => 'Toffin',
+            'dripp' => 'DRiPP',
+        ] as $bToken => $bLabel) {
+            $knownBrandLabels[$bToken] = $knownBrandLabels[$bToken] ?? $bLabel;
         }
-        // Generic English words that appear in 'One Two Cups' should not trigger single-word brand conflicts
-        unset($knownBrandTokens['one'], $knownBrandTokens['two'], $knownBrandTokens['cup'], $knownBrandTokens['cups']);
 
         $products = Product::active()
             ->with([
@@ -79,25 +291,51 @@ class MarketplaceSuggestionService
                 continue;
             }
 
-            $variantsWithTokens = [];
+            $isBeverage = static::isBeverageOrIngredient($p->name);
+            $prodColors = static::extractColors($p->name, $isBeverage);
+            $prodFlavors = $isBeverage ? static::extractFlavors($p->name) : [];
+            $prodSizes = static::extractSizes($p->name);
+            $prodModels = static::extractModelCodes($p->name);
+            $prodTypeFlags = static::extractProductTypeFlags($p->name);
+
+            $variantsMeta = [];
             foreach ($p->variants as $v) {
                 $skuKey = strtoupper(trim((string) $v->sku));
                 if ($skuKey !== '') {
                     $skuMap[$skuKey] = [
                         'prod_id' => $p->id,
                         'var_id' => $v->id,
+                        'prod_name' => $p->name,
                     ];
                 }
-                $variantsWithTokens[] = [
+
+                $vLabel = (string) $v->label;
+                $vColors = static::extractColors($vLabel, $isBeverage);
+                $vFlavors = $isBeverage ? static::extractFlavors($vLabel) : [];
+                $vSizes = static::extractSizes($vLabel);
+
+                // Variant overrides product-level attribute when variant specifies it
+                $effectiveSizes = $prodSizes;
+                foreach ($vSizes as $unit => $vals) {
+                    $effectiveSizes[$unit] = $vals;
+                }
+
+                $variantsMeta[] = [
                     'variant' => $v,
-                    'tokens' => static::normalize($v->label),
+                    'tokens' => static::normalize($vLabel),
+                    'colors' => ! empty($vColors) ? $vColors : $prodColors,
+                    'own_colors' => $vColors,
+                    'flavors' => ! empty($vFlavors) ? $vFlavors : $prodFlavors,
+                    'own_flavors' => $vFlavors,
+                    'sizes' => $effectiveSizes,
+                    'own_sizes' => $vSizes,
                 ];
             }
 
             $tokens = static::normalize($p->name);
             $brandTokens = array_values(array_filter(
                 $tokens,
-                fn (string $t) => isset($knownBrandTokens[$t])
+                fn (string $t) => isset($knownBrandLabels[$t])
             ));
 
             if (count($tokens) >= 2) {
@@ -107,8 +345,11 @@ class MarketplaceSuggestionService
                     'image_path' => $p->primaryImage?->path,
                     'tokens' => $tokens,
                     'brand_tokens' => $brandTokens,
+                    'is_beverage' => $isBeverage,
+                    'type_flags' => $prodTypeFlags,
+                    'models' => $prodModels,
                     'variants' => $p->variants,
-                    'variants_tokens' => $variantsWithTokens,
+                    'variants_meta' => $variantsMeta,
                 ];
             }
         }
@@ -147,19 +388,21 @@ class MarketplaceSuggestionService
                     'prod_id' => $skuMap[$sellerSku]['prod_id'],
                     'var_id' => $skuMap[$sellerSku]['var_id'],
                     'score' => 1.000,
+                    'detail' => "Cocok SKU Persis ({$sellerSku})",
                 ];
                 continue;
             }
 
-            // 2. Title + variant (flavor, size, color) similarity match
+            // 2. 5-Dimension Match: Judul/Tipe, Merk, Warna, Ukuran, Rasa
+            $mpTitle = trim((string) $m->marketplace_product_name);
             $mpVariantName = trim((string) $m->marketplace_sku_name);
             $hasMeaningfulVariant = ! in_array(mb_strtolower($mpVariantName), $ignoredVariants, true);
 
-            if (stripos((string) $m->marketplace_product_name, ' DAN ') !== false && ! $hasMeaningfulVariant) {
+            if (stripos($mpTitle, ' DAN ') !== false && ! $hasMeaningfulVariant) {
                 continue;
             }
 
-            $mpFull = trim($m->marketplace_product_name . ' ' . ($hasMeaningfulVariant ? $mpVariantName : ''));
+            $mpFull = trim($mpTitle . ' ' . ($hasMeaningfulVariant ? $mpVariantName : ''));
             $mpTokens = static::normalize($mpFull);
             if (count($mpTokens) < 2) {
                 continue;
@@ -167,30 +410,78 @@ class MarketplaceSuggestionService
 
             $mvTokens = $hasMeaningfulVariant ? static::normalize($mpVariantName) : [];
             $hasVariantTokens = count($mvTokens) > 0;
+
+            $mpIsBeverage = static::isBeverageOrIngredient($mpFull);
+            $mpTypeFlags = static::extractProductTypeFlags($mpFull);
             $mpDetectedBrands = array_values(array_filter(
                 $mpTokens,
-                fn (string $t) => isset($knownBrandTokens[$t])
+                fn (string $t) => isset($knownBrandLabels[$t])
             ));
 
+            // Variant Priority for Color, Flavor, and Size!
+            // (If MP variant specifies a color/flavor/size, ignore multi-option SEO spam in MP title)
+            $mpVarColors = $hasMeaningfulVariant ? static::extractColors($mpVariantName, $mpIsBeverage) : [];
+            $mpTitleColors = static::extractColors($mpTitle, $mpIsBeverage);
+            $mpColors = ! empty($mpVarColors) ? $mpVarColors : (count($mpTitleColors) === 1 ? $mpTitleColors : []);
+
+            $mpVarFlavors = ($hasMeaningfulVariant && $mpIsBeverage) ? static::extractFlavors($mpVariantName) : [];
+            $mpTitleFlavors = $mpIsBeverage ? static::extractFlavors($mpTitle) : [];
+            $mpFlavors = ! empty($mpVarFlavors) ? $mpVarFlavors : (count($mpTitleFlavors) === 1 ? $mpTitleFlavors : []);
+
+            $mpVarSizes = $hasMeaningfulVariant ? static::extractSizes($mpVariantName) : [];
+            $mpTitleSizes = static::extractSizes($mpTitle);
+            $mpEffectiveSizes = $mpTitleSizes;
+            foreach ($mpVarSizes as $unit => $vals) {
+                $mpEffectiveSizes[$unit] = $vals; // Variant size overrides multi-size title (e.g. '350ml/600ml')
+            }
+
+            $mpModels = static::extractModelCodes($mpFull);
             $scoredCandidates = [];
-            $mpLower = static::normalizeUnitsString(mb_strtolower($mpFull));
 
             foreach ($prodData as $pd) {
                 if (isset($rejectedSet[(int) $pd['id']])) {
                     continue;
                 }
 
-                // Brand conflict guard: ONLY reject when BOTH MP and Website explicitly specify different brands
-                // (never penalize when one side simply omits the brand name, e.g. OTC omitted in MP title)
-                $brandBonus = 0.0;
-                if (! empty($pd['brand_tokens']) && ! empty($mpDetectedBrands)) {
-                    $brandHits = count(array_intersect($mpDetectedBrands, $pd['brand_tokens']));
-                    if ($brandHits === 0) {
-                        continue;
-                    }
-                    $brandBonus = 0.05;
+                // --- A. PRODUCT TYPE / CATEGORY GUARD ---
+                if ($mpIsBeverage !== $pd['is_beverage']) {
+                    continue;
+                }
+                if (! static::areProductTypesCompatible($mpTypeFlags, $pd['type_flags'])) {
+                    continue;
                 }
 
+                // --- B. BRAND GUARD ---
+                // Reject if both specify brands and have 0 overlap; also if web is OTC and MP explicitly names another non-OTC brand
+                $matchedBrands = [];
+                if (! empty($pd['brand_tokens']) && ! empty($mpDetectedBrands)) {
+                    $matchedBrands = array_values(array_intersect($mpDetectedBrands, $pd['brand_tokens']));
+                    if (empty($matchedBrands)) {
+                        continue;
+                    }
+                } elseif (empty($pd['brand_tokens']) && ! empty($mpDetectedBrands)) {
+                    // MP names a specific brand (e.g. Vesper / Hario / Denali), website title does NOT have that brand -> reject!
+                    $nonOtcMpBrands = array_diff($mpDetectedBrands, ['otc']);
+                    if (! empty($nonOtcMpBrands)) {
+                        continue;
+                    }
+                }
+
+                // --- C. MODEL CODE GUARD (e.g. S3 vs S5 vs C3, 7110 vs 7102, T60 vs 600N, OD-15, KB3) ---
+                if (! empty($pd['models'])) {
+                    $modelOk = true;
+                    foreach ($pd['models'] as $webModel) {
+                        if (! in_array($webModel, $mpModels, true)) {
+                            $modelOk = false;
+                            break;
+                        }
+                    }
+                    if (! $modelOk) {
+                        continue;
+                    }
+                }
+
+                // --- D. TITLE SIMILARITY GATE ---
                 $interTitle = array_intersect($mpTokens, $pd['tokens']);
                 $cntTitle = count($interTitle);
                 $minTitleHits = count($pd['tokens']) <= 2 ? 1 : 2;
@@ -202,92 +493,165 @@ class MarketplaceSuggestionService
                 $covWebTitle = $cntTitle / count($pd['tokens']);
                 $titleScore = ($covWebTitle * 0.70) + (($cntTitle / $unionTitle) * 0.30);
 
-                // Strict product-name gate: never match products whose names don't genuinely match
                 if ($titleScore < 0.48) {
                     continue;
                 }
 
-                // Numeric/unit & model-code guard (e.g. 350ml vs 600ml, 58.5mm vs 51.5mm, T60 vs 600N)
-                $webNameNorm = static::normalizeUnitsString(mb_strtolower($pd['name']));
-                preg_match_all('/\b(?:\d+(?:[.,]\d+)?[a-z]*|[a-z]{1,3}\d{2,}[a-z]*)\b/i', $webNameNorm, $webNums);
-                if (! empty($webNums[0])) {
-                    $numMatch = true;
-                    $mpVarLower = static::normalizeUnitsString(mb_strtolower($mpVariantName));
-                    foreach ($webNums[0] as $num) {
-                        $numQuoted = preg_quote($num, '/');
-                        if (! preg_match('/(?<![a-z0-9.,])' . $numQuoted . '(?![a-z0-9.,])/i', $mpLower)) {
-                            $numMatch = false;
-                            break;
-                        }
-                        if (preg_match('/^\d+(?:[.,]\d+)?(ml|mm|gr|kg|oz|cm|cup)$/i', $num, $uMatch)
-                            && preg_match('/(?<![0-9.,])\d+(?:[.,]\d+)?' . preg_quote($uMatch[1], '/') . '\b/i', $mpVarLower)
-                            && ! preg_match('/(?<![0-9.,])' . $numQuoted . '\b/i', $mpVarLower)
-                        ) {
-                            $numMatch = false;
-                            break;
-                        }
-                    }
-                    if (! $numMatch) {
-                        continue;
-                    }
-                }
+                // --- E. EVALUATE EACH WEBSITE VARIANT ON FLAVOR, SIZE & COLOR ---
+                $bestVarEntry = null;
+                $bestVarBonus = -1.0;
+                $bestVarReasons = [];
+                $tiedVarCount = 0;
 
-                // Variant matching (flavor, size, color) against website product title & variants
-                $chosenVar = $pd['variants']->first();
-                $variantScore = 0.0;
+                foreach ($pd['variants_meta'] as $vm) {
+                    $reasons = [];
 
-                if ($pd['variants']->count() > 1) {
-                    $lookupVarTokens = $hasVariantTokens ? $mvTokens : $mpTokens;
-
-                    $bestVarHits = 0;
-                    $tiedCount = 0;
-                    $matchedVar = null;
-                    foreach ($pd['variants_tokens'] as $vtEntry) {
-                        if (empty($vtEntry['tokens'])) {
+                    // 1. Flavor check (strict for syrup/powder/beverage)
+                    if ($pd['is_beverage'] || ! empty($mpFlavors) || ! empty($vm['flavors'])) {
+                        if (! empty($mpFlavors)) {
+                            if (empty($vm['flavors'])) {
+                                continue;
+                            }
+                            // Every MP flavor must match, and web cannot be a conflicting compound flavor (e.g. Caramel vs Salted Caramel)
+                            $fInter = array_intersect($mpFlavors, $vm['flavors']);
+                            if (count($fInter) !== count($mpFlavors) || count($fInter) !== count($vm['flavors'])) {
+                                continue;
+                            }
+                            $reasons[] = 'Rasa: ' . implode(', ', array_unique($fInter));
+                        } elseif (! empty($vm['flavors'])) {
+                            // Web has a specific flavor, MP has none -> unsafe to guess
                             continue;
                         }
-                        $vc = count(array_intersect($lookupVarTokens, $vtEntry['tokens']));
-                        if ($vc > $bestVarHits) {
-                            $bestVarHits = $vc;
-                            $matchedVar = $vtEntry['variant'];
-                            $tiedCount = 1;
-                        } elseif ($vc > 0 && $vc === $bestVarHits) {
-                            $tiedCount++;
+                    }
+
+                    // 2. Size / Capacity / Dimension check (ml, gr, mm, cup, cm, oz, v60)
+                    $matchedSizeLabels = [];
+                    $sizeConflict = false;
+
+                    // Every size specified on website product/variant MUST exist in MP effective sizes
+                    foreach ($vm['sizes'] as $unit => $webVals) {
+                        if (! isset($mpEffectiveSizes[$unit])) {
+                            $sizeConflict = true;
+                            break;
+                        }
+                        $sInter = array_intersect($webVals, $mpEffectiveSizes[$unit]);
+                        if (empty($sInter)) {
+                            $sizeConflict = true;
+                            break;
+                        }
+                        foreach ($sInter as $sv) {
+                            $matchedSizeLabels[] = $sv;
+                        }
+                    }
+                    if ($sizeConflict) {
+                        continue;
+                    }
+
+                    // Every size explicitly specified in MP VARIANT must also match website if website has sizes or MP variant is size-based
+                    foreach ($mpVarSizes as $unit => $mpVals) {
+                        if (isset($vm['sizes'][$unit])) {
+                            $sInter = array_intersect($mpVals, $vm['sizes'][$unit]);
+                            if (empty($sInter)) {
+                                $sizeConflict = true;
+                                break;
+                            }
+                        } else {
+                            // MP variant explicitly asks for a size (e.g. '51mm' or '600ml') that website product doesn't mention at all -> reject!
+                            $sizeConflict = true;
+                            break;
+                        }
+                    }
+                    if ($sizeConflict) {
+                        continue;
+                    }
+                    if (! empty($matchedSizeLabels)) {
+                        $reasons[] = 'Ukuran: ' . implode(', ', array_unique($matchedSizeLabels));
+                    }
+
+                    // 3. Color check
+                    if (! empty($mpColors)) {
+                        if (! empty($vm['colors'])) {
+                            $cInter = array_intersect($mpColors, $vm['colors']);
+                            if (empty($cInter)) {
+                                continue; // Color conflict (e.g. Hitam vs Putih/Silver)
+                            }
+                            $reasons[] = 'Warna: ' . implode(', ', array_unique($cInter));
+                        } elseif ($pd['variants']->count() > 1) {
+                            continue;
+                        }
+                    } elseif (! empty($vm['own_colors']) && $pd['variants']->count() > 1) {
+                        // Website has multi-color variants, MP didn't specify any color -> unsafe to pick a random color
+                        continue;
+                    }
+
+                    // 4. Multi-variant disambiguation token score
+                    $varTokenScore = 0.0;
+                    if ($pd['variants']->count() > 1) {
+                        $lookupTokens = $hasVariantTokens ? $mvTokens : $mpTokens;
+                        $vc = count(array_intersect($lookupTokens, $vm['tokens']));
+                        // Also count matched color/size/flavor on this specific variant
+                        $attrHits = count($reasons);
+                        if ($vc === 0 && $attrHits === 0) {
+                            continue;
+                        }
+                        $varTokenScore = ($vc * 0.5) + ($attrHits * 0.5);
+                    } else {
+                        if ($hasVariantTokens) {
+                            $webCombinedTokens = array_unique(array_merge($pd['tokens'], $vm['tokens']));
+                            $vc = count(array_intersect($mvTokens, $webCombinedTokens));
+                            if ($vc === 0 && empty($reasons)) {
+                                continue;
+                            }
+                            $varTokenScore = ($vc / max(1, count($mvTokens))) * 0.5 + (min(2, count($reasons)) * 0.25);
+                        } else {
+                            $varTokenScore = min(2, count($reasons)) * 0.20;
                         }
                     }
 
-                    // Require an unambiguous variant match (especially when MP variant was empty and inferred from MP title)
-                    if (! $matchedVar || $bestVarHits === 0 || (! $hasVariantTokens && $tiedCount > 1)) {
-                        continue;
+                    if ($varTokenScore > $bestVarBonus) {
+                        $bestVarBonus = $varTokenScore;
+                        $bestVarEntry = $vm;
+                        $bestVarReasons = $reasons;
+                        $tiedVarCount = 1;
+                    } elseif (abs($varTokenScore - $bestVarBonus) < 0.001) {
+                        $tiedVarCount++;
                     }
-
-                    $chosenVar = $matchedVar;
-                    $variantScore = $hasVariantTokens
-                        ? ($bestVarHits / count($mvTokens))
-                        : 1.0;
-                } elseif ($hasVariantTokens) {
-                    // Website product has 1 variant: MP variant (flavor/size/color) MUST match
-                    // either the website product title OR its single variant label
-                    $singleVarTokens = $pd['variants_tokens'][0]['tokens'] ?? [];
-                    $webCombinedTokens = array_unique(array_merge($pd['tokens'], $singleVarTokens));
-                    $varHits = count(array_intersect($mvTokens, $webCombinedTokens));
-
-                    if ($varHits === 0) {
-                        continue;
-                    }
-
-                    $variantScore = $varHits / count($mvTokens);
                 }
 
+                if (! $bestVarEntry) {
+                    continue;
+                }
+                // If website has multiple variants and MP gave no variant info and >1 variant tied, skip rather than guessing
+                if ($pd['variants']->count() > 1 && ! $hasVariantTokens && $tiedVarCount > 1) {
+                    continue;
+                }
+
+                // Compute final structured score
+                $detailParts = [];
+                $detailParts[] = 'Judul ' . round($titleScore * 100) . '%';
+
+                $brandBonus = 0.0;
+                if (! empty($matchedBrands)) {
+                    $brandNames = array_unique(array_map(fn (string $bt) => $knownBrandLabels[$bt] ?? ucfirst($bt), $matchedBrands));
+                    $detailParts[] = 'Merk: ' . implode(', ', $brandNames);
+                    $brandBonus = 0.06;
+                }
+
+                foreach ($bestVarReasons as $r) {
+                    $detailParts[] = $r;
+                }
+
+                $attrBonus = min(0.18, count($bestVarReasons) * 0.06);
                 $score = $hasVariantTokens
-                    ? ($titleScore * 0.72) + ($variantScore * 0.28) + $brandBonus
-                    : $titleScore + $brandBonus;
+                    ? ($titleScore * 0.75) + (min(1.0, $bestVarBonus) * 0.25) + $brandBonus + ($attrBonus * 0.5)
+                    : ($titleScore * 0.90) + $brandBonus + $attrBonus;
 
                 if ($score >= 0.58) {
                     $scoredCandidates[] = [
                         'pd' => $pd,
-                        'variant' => $chosenVar,
+                        'variant' => $bestVarEntry['variant'],
                         'score' => $score,
+                        'detail' => implode(' • ', $detailParts),
                     ];
                 }
             }
@@ -296,41 +660,41 @@ class MarketplaceSuggestionService
                 usort($scoredCandidates, fn (array $a, array $b) => $b['score'] <=> $a['score']);
                 $topCandidates = array_slice($scoredCandidates, 0, 5);
 
-                // Only fetch external MP image when breaking ties between close top candidates
-                // (never let image download time out the request or penalize a good text match)
                 $needsTieBreaker = count($topCandidates) >= 2
                     && ($topCandidates[0]['score'] - $topCandidates[1]['score']) < 0.10;
                 $mpImgSig = ($needsTieBreaker && $imgDownloadsUsed < 15)
                     ? static::getMarketplaceImageSignature($m->marketplace_image_url, $imgDownloadsUsed)
                     : null;
 
-                $best = null;
-                $bestVariant = null;
+                $bestCand = null;
                 $bestScore = 0.0;
 
                 foreach ($topCandidates as $cand) {
                     $candScore = $cand['score'];
+                    $candDetail = $cand['detail'];
                     if ($mpImgSig !== null && ! empty($cand['pd']['image_path'])) {
                         $webImgSig = static::getWebsiteImageSignature($cand['pd']['image_path']);
                         if ($webImgSig !== null) {
                             $imgSim = static::compareImageSignatures($mpImgSig, $webImgSig);
                             $candScore = min(0.999, $cand['score'] + ($imgSim * 0.08));
+                            $candDetail .= ' • Gambar ' . round($imgSim * 100) . '%';
                         }
                     }
 
                     if ($candScore > $bestScore) {
                         $bestScore = $candScore;
-                        $best = $cand['pd'];
-                        $bestVariant = $cand['variant'];
+                        $bestCand = $cand;
+                        $bestCand['detail'] = $candDetail;
                     }
                 }
 
-                if ($best && $bestVariant && $bestScore >= 0.60) {
+                if ($bestCand && $bestScore >= 0.62) {
                     $candidates[] = [
                         'mp_id' => $m->id,
-                        'prod_id' => $best['id'],
-                        'var_id' => $bestVariant->id,
+                        'prod_id' => $bestCand['pd']['id'],
+                        'var_id' => $bestCand['variant']->id,
                         'score' => round(min(0.999, $bestScore), 3),
+                        'detail' => $bestCand['detail'],
                     ];
                 }
             }
@@ -344,6 +708,7 @@ class MarketplaceSuggestionService
                 'suggested_product_id' => $c['prod_id'],
                 'suggested_product_variant_id' => $c['var_id'],
                 'suggested_score' => $c['score'],
+                'sync_message' => $c['detail'],
             ]);
         }
 
@@ -385,17 +750,205 @@ class MarketplaceSuggestionService
             'suggested_product_variant_id' => null,
             'suggested_score' => null,
             'rejected_product_ids' => $rejected,
+            'sync_message' => null,
         ]);
+    }
+
+    protected static function isBeverageOrIngredient(string $text): bool
+    {
+        return (bool) preg_match(
+            '/\b(syrup|sirup|powder|bubuk|premix|sauce|saus|concentrate|frappe|denali|flavourlab|flavorlab|labore|labr|jingga|blackbean|monin|torani|davinci|toffin|dripp)\b/iu',
+            $text
+        );
+    }
+
+    /**
+     * Extract product type flags so accessories/spareparts never falsely match main units or different parts.
+     *
+     * @return array<string, bool>
+     */
+    protected static function extractProductTypeFlags(string $text): array
+    {
+        $s = mb_strtolower($text);
+
+        return [
+            'syrup' => (bool) preg_match('/\b(syrup|sirup)\b/u', $s),
+            'powder' => (bool) preg_match('/\b(powder|bubuk|premix)\b/u', $s),
+            'sauce' => (bool) preg_match('/\b(sauce|saus)\b/u', $s),
+            'paper_filter' => (bool) preg_match('/\b(paper\s*filter|filter\s*paper|kertas\s*saring|kertas\s*kopi)\b/u', $s)
+                && ! preg_match('/\b(holder|tempat\s*kertas|stand|rak|box)\b/u', $s),
+            'filter_holder' => (bool) preg_match('/\b(paper\s*filter\s*holder|filter\s*paper\s*holder|tempat\s*kertas|filter\s*holder)\b/u', $s),
+            'seal_gasket' => (bool) preg_match('/\b(seal|gasket|karet\s*silikon|karet\s*moka|o[\s-]*ring)\b/u', $s),
+            'tamping_mat' => (bool) preg_match('/\b(tamping\s*mat|tamping\s*matt|tamper\s*mat|alas\s*tamper)\b/u', $s),
+            'knock_box' => (bool) preg_match('/\b(knock\s*box|wadah\s*ampas)\b/u', $s),
+            'puck_screen' => (bool) preg_match('/\b(puck\s*screen)\b/u', $s) && ! preg_match('/\b(remover|holder|stand)\b/u', $s),
+            'dosing_ring' => (bool) preg_match('/\b(dosing\s*ring|dosing\s*funnel|pembatas\s*porta)\b/u', $s),
+            'chamber' => (bool) preg_match('/\b(chamber|chamberr)\b/u', $s),
+            'bayonet' => (bool) preg_match('/\b(bayonet)\b/u', $s),
+            'plunger' => (bool) preg_match('/\b(plunger)\b/u', $s),
+            'brush' => (bool) preg_match('/\b(brush|sikat|kuas)\b/u', $s),
+        ];
+    }
+
+    /**
+     * @param  array<string, bool>  $a
+     * @param  array<string, bool>  $b
+     */
+    protected static function areProductTypesCompatible(array $a, array $b): bool
+    {
+        foreach ($a as $flag => $valA) {
+            $valB = $b[$flag] ?? false;
+            if ($valA !== $valB) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Extract canonical colors from text.
+     *
+     * @return array<int, string>
+     */
+    protected static function extractColors(string $text, bool $isBeverage = false): array
+    {
+        $s = mb_strtolower($text);
+        if (preg_match('/\bmerah\s+muda\b/u', $s)) {
+            $s = (string) preg_replace('/\bmerah\s+muda\b/u', 'pink', $s);
+        }
+        if (preg_match('/\babu[\s-]*abu\b/u', $s)) {
+            $s = (string) preg_replace('/\babu[\s-]*abu\b/u', 'grey', $s);
+        }
+
+        // Ignore 'Black Mirror' (Timemore scale model name) when detecting color unless 'black'/'hitam' appears elsewhere
+        $sCleaned = (string) preg_replace('/\bblack\s+mirror\b/u', ' ', $s);
+
+        $found = [];
+        foreach (self::COLOR_MAP as $token => $canonical) {
+            if ($isBeverage && in_array($token, ['brown', 'orange', 'rose', 'olive', 'mint', 'green'], true)) {
+                continue;
+            }
+            if (preg_match('/\b' . preg_quote($token, '/') . '\b/u', $sCleaned)) {
+                $found[$canonical] = true;
+            }
+        }
+
+        // Handle 'coklat'/'cokelat' as color ONLY on non-beverage equipment (e.g. Apron Cokelat)
+        if (! $isBeverage && preg_match('/\b(coklat|cokelat)\b/u', $sCleaned)) {
+            $found['Coklat'] = true;
+        }
+
+        return array_keys($found);
+    }
+
+    /**
+     * Extract canonical flavors from beverage/syrup/powder text.
+     *
+     * @return array<int, string>
+     */
+    protected static function extractFlavors(string $text): array
+    {
+        $s = mb_strtolower($text);
+        $s = (string) preg_replace('/[^a-z0-9\s]+/u', ' ', $s);
+        $s = trim((string) preg_replace('/\s+/', ' ', $s));
+
+        $found = [];
+        foreach (self::FLAVOR_MAP as $phrase => $canonical) {
+            if (preg_match('/\b' . preg_quote($phrase, '/') . '\b/u', $s)) {
+                $found[$canonical] = true;
+                // Mask matched phrase so 'salted caramel' doesn't also emit standalone 'Caramel', or 'green tea' emit 'Tea'
+                $s = (string) preg_replace('/\b' . preg_quote($phrase, '/') . '\b/u', ' ', $s);
+            }
+        }
+
+        return array_keys($found);
+    }
+
+    /**
+     * Extract structured sizes grouped by unit family (ml, gr, mm, cup, cm, oz, w, bar, v60).
+     *
+     * @return array<string, array<int, string>>
+     */
+    protected static function extractSizes(string $text): array
+    {
+        $s = static::normalizeUnitsString(mb_strtolower($text));
+        $sizes = [];
+
+        if (preg_match_all('/(?<![0-9.,])(\d+(?:[.,]\d+)?)(ml|mm|gr|oz|cm|cup|bar|w)\b/i', $s, $matches, PREG_SET_ORDER)) {
+            foreach ($matches as $m) {
+                $val = str_replace(',', '.', $m[1]);
+                $unit = strtolower($m[2]);
+                $sizes[$unit][] = $val . $unit;
+            }
+        }
+
+        // V60 / Wave dripper & filter size codes: 01 vs 02 (e.g. V60 01, V60 02, V01, V02, VCS-02, Wave 155 vs 185)
+        if (preg_match_all('/\b(?:v60[\s-]*|vcs[\s-]*|wave[\s-]*|v)(01|02|03|155|185)\b/i', mb_strtolower($text), $vMatches)) {
+            foreach ($vMatches[1] as $vm) {
+                $sizes['vsize'][] = strtolower($vm);
+            }
+        } elseif (preg_match('/\b(dripper|paper\s*filter|filter\s*paper|kertas|server)\b/i', $text)
+            && preg_match_all('/\b(01|02|155|185)\b/', $text, $vMatches2)
+        ) {
+            foreach ($vMatches2[1] as $vm) {
+                $sizes['vsize'][] = $vm;
+            }
+        }
+
+        foreach ($sizes as $u => $list) {
+            $sizes[$u] = array_values(array_unique($list));
+        }
+
+        return $sizes;
+    }
+
+    /**
+     * Extract distinct alphanumeric model codes (e.g. S3, S5, C2, C3, B75, T60, 600N, 7110, M1192, OD15, KB3, FCM3601).
+     *
+     * @return array<int, string>
+     */
+    protected static function extractModelCodes(string $text): array
+    {
+        $s = static::normalizeUnitsString(mb_strtolower($text));
+        // Remove already-parsed unit tokens so '600ml' or '58mm' aren't treated as model codes
+        $s = (string) preg_replace('/(?<![0-9.,])\d+(?:[.,]\d+)?(ml|mm|gr|oz|cm|cup|bar|w|mah|pcs|slot)\b/i', ' ', $s);
+        // Collapse hyphenated model codes like 'od-15' -> 'od15', 'kb-3' -> 'kb3', 'hy-2705' -> 'hy2705', 'vcs-02' -> 'vcs02'
+        $s = (string) preg_replace('/\b([a-z]{1,4})-(\d{1,4}[a-z]?)\b/i', '$1$2', $s);
+
+        $codes = [];
+        $ignoreModels = ['v60', '304', 'sus304', '220v', '100', '200', '360', '180'];
+
+        // Alphanumeric codes (e.g. c2, c3, s3, s5, b75, t60, 600n, m1192, od15, kb3, fcm3601, kf15, s24)
+        if (preg_match_all('/\b(?:[a-z]{1,4}\d{1,4}[a-z]?|\d{3,4}[a-z]{1,2})\b/i', $s, $m1)) {
+            foreach ($m1[0] as $code) {
+                $c = strtolower($code);
+                if (! in_array($c, $ignoreModels, true)) {
+                    $codes[$c] = true;
+                }
+            }
+        }
+
+        // Pure 4-digit machine model numbers (e.g. 7110, 7102, 3601, 3605, 900n/900)
+        if (preg_match_all('/\b\d{4}\b/', $s, $m2)) {
+            foreach ($m2[0] as $num4) {
+                if ((int) $num4 < 1990 || (int) $num4 > 2035) {
+                    $codes[$num4] = true;
+                }
+            }
+        }
+
+        return array_keys($codes);
     }
 
     protected static function normalizeUnitsString(string $text): string
     {
-        $s = (string) preg_replace('/\b(\d+(?:[.,]\d+)?)\s*(ml|mm|gr|g|kg|lt|l|w|oz|bar|cups|cup|cm)\b/i', '$1$2', $text);
+        $s = (string) preg_replace('/\b(\d+(?:[.,]\d+)?)\s*(ml|mm|gr|g|kg|lt|l|w|oz|bar|cups|cup|cm|mah|pcs|slot)\b/i', '$1$2', $text);
         $s = (string) preg_replace('/\b(\d+)cups\b/i', '$1cup', $s);
         $s = (string) preg_replace('/\b(\d+)g\b/i', '$1gr', $s);
         $s = (string) preg_replace('/\b(\d+)lt\b/i', '$1l', $s);
 
-        // Canonicalize kg -> gr (e.g. 1kg -> 1000gr) and l -> ml (e.g. 1l -> 1000ml)
+        // Canonicalize kg -> gr (e.g. 1kg -> 1000gr) and l -> ml (e.g. 1.1l -> 1100ml)
         $s = (string) preg_replace_callback('/\b(\d+(?:[.,]\d+)?)kg\b/i', function (array $m): string {
             $grams = (int) round(((float) str_replace(',', '.', $m[1])) * 1000);
             return $grams . 'gr';
@@ -427,6 +980,7 @@ class MarketplaceSuggestionService
             'mokapot' => 'moka pot',
             'chesnut' => 'chestnut',
             'griner' => 'grinder',
+            'termometer' => 'thermometer',
             'greentea' => 'matcha',
             'green tea' => 'matcha',
             'redvelvet' => 'red velvet',
@@ -442,7 +996,16 @@ class MarketplaceSuggestionService
             'merah' => 'red',
             'biru' => 'blue',
             'hijau' => 'green',
+            'abu abu' => 'grey',
+            'abu-abu' => 'grey',
+            'abu' => 'grey',
+            'gray' => 'grey',
+            'emas' => 'gold',
+            'perak' => 'silver',
+            'ungu' => 'purple',
+            'kuning' => 'yellow',
             'transparan' => 'clear',
+            'transparent' => 'clear',
             'bening' => 'clear',
         ];
         foreach ($synonyms as $from => $to) {
@@ -455,6 +1018,7 @@ class MarketplaceSuggestionService
             'alat', 'kopi', 'coffee', 'original', 'promo', 'murah', 'terlaris',
             'best', 'seller', 'cod', 'free', 'gratis', 'ready', 'stock', 'baru',
             'the', 'of', 'and', 'for', 'with', 'in', 'semua', 'rasa', 'varian',
+            'all', 'variant', 'variants', 'premium', 'cafe', 'minuman',
         ];
 
         return array_values(array_unique(array_filter(

@@ -146,13 +146,18 @@ class MarketplaceProductMappingsTable
                     ->description(function (MarketplaceProductMapping $record) {
                         if (! $record->is_connected) {
                             if ($record->suggestedProduct) {
-                                $parts = ['Preview (Menunggu Persetujuan)'];
+                                $parts = [];
                                 $suggestedVar = \App\Support\VariantHelper::formatLabel($record->suggestedVariant?->label);
                                 if ($suggestedVar !== '') {
-                                    $parts[] = "Varian: {$suggestedVar}";
+                                    $parts[] = "Varian Web: {$suggestedVar}";
                                 }
                                 if ($record->suggestedVariant?->sku) {
                                     $parts[] = "SKU: {$record->suggestedVariant->sku}";
+                                }
+                                if (! empty($record->sync_message)) {
+                                    $parts[] = "[{$record->sync_message}]";
+                                } else {
+                                    $parts[] = 'Preview (Menunggu Persetujuan)';
                                 }
                                 return implode(' • ', $parts);
                             }
