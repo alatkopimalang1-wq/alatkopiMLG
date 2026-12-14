@@ -176,15 +176,19 @@ class MarketplaceSuggestionService
                     }
                 }
 
-                $interCombined = array_intersect($mpTokens, $pd['combined_tokens']);
-                $cntCombined = count($interCombined);
-                if ($cntCombined < 2) {
+                $interTitle = array_intersect($mpTokens, $pd['tokens']);
+                $cntTitle = count($interTitle);
+                $minTitleHits = count($pd['tokens']) <= 2 ? 1 : 2;
+                if ($cntTitle < $minTitleHits) {
                     continue;
                 }
 
-                // Ensure at least 1 token matches the actual product title (not just brand name)
-                $interTitle = array_intersect($mpTokens, $pd['tokens']);
-                if (count($interTitle) < 1) {
+                $unionTitle = count(array_unique(array_merge($mpTokens, $pd['tokens'])));
+                $covWebTitle = $cntTitle / count($pd['tokens']);
+                $titleScore = ($covWebTitle * 0.70) + (($cntTitle / $unionTitle) * 0.30);
+
+                // Strict product-name gate: never match products whose names don't genuinely match
+                if ($titleScore < 0.55) {
                     continue;
                 }
 
@@ -243,21 +247,17 @@ class MarketplaceSuggestionService
                     $variantScore = $varHits / count($mvTokens);
                 }
 
-                $union = count(array_unique(array_merge($mpTokens, $pd['combined_tokens'])));
-                $covWeb = $cntCombined / count($pd['combined_tokens']);
-                $titleScore = ($covWeb * 0.65) + (($cntCombined / $union) * 0.35);
-
                 if ($hasVariantTokens) {
                     $score = $hasWebBrand
-                        ? ($titleScore * 0.45) + ($variantScore * 0.40) + ($brandScore * 0.15)
-                        : ($titleScore * 0.52) + ($variantScore * 0.48);
+                        ? ($titleScore * 0.65) + ($variantScore * 0.25) + ($brandScore * 0.10)
+                        : ($titleScore * 0.70) + ($variantScore * 0.30);
                 } else {
                     $score = $hasWebBrand
-                        ? ($titleScore * 0.80) + ($brandScore * 0.20)
+                        ? ($titleScore * 0.85) + ($brandScore * 0.15)
                         : $titleScore;
                 }
 
-                if ($score >= 0.52) {
+                if ($score >= 0.60) {
                     $scoredCandidates[] = [
                         'pd' => $pd,
                         'variant' => $chosenVar,
@@ -281,7 +281,7 @@ class MarketplaceSuggestionService
                         $webImgSig = static::getWebsiteImageSignature($cand['pd']['image_path']);
                         if ($webImgSig !== null) {
                             $imgSim = static::compareImageSignatures($mpImgSig, $webImgSig);
-                            $candScore = ($cand['score'] * 0.78) + ($imgSim * 0.22);
+                            $candScore = ($cand['score'] * 0.88) + ($imgSim * 0.12);
                         }
                     }
 
@@ -292,7 +292,7 @@ class MarketplaceSuggestionService
                     }
                 }
 
-                if ($best && $bestVariant && $bestScore >= 0.58) {
+                if ($best && $bestVariant && $bestScore >= 0.65) {
                     $candidates[] = [
                         'mp_id' => $m->id,
                         'prod_id' => $best['id'],
@@ -396,7 +396,7 @@ class MarketplaceSuggestionService
             'clear' => 'clear bening transparan',
         ];
         foreach ($synonyms as $from => $to) {
-            $s = str_replace($from, " {$to} ", $s);
+            $s = (string) preg_replace('/\b' . preg_quote($from, '/') . '\b/u', " {$to} ", $s);
         }
 
         $s = preg_replace('/[^a-z0-9\s]+/u', ' ', $s);
