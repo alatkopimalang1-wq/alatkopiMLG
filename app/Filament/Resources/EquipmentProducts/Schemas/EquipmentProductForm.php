@@ -8,6 +8,7 @@ use App\Models\Product;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -15,6 +16,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
 
@@ -380,36 +382,44 @@ class EquipmentProductForm
                     ]),
 
                 Section::make('Galeri Foto Alat Kopi')
+                    ->description('Upload banyak foto sekaligus (drag & drop atau pilih beberapa file). Geser urutan foto sesuai keinginan, lalu pilih Foto Utama.')
                     ->columnSpanFull()
                     ->schema([
-                        Repeater::make('images')
-                            ->relationship('images')
-                            ->schema([
-                                Grid::make(2)->schema([
-                                    FileUpload::make('path')
-                                        ->label('Foto Produk')
-                                        ->disk('public')
-                                        ->directory('products/gallery')
-                                        ->image()
-                                        ->imageEditor()
-                                        ->imageResizeMode('contain')
-                                        ->imageResizeTargetWidth('1200')
-                                        ->imageResizeTargetHeight('1200')
-                                        ->imageResizeUpscale(false)
-                                        ->maxSize(5120)
-                                        ->required()
-                                        ->columnSpan(1),
-                                    Grid::make(1)->schema([
-                                        TextInput::make('alt')
-                                            ->label('Alt Text')
-                                            ->placeholder('Deskripsi foto alat kopi'),
-                                        Toggle::make('is_primary')
-                                            ->label('Foto Utama (Primary)'),
-                                    ])->columnSpan(1),
-                                ]),
-                            ])
-                            ->defaultItems(0)
-                            ->orderColumn('sort_order')
+                        FileUpload::make('gallery_photos')
+                            ->label('Foto Produk (Bisa Pilih Banyak Sekaligus)')
+                            ->helperText('Rekomendasi: 3–5 foto terbaik (.JPG, .JPEG, .PNG, .WEBP, maks 5 MB/foto). Geser thumbnail untuk mengubah urutan.')
+                            ->disk('public')
+                            ->directory('products/gallery')
+                            ->image()
+                            ->multiple()
+                            ->reorderable()
+                            ->appendFiles()
+                            ->panelLayout('grid')
+                            ->imagePreviewHeight('140')
+                            ->imageEditor()
+                            ->imageResizeMode('contain')
+                            ->imageResizeTargetWidth('1200')
+                            ->imageResizeTargetHeight('1200')
+                            ->imageResizeUpscale(false)
+                            ->maxSize(5120)
+                            ->live()
+                            ->columnSpanFull(),
+
+                        Radio::make('primary_gallery_photo')
+                            ->label('Pilih Foto Utama (Primary)')
+                            ->inline()
+                            ->options(function (Get $get): array {
+                                $files = array_values((array) ($get('gallery_photos') ?? []));
+                                $options = [];
+                                foreach ($files as $idx => $file) {
+                                    $num = $idx + 1;
+                                    $options[(string) $num] = $num === 1 ? "Foto {$num} (Urutan 1)" : "Foto {$num}";
+                                }
+
+                                return $options;
+                            })
+                            ->default('1')
+                            ->visible(fn (Get $get): bool => count((array) ($get('gallery_photos') ?? [])) > 0)
                             ->columnSpanFull(),
                     ]),
 

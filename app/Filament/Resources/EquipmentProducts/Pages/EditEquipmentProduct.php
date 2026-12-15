@@ -14,6 +14,11 @@ class EditEquipmentProduct extends EditRecord
 
     protected static string $resource = EquipmentProductResource::class;
 
+    /** @var array<int, string> */
+    protected array $galleryPhotosToSync = [];
+
+    protected string|int|null $primaryGalleryPosition = 1;
+
     protected function getHeaderActions(): array
     {
         return [
@@ -43,11 +48,25 @@ class EditEquipmentProduct extends EditRecord
             $data['stock'] = $v?->stock ?? $record->stock;
         }
 
+        $images = $record->images()->orderBy('sort_order')->orderBy('id')->get();
+        $data['gallery_photos'] = $images->pluck('path')->values()->all();
+        $primaryPos = 1;
+        foreach ($images as $idx => $img) {
+            if ($img->is_primary) {
+                $primaryPos = $idx + 1;
+                break;
+            }
+        }
+        $data['primary_gallery_photo'] = (string) $primaryPos;
+
         return $data;
     }
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
+        $this->galleryPhotosToSync = array_values(array_filter((array) ($data['gallery_photos'] ?? [])));
+        $this->primaryGalleryPosition = $data['primary_gallery_photo'] ?? 1;
+        unset($data['gallery_photos'], $data['primary_gallery_photo']);
         $record = $this->getRecord();
         $existingStock = $record instanceof Product ? (int) ($record->stock ?? 0) : 0;
 
@@ -123,6 +142,6 @@ class EditEquipmentProduct extends EditRecord
             $record->syncStockFromVariants();
         }
 
-        $record->ensurePrimaryImage();
+        $record->syncGalleryImages($this->galleryPhotosToSync, $this->primaryGalleryPosition);
     }
 }

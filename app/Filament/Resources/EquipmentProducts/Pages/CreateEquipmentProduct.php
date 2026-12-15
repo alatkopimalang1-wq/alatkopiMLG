@@ -13,8 +13,16 @@ class CreateEquipmentProduct extends CreateRecord
 
     protected static string $resource = EquipmentProductResource::class;
 
+    /** @var array<int, string> */
+    protected array $galleryPhotosToSync = [];
+
+    protected string|int|null $primaryGalleryPosition = 1;
+
     protected function mutateFormDataBeforeCreate(array $data): array
     {
+        $this->galleryPhotosToSync = array_values(array_filter((array) ($data['gallery_photos'] ?? [])));
+        $this->primaryGalleryPosition = $data['primary_gallery_photo'] ?? 1;
+        unset($data['gallery_photos'], $data['primary_gallery_photo']);
         $data['series'] = 'alat-kopi';
         $data['freshness_days'] = (int) ($data['freshness_days'] ?? 365);
         $isPreorder = (bool) ($data['is_preorder'] ?? false);
@@ -88,6 +96,6 @@ class CreateEquipmentProduct extends CreateRecord
             $record->syncStockFromVariants();
         }
 
-        $record->ensurePrimaryImage();
+        $record->syncGalleryImages($this->galleryPhotosToSync, $this->primaryGalleryPosition);
     }
 }

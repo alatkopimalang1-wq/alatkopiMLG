@@ -402,6 +402,46 @@ class Product extends Model
     }
 
     /**
+     * Sync ordered gallery image paths and mark the selected 1-based position as primary.
+     *
+     * @param  array<int, string>  $paths
+     */
+    public function syncGalleryImages(array $paths, int|string|null $primaryPosition = 1): void
+    {
+        $cleanPaths = array_values(array_unique(array_filter(array_map(
+            static fn ($p) => is_string($p) ? trim($p) : '',
+            $paths
+        ))));
+
+        if (empty($cleanPaths)) {
+            $this->images()->delete();
+
+            return;
+        }
+
+        $primaryIndex = max(0, ((int) ($primaryPosition ?? 1)) - 1);
+        if ($primaryIndex >= count($cleanPaths)) {
+            $primaryIndex = 0;
+        }
+
+        $existingAlts = $this->images()->pluck('alt', 'path')->all();
+        $this->images()->whereNotIn('path', $cleanPaths)->delete();
+
+        foreach ($cleanPaths as $idx => $path) {
+            $this->images()->updateOrCreate(
+                ['path' => $path],
+                [
+                    'alt' => $existingAlts[$path] ?? $this->name,
+                    'sort_order' => $idx + 1,
+                    'is_primary' => $idx === $primaryIndex,
+                ]
+            );
+        }
+
+        $this->ensurePrimaryImage();
+    }
+
+    /**
      * Duplicate this product along with its categories, variants, and gallery images.
      */
     public function duplicate(string $newName, ?string $newSlug = null): self
