@@ -875,3 +875,19 @@ html.dark .fi-ta-header-ctn:has(.fi-ta-filters-above-content-ctn) .fi-ta-header-
     }
 }
 
+/* Compact multi-upload gallery thumbnails (EquipmentProductForm) */
+.compact-gallery-upload .filepond--item {
+    width: 120px !important;
+    max-width: 120px !important;
+    margin: 0.25rem !important;
+}
+
+.compact-gallery-upload .filepond--file-info-main {
+    font-size: 0.65rem !important;
+}
+
+.compact-gallery-upload .filepond--file-info-sub {
+    display: none !important;
+}
+
+
