@@ -325,7 +325,17 @@
 
                             <div class="flex items-center gap-1.5 shrink-0">
                                 @if (empty($order['is_saved']))
-                                    @if (! empty($order['has_connected_products']))
+                                    @if (\App\Filament\Pages\PenerimaanPesananTikTok::isCancelledStatus($order))
+                                        <button
+                                            type="button"
+                                            disabled
+                                            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-50 dark:bg-red-950/40 text-red-400 dark:text-red-400 cursor-not-allowed border border-red-200 dark:border-red-800/60"
+                                            title="Tidak dapat disimpan: pesanan dibatalkan di marketplace"
+                                        >
+                                            <x-filament::icon icon="heroicon-m-x-circle" class="w-3.5 h-3.5" />
+                                            <span>Dibatalkan</span>
+                                        </button>
+                                    @elseif (! empty($order['has_connected_products']))
                                         <x-filament::button
                                             size="xs"
                                             color="warning"
@@ -888,10 +898,32 @@
                         {{-- Drawer Sticky Footer --}}
                         <div class="p-4 border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 space-y-2">
                             @if (! $selectedOrder['is_saved'])
-                                @if (! empty($selectedOrder['has_connected_products']))
-                                    @php
-                                        $unlinkedCount = (int) ($selectedOrder['total_products_count'] ?? 0) - (int) ($selectedOrder['connected_products_count'] ?? 0);
-                                    @endphp
+                                @php
+                                    $isCancelledOrder = \App\Filament\Pages\PenerimaanPesananTikTok::isCancelledStatus($selectedOrder);
+                                    $unlinkedCount = (int) ($selectedOrder['total_products_count'] ?? 0) - (int) ($selectedOrder['connected_products_count'] ?? 0);
+                                @endphp
+                                @if ($isCancelledOrder)
+                                    <div class="rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 p-3 space-y-2">
+                                        <div class="flex items-start gap-2">
+                                            <x-filament::icon icon="heroicon-m-x-circle" class="w-5 h-5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+                                            <div class="text-xs text-red-800 dark:text-red-200">
+                                                <p class="font-bold">Pesanan Dibatalkan di Marketplace</p>
+                                                <p class="mt-0.5 text-[11px] text-red-700 dark:text-red-300">
+                                                    Pesanan yang berstatus <strong>Dibatalkan</strong> otomatis tidak dapat disimpan ke data website.
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        disabled
+                                        class="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-red-50 dark:bg-red-950/40 text-red-400 dark:text-red-400 cursor-not-allowed border border-red-200 dark:border-red-800/60"
+                                    >
+                                        <x-filament::icon icon="heroicon-m-lock-closed" class="w-4 h-4" />
+                                        <span>Simpan Terkunci (Pesanan Dibatalkan)</span>
+                                    </button>
+                                @elseif (! empty($selectedOrder['has_connected_products']))
                                     @if ($unlinkedCount > 0)
                                         <div class="rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 p-3 space-y-2">
                                             <div class="flex items-start gap-2">

@@ -522,6 +522,11 @@ class TikTokShopService
 
         $ttsOrderId = (string) $ttsOrder['id'];
         $orderNumber = "TTS-{$ttsOrderId}";
+        $ttsStatus = strtoupper((string) ($ttsOrder['status'] ?? ''));
+
+        if (in_array($ttsStatus, ['CANCELLED', 'IN_CANCEL'], true) && ! Order::where('order_number', $orderNumber)->exists()) {
+            throw new \RuntimeException('Pesanan TikTok Shop yang sudah dibatalkan tidak dapat disimpan ke website.');
+        }
 
         // Preload active mappings and check if at least one product is connected BEFORE creating order
         $activeMappings = MarketplaceProductMapping::where('platform', 'tiktok')

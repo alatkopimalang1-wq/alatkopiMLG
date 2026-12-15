@@ -1074,6 +1074,11 @@ class ShopeeService
 
         $orderSn = (string) ($shopeeOrder['order_sn'] ?? '');
         $orderNumber = "SP-{$orderSn}";
+        $shopeeStatus = strtoupper((string) ($shopeeOrder['order_status'] ?? ''));
+
+        if (in_array($shopeeStatus, ['CANCELLED', 'IN_CANCEL'], true) && ! Order::where('order_number', $orderNumber)->exists()) {
+            throw new \RuntimeException('Pesanan Shopee yang sudah dibatalkan tidak dapat disimpan ke website.');
+        }
 
         // Preload active mappings and check if at least one product is connected BEFORE creating order
         $activeMappings = MarketplaceProductMapping::where('platform', 'shopee')

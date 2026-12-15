@@ -404,6 +404,15 @@ class PenerimaanPesananTikTok extends Page
                 return;
             }
 
+            if (self::isCancelledStatus($order)) {
+                Notification::make()
+                    ->title('Pesanan Dibatalkan')
+                    ->body('Pesanan yang sudah dibatalkan di marketplace tidak dapat disimpan ke website.')
+                    ->warning()
+                    ->send();
+                return;
+            }
+
             $unconnected = self::getUnconnectedRequiredNames($order);
             if (empty($order['has_connected_products']) || ! empty($unconnected)) {
                 $msg = ! empty($unconnected)
@@ -458,7 +467,7 @@ class PenerimaanPesananTikTok extends Page
             return;
         }
 
-        $eligibleList = array_filter($unsavedList, fn ($o) => ! empty($o['has_connected_products']) && empty(self::getUnconnectedRequiredNames($o)));
+        $eligibleList = array_filter($unsavedList, fn ($o) => ! self::isCancelledStatus($o) && ! empty($o['has_connected_products']) && empty(self::getUnconnectedRequiredNames($o)));
         $skippedCount = count($unsavedList) - count($eligibleList);
 
         if (empty($eligibleList)) {
@@ -499,6 +508,11 @@ class PenerimaanPesananTikTok extends Page
             ->body($bodyMessage)
             ->success()
             ->send();
+    }
+
+    public static function isCancelledStatus(array $order): bool
+    {
+        return in_array(strtoupper((string) ($order['status'] ?? '')), ['CANCELLED', 'IN_CANCEL'], true);
     }
 
     /**
