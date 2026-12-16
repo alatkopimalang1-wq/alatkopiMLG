@@ -971,17 +971,6 @@ export default function Welcome({
                 </section>
 
                 {/* ============================================================== */}
-                {/* 3.1 BANER 1 (Tepat di Bawah Laris Manis)                       */}
-                {/* ============================================================== */}
-                {renderPromoBanner(
-                    settings?.home_baner_1_enable,
-                    settings?.home_baner_1_image,
-                    settings?.home_baner_1_title,
-                    settings?.home_baner_1_href,
-                    'Baner 1',
-                )}
-
-                {/* ============================================================== */}
                 {/* 3.2 BRAND PILIHAN (Coverflow Slider dari Merek Terdaftar)      */}
                 {/* ============================================================== */}
                 {equipmentBrands.length > 0 && (
@@ -1009,6 +998,17 @@ export default function Welcome({
                             open_in_new_tab: false,
                         }))}
                     />
+                )}
+
+                {/* ============================================================== */}
+                {/* 3.1 BANER 1 (Tepat di Bawah Brand Pilihan)                     */}
+                {/* ============================================================== */}
+                {renderPromoBanner(
+                    settings?.home_baner_1_enable,
+                    settings?.home_baner_1_image,
+                    settings?.home_baner_1_title,
+                    settings?.home_baner_1_href,
+                    'Baner 1',
                 )}
 
                 {/* ============================================================== */}
