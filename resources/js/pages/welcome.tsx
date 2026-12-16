@@ -770,14 +770,14 @@ export default function Welcome({
                 />
 
                 {/* ============================================================== */}
-                {/* 1.9 BANER (Di Bawah Flash Sale)                                */}
+                {/* 1.9 BANER 1 (Di Bawah Flash Sale)                              */}
                 {/* ============================================================== */}
                 {renderPromoBanner(
-                    settings?.home_baner_enable,
-                    settings?.home_baner_image,
-                    settings?.home_baner_title,
-                    settings?.home_baner_href,
-                    'Baner',
+                    settings?.home_baner_1_enable,
+                    settings?.home_baner_1_image,
+                    settings?.home_baner_1_title,
+                    settings?.home_baner_1_href,
+                    'Baner 1',
                 )}
 
                 {/* ============================================================== */}
@@ -1012,14 +1012,14 @@ export default function Welcome({
                 )}
 
                 {/* ============================================================== */}
-                {/* 3.1 BANER 1 (Tepat di Bawah Brand Pilihan)                     */}
+                {/* 3.1 BANER 2 (Tepat di Bawah Brand Pilihan)                     */}
                 {/* ============================================================== */}
                 {renderPromoBanner(
-                    settings?.home_baner_1_enable,
-                    settings?.home_baner_1_image,
-                    settings?.home_baner_1_title,
-                    settings?.home_baner_1_href,
-                    'Baner 1',
+                    settings?.home_baner_2_enable,
+                    settings?.home_baner_2_image,
+                    settings?.home_baner_2_title,
+                    settings?.home_baner_2_href,
+                    'Baner 2',
                 )}
 
                 {/* ============================================================== */}
@@ -1231,14 +1231,14 @@ export default function Welcome({
                 />
 
                 {/* ============================================================== */}
-                {/* 5.25 BANER 2 (Di Bawah Alat Kopi Malang Reels)                 */}
+                {/* 5.25 BANER (Di Bawah Alat Kopi Malang Reels)                   */}
                 {/* ============================================================== */}
                 {renderPromoBanner(
-                    settings?.home_baner_2_enable,
-                    settings?.home_baner_2_image,
-                    settings?.home_baner_2_title,
-                    settings?.home_baner_2_href,
-                    'Baner 2',
+                    settings?.home_baner_enable,
+                    settings?.home_baner_image,
+                    settings?.home_baner_title,
+                    settings?.home_baner_href,
+                    'Baner',
                 )}
 
                 {/* ============================================================== */}
