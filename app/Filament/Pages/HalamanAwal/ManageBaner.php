@@ -78,8 +78,8 @@ class ManageBaner extends Page
     {
         return $schema
             ->components([
-                Section::make('Pengaturan Baner 3 (Di Bawah Alat Kopi Malang Reels)')
-                    ->description('Atur visibilitas, gambar, judul, dan tautan untuk Baner 3 yang tampil tepat di bawah bagian Alat Kopi Malang Reels pada halaman beranda.')
+                Section::make('Pengaturan Baner 3 (Di Atas Alat Kopi Malang Reels)')
+                    ->description('Atur visibilitas, gambar, judul, dan tautan untuk Baner 3 yang tampil tepat di atas bagian Alat Kopi Malang Reels pada halaman beranda.')
                     ->schema([
                         Toggle::make('home_baner_enable')
                             ->label('Tampilkan Baner 3 di Beranda')

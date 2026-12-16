@@ -1212,6 +1212,17 @@ export default function Welcome({
                 />
 
                 {/* ============================================================== */}
+                {/* 5.15 BANER 3 (Di Atas Alat Kopi Malang Reels)                  */}
+                {/* ============================================================== */}
+                {renderPromoBanner(
+                    settings?.home_baner_enable,
+                    settings?.home_baner_image,
+                    settings?.home_baner_title,
+                    settings?.home_baner_href,
+                    'Baner 3',
+                )}
+
+                {/* ============================================================== */}
                 {/* 5.2 VIDEO REELS: SANUBARI REELS VIDEOS                         */}
                 {/* Vertical video reels card slider with tagged products & modal   */}
                 {/* ============================================================== */}
@@ -1229,17 +1240,6 @@ export default function Welcome({
                     viewAllHref={settings?.home_reels_view_all_url || '/video'}
                     reels={videoReels.length > 0 ? videoReels : undefined}
                 />
-
-                {/* ============================================================== */}
-                {/* 5.25 BANER (Di Bawah Alat Kopi Malang Reels)                   */}
-                {/* ============================================================== */}
-                {renderPromoBanner(
-                    settings?.home_baner_enable,
-                    settings?.home_baner_image,
-                    settings?.home_baner_title,
-                    settings?.home_baner_href,
-                    'Baner',
-                )}
 
                 {/* ============================================================== */}
                 {/* CINEMATIC ROASTERY VIDEO (Above Footer)                        */}
