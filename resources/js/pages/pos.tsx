@@ -6434,18 +6434,25 @@ function PosContent({
                                                                 item,
                                                             )
                                                         }
-                                                        className="flex cursor-pointer items-center gap-1 rounded border border-dashed border-amber-300 bg-amber-50/70 px-2 py-0.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 dark:border-amber-700/70 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-900/50"
-                                                        title="Ubah harga sementara untuk transaksi ini (tidak mengubah harga di pengaturan produk)"
-                                                    >
-                                                        <Pencil className="h-3 w-3" />
-                                                        <span>
-                                                            {item.original_price !==
+                                                        className={`inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded border border-dashed transition active:scale-95 ${
+                                                            item.original_price !==
                                                                 undefined &&
                                                             item.original_price !==
                                                                 item.price
-                                                                ? 'Harga Diubah'
-                                                                : 'Ubah Harga'}
-                                                        </span>
+                                                                ? 'border-amber-400 bg-amber-100 text-amber-800 hover:bg-amber-200 dark:border-amber-600 dark:bg-amber-900/60 dark:text-amber-200'
+                                                                : 'border-amber-300 bg-amber-50/70 text-amber-700 hover:bg-amber-100 dark:border-amber-700/70 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-900/50'
+                                                        }`}
+                                                        title={
+                                                            item.original_price !==
+                                                                undefined &&
+                                                            item.original_price !==
+                                                                item.price
+                                                                ? 'Harga sementara diubah — klik untuk ubah/reset'
+                                                                : 'Ubah harga sementara untuk transaksi ini'
+                                                        }
+                                                        aria-label="Ubah harga sementara"
+                                                    >
+                                                        <Pencil className="h-3 w-3" />
                                                     </button>
                                                 )}
                                             </div>
