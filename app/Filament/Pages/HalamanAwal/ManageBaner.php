@@ -25,11 +25,11 @@ class ManageBaner extends Page
 
     protected static string|\UnitEnum|null $navigationGroup = 'Halaman Awal';
 
-    protected static ?string $navigationLabel = 'Baner';
+    protected static ?string $navigationLabel = 'Baner 3';
 
-    protected static ?string $title = 'Pengaturan Baner';
+    protected static ?string $title = 'Pengaturan Baner 3';
 
-    protected static ?int $navigationSort = 6;
+    protected static ?int $navigationSort = 8;
 
     /**
      * @var array<string, mixed> | null
@@ -78,17 +78,17 @@ class ManageBaner extends Page
     {
         return $schema
             ->components([
-                Section::make('Pengaturan Baner (Di Atas Instagram Reels)')
-                    ->description('Atur visibilitas, gambar, judul, dan tautan untuk Baner yang tampil di atas bagian Instagram Reels pada halaman beranda.')
+                Section::make('Pengaturan Baner 3 (Di Bawah Alat Kopi Malang Reels)')
+                    ->description('Atur visibilitas, gambar, judul, dan tautan untuk Baner 3 yang tampil tepat di bawah bagian Alat Kopi Malang Reels pada halaman beranda.')
                     ->schema([
                         Toggle::make('home_baner_enable')
-                            ->label('Tampilkan Baner di Beranda')
+                            ->label('Tampilkan Baner 3 di Beranda')
                             ->helperText('Aktifkan untuk menampilkan baner di halaman beranda, atau matikan untuk menyembunyikannya sementara.')
                             ->default(true)
                             ->inline(false),
 
                         FileUpload::make('home_baner_image')
-                            ->label('Upload Gambar Baner')
+                            ->label('Upload Gambar Baner 3')
                             ->disk('public')
                             ->directory('banners')
                             ->image()
@@ -99,7 +99,7 @@ class ManageBaner extends Page
 
                         Grid::make(2)->schema([
                             TextInput::make('home_baner_title')
-                                ->label('Judul Baner')
+                                ->label('Judul Baner 3')
                                 ->placeholder('Misal: Promo Spesial Alat Kopi')
                                 ->helperText('Digunakan sebagai teks alt gambar / keterangan aksesibilitas.'),
 
@@ -130,10 +130,11 @@ class ManageBaner extends Page
         Setting::set('home_baner_href', trim((string) ($data['home_baner_href'] ?? '')));
 
         Cache::forget('alatkopimalang_settings');
+        Cache::forget('inertia_shared_settings');
 
         Notification::make()
-            ->title('Baner Berhasil Disimpan!')
-            ->body('Pengaturan Baner pada halaman beranda telah diperbarui.')
+            ->title('Baner 3 Berhasil Disimpan!')
+            ->body('Pengaturan Baner 3 pada halaman beranda telah diperbarui.')
             ->success()
             ->send();
     }
@@ -142,7 +143,7 @@ class ManageBaner extends Page
     {
         return [
             Action::make('save')
-                ->label('Simpan Pengaturan Baner')
+                ->label('Simpan Pengaturan Baner 3')
                 ->submit('save'),
         ];
     }
