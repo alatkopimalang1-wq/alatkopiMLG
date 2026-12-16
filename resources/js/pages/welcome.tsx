@@ -1231,6 +1231,17 @@ export default function Welcome({
                 />
 
                 {/* ============================================================== */}
+                {/* 5.25 BANER 2 (Di Bawah Alat Kopi Malang Reels)                 */}
+                {/* ============================================================== */}
+                {renderPromoBanner(
+                    settings?.home_baner_2_enable,
+                    settings?.home_baner_2_image,
+                    settings?.home_baner_2_title,
+                    settings?.home_baner_2_href,
+                    'Baner 2',
+                )}
+
+                {/* ============================================================== */}
                 {/* CINEMATIC ROASTERY VIDEO (Above Footer)                        */}
                 {/* Atmospheric loop video with sound/pause controls & brand info   */}
                 {/* ============================================================== */}
