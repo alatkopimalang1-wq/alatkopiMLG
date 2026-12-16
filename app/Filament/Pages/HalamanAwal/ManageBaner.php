@@ -29,7 +29,7 @@ class ManageBaner extends Page
 
     protected static ?string $title = 'Pengaturan Baner 3';
 
-    protected static ?int $navigationSort = 8;
+    protected static ?int $navigationSort = 10;
 
     /**
      * @var array<string, mixed> | null
