@@ -1946,6 +1946,7 @@ class ManageContentPages extends Page
             'values_subtitle' => $data['about_values_subtitle'] ?? '',
             'pillars' => $data['about_pillars'] ?? [],
         ];
+        Setting::set('page_about', $pageAbout);
 
         // 2. Process page_wholesale
         $wholesaleHeroUpload = $data['wholesale_hero_image'] ?? null;
@@ -2038,6 +2039,7 @@ class ManageContentPages extends Page
             'image_aspect' => $data['wholesale_image_aspect'] ?? 'aspect-4/3',
             'gallery_images' => $wholesaleGalleryImages,
         ];
+        Setting::set('page_wholesale', $pageWholesale);
 
         // 3. Process page_visit
         $visitMainUpload = $data['visit_main_image'] ?? null;
@@ -2095,6 +2097,7 @@ class ManageContentPages extends Page
             'image_aspect' => $data['visit_image_aspect'] ?? 'aspect-4/3',
             'gallery_images' => $galleryImages,
         ];
+        Setting::set('page_visit', $pageVisit);
 
         // 4. Process page_roasting
         $roastHeroUpload = $data['roasting_hero_image'] ?? null;
@@ -2170,6 +2173,7 @@ class ManageContentPages extends Page
             'form_title' => $data['roasting_form_title'] ?? '',
             'form_subtitle' => $data['roasting_form_subtitle'] ?? '',
         ];
+        Setting::set('page_roasting', $pageRoasting);
 
         // 4b. Process page_machine_service
         $serviceHeroUpload = $data['service_hero_image'] ?? null;
@@ -2300,6 +2304,7 @@ class ManageContentPages extends Page
             'form_title' => $data['barista_form_title'] ?? '',
             'form_subtitle' => $data['barista_form_subtitle'] ?? '',
         ];
+        Setting::set('page_barista_training', $pageBarista);
 
         // 6. Process page_events
         $eventsHeroUpload = $data['events_hero_image'] ?? null;
@@ -2358,6 +2363,7 @@ class ManageContentPages extends Page
             'image_aspect' => $data['events_image_aspect'] ?? 'aspect-4/3',
             'gallery_images' => $eventsGalleryImages,
         ];
+        Setting::set('page_events', $pageEvents);
 
         // 7. Process page_blog
         $heroBgImage = $data['blog_hero_bg_image'] ?? null;
@@ -2414,8 +2420,10 @@ class ManageContentPages extends Page
             'flipbook_autoplay' => (bool) ($data['blog_flipbook_autoplay'] ?? false),
             'flipbook_pages' => $blogFlipbookPages,
         ];
+        Setting::set('page_blog', $pageBlog);
 
         Cache::forget('sanubari_settings');
+        Cache::forget('inertia_shared_settings');
 
         Notification::make()
             ->title('Pengaturan Halaman Berhasil Disimpan!')
