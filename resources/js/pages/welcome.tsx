@@ -770,6 +770,17 @@ export default function Welcome({
                 />
 
                 {/* ============================================================== */}
+                {/* 1.9 BANER (Di Bawah Flash Sale)                                */}
+                {/* ============================================================== */}
+                {renderPromoBanner(
+                    settings?.home_baner_enable,
+                    settings?.home_baner_image,
+                    settings?.home_baner_title,
+                    settings?.home_baner_href,
+                    'Baner',
+                )}
+
+                {/* ============================================================== */}
                 {/* 2. REKOMENDASI BIJI KOPI (Artatix 1:1 "Rekomendasi Event")      */}
                 {/* Horizontal card carousel with Left/Right arrow controls        */}
                 {/* ============================================================== */}
@@ -1199,17 +1210,6 @@ export default function Welcome({
                             : undefined
                     }
                 />
-
-                {/* ============================================================== */}
-                {/* 5.15 BANER (Di Atas Instagram Reels)                           */}
-                {/* ============================================================== */}
-                {renderPromoBanner(
-                    settings?.home_baner_enable,
-                    settings?.home_baner_image,
-                    settings?.home_baner_title,
-                    settings?.home_baner_href,
-                    'Baner',
-                )}
 
                 {/* ============================================================== */}
                 {/* 5.2 VIDEO REELS: SANUBARI REELS VIDEOS                         */}
