@@ -60,7 +60,7 @@ class ListVideoReels extends ListRecords
                     Setting::set('home_reels_view_all_text', $data['home_reels_view_all_text'] ?? 'Lihat Semua');
                     Setting::set('home_reels_view_all_url', $data['home_reels_view_all_url'] ?? '/video');
 
-                    Cache::forget('sanubari_settings');
+                    Cache::forget('alatkopimalang_settings');
 
                     Notification::make()
                         ->title('Judul & Deskripsi Video Reels Berhasil Disimpan!')

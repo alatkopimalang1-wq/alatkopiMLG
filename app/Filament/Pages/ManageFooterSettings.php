@@ -425,7 +425,7 @@ class ManageFooterSettings extends Page
             Setting::set('tiktok', $data['tiktok']);
         }
 
-        Cache::forget('sanubari_settings');
+        Cache::forget('alatkopimalang_settings');
 
         Notification::make()
             ->title('Pengaturan Footer Berhasil Disimpan!')

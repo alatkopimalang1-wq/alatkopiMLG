@@ -140,7 +140,7 @@ class ManageBrandPilihan extends Page
             Setting::set($key, $value);
         }
 
-        Cache::forget('sanubari_settings');
+        Cache::forget('alatkopimalang_settings');
 
         Notification::make()
             ->title('Pengaturan Brand Pilihan Disimpan!')

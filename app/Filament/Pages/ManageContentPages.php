@@ -2422,7 +2422,7 @@ class ManageContentPages extends Page
         ];
         Setting::set('page_blog', $pageBlog);
 
-        Cache::forget('sanubari_settings');
+        Cache::forget('alatkopimalang_settings');
         Cache::forget('inertia_shared_settings');
 
         Notification::make()

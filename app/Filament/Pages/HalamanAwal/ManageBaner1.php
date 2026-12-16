@@ -129,7 +129,7 @@ class ManageBaner1 extends Page
         Setting::set('home_baner_1_title', trim((string) ($data['home_baner_1_title'] ?? '')));
         Setting::set('home_baner_1_href', trim((string) ($data['home_baner_1_href'] ?? '')));
 
-        Cache::forget('sanubari_settings');
+        Cache::forget('alatkopimalang_settings');
 
         Notification::make()
             ->title('Baner 1 Berhasil Disimpan!')

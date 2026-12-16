@@ -22,7 +22,7 @@ class Setting extends Model
     protected static function booted(): void
     {
         $clearCache = static function (): void {
-            Cache::forget('sanubari_settings');
+            Cache::forget('alatkopimalang_settings');
             Cache::forget('inertia_shared_settings');
         };
 

@@ -32,11 +32,11 @@ class MegaMenu extends Model
     protected static function booted(): void
     {
         static::saved(function () {
-            Cache::forget('sanubari_mega_menus');
+            Cache::forget('alatkopimalang_mega_menus');
         });
 
         static::deleted(function () {
-            Cache::forget('sanubari_mega_menus');
+            Cache::forget('alatkopimalang_mega_menus');
         });
     }
 

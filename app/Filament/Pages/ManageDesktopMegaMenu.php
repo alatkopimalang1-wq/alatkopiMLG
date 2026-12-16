@@ -697,7 +697,7 @@ class ManageDesktopMegaMenu extends Page
         }
 
         Setting::set('desktop_mega_menu_categories', $savedCategories);
-        Cache::forget('sanubari_settings');
+        Cache::forget('alatkopimalang_settings');
         Cache::forget('inertia_shared_settings');
 
         Notification::make()

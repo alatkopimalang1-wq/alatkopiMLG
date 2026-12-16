@@ -366,7 +366,7 @@ class ManageHeroSlider extends Page
 
         Setting::set('home_hero_slides', $data['home_hero_slides'] ?? []);
 
-        Cache::forget('sanubari_settings');
+        Cache::forget('alatkopimalang_settings');
 
         Notification::make()
             ->title('Hero Slider Berhasil Disimpan!')

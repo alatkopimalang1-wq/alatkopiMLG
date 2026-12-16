@@ -304,7 +304,7 @@ class ManageCategoryMenu extends Page
         }
 
         Setting::set('home_category_menu_items', $savedItems);
-        Cache::forget('sanubari_settings');
+        Cache::forget('alatkopimalang_settings');
 
         Notification::make()
             ->title('Menu Kategori Berhasil Disimpan!')

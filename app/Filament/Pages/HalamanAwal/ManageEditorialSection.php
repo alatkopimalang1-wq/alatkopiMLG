@@ -353,7 +353,7 @@ class ManageEditorialSection extends Page
             Setting::set($key, $value);
         }
 
-        Cache::forget('sanubari_settings');
+        Cache::forget('alatkopimalang_settings');
 
         Notification::make()
             ->title('Pengaturan Jejak Rasa & Edukasi Berhasil Disimpan!')

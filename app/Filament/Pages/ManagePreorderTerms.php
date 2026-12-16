@@ -163,7 +163,7 @@ class ManagePreorderTerms extends Page
         $data = $this->form->getState();
 
         Setting::set('page_preorder_terms', $data);
-        Cache::forget('sanubari_settings');
+        Cache::forget('alatkopimalang_settings');
 
         Notification::make()
             ->title('Syarat & Ketentuan Pre-Order Disimpan!')
