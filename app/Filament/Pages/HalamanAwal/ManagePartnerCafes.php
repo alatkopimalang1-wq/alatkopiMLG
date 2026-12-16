@@ -29,9 +29,9 @@ class ManagePartnerCafes extends Page
 
     protected static string|\UnitEnum|null $navigationGroup = 'Halaman Awal';
 
-    protected static ?string $navigationLabel = 'Kedai Pilihan';
+    protected static ?string $navigationLabel = 'Mitra AKM';
 
-    protected static ?string $title = 'Pengaturan Kedai Pilihan (Disajikan di Kedai Pilihan)';
+    protected static ?string $title = 'Pengaturan Mitra AKM';
 
     protected static ?int $navigationSort = 7;
 
