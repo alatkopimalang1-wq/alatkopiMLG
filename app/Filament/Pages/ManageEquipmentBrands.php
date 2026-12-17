@@ -2,22 +2,16 @@
 
 namespace App\Filament\Pages;
 
-use App\Models\Product;
 use App\Models\Setting;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
-use Filament\Schemas\Components\Actions;
-use Filament\Schemas\Components\EmbeddedSchema;
-use Filament\Schemas\Components\Form;
 use Filament\Schemas\Components\Grid;
-use Filament\Schemas\Components\Section;
-use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -34,10 +28,14 @@ class ManageEquipmentBrands extends Page
 
     protected static ?int $navigationSort = 3;
 
+    protected string $view = 'filament.pages.manage-equipment-brands';
+
     /**
-     * @var array<string, mixed>|null
+     * @var array<int, array<string, mixed>>
      */
-    public ?array $data = [];
+    public array $brands = [];
+
+    public string $search = '';
 
     /**
      * @return array<int, array{name: string, slug: string, description?: string, image?: string|null, image_url?: string|null, is_active?: bool}>
@@ -61,42 +59,44 @@ class ManageEquipmentBrands extends Page
      */
     public static function getActiveBrands(): array
     {
-        $list = Setting::get('equipment_brands', null);
-        if (! is_array($list) || empty($list)) {
-            $list = static::defaultBrandsList();
-        }
-
-        $defaultsBySlug = collect(static::defaultBrandsList())->keyBy('slug');
-        $fallbackImg = 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=800&q=80';
-
-        $brands = [];
-        foreach ($list as $item) {
-            if (($item['is_active'] ?? true) !== true) {
-                continue;
-            }
-            $name = trim((string) ($item['name'] ?? ''));
-            $slug = trim((string) ($item['slug'] ?? Str::slug($name)));
-            if ($name === '') {
-                continue;
+        return Cache::remember('equipment_brands_active', 3600, function (): array {
+            $list = Setting::get('equipment_brands', null);
+            if (! is_array($list) || empty($list)) {
+                $list = static::defaultBrandsList();
             }
 
-            $img = $item['image'] ?? null;
-            if (is_array($img)) {
-                $img = reset($img) ?: null;
-            }
-            if (empty($img)) {
-                $img = $item['image_url'] ?? ($defaultsBySlug[$slug]['image_url'] ?? $fallbackImg);
+            $defaultsBySlug = collect(static::defaultBrandsList())->keyBy('slug');
+            $fallbackImg = 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=800&q=80';
+
+            $brands = [];
+            foreach ($list as $item) {
+                if (($item['is_active'] ?? true) !== true) {
+                    continue;
+                }
+                $name = trim((string) ($item['name'] ?? ''));
+                $slug = trim((string) ($item['slug'] ?? Str::slug($name)));
+                if ($name === '') {
+                    continue;
+                }
+
+                $img = $item['image'] ?? null;
+                if (is_array($img)) {
+                    $img = reset($img) ?: null;
+                }
+                if (empty($img)) {
+                    $img = $item['image_url'] ?? ($defaultsBySlug[$slug]['image_url'] ?? $fallbackImg);
+                }
+
+                $brands[] = [
+                    'name' => $name,
+                    'slug' => $slug,
+                    'description' => trim((string) ($item['description'] ?? '')),
+                    'image' => (string) $img,
+                ];
             }
 
-            $brands[] = [
-                'name' => $name,
-                'slug' => $slug,
-                'description' => trim((string) ($item['description'] ?? '')),
-                'image' => (string) $img,
-            ];
-        }
-
-        return $brands;
+            return $brands;
+        });
     }
 
     /**
@@ -104,21 +104,25 @@ class ManageEquipmentBrands extends Page
      */
     public static function getBrandOptions(?string $includeCurrent = null): array
     {
-        $list = Setting::get('equipment_brands', null);
-        if (! is_array($list) || empty($list)) {
-            $list = static::defaultBrandsList();
-        }
+        $options = Cache::remember('equipment_brands_options', 3600, function (): array {
+            $list = Setting::get('equipment_brands', null);
+            if (! is_array($list) || empty($list)) {
+                $list = static::defaultBrandsList();
+            }
 
-        $options = [];
-        foreach ($list as $item) {
-            if (($item['is_active'] ?? true) !== true) {
-                continue;
+            $opts = [];
+            foreach ($list as $item) {
+                if (($item['is_active'] ?? true) !== true) {
+                    continue;
+                }
+                $name = trim((string) ($item['name'] ?? ''));
+                if ($name !== '') {
+                    $opts[$name] = $name;
+                }
             }
-            $name = trim((string) ($item['name'] ?? ''));
-            if ($name !== '') {
-                $options[$name] = $name;
-            }
-        }
+
+            return $opts;
+        });
 
         if (! empty($includeCurrent) && ! isset($options[$includeCurrent])) {
             $options[$includeCurrent] = $includeCurrent;
@@ -130,109 +134,182 @@ class ManageEquipmentBrands extends Page
     public function mount(): void
     {
         $brands = Setting::get('equipment_brands', null);
-
         if (! is_array($brands) || empty($brands)) {
             $brands = static::defaultBrandsList();
         }
-
-        $this->form->fill([
-            'brands_list' => $brands,
-        ]);
+        $this->brands = array_values($brands);
     }
 
-    public function defaultForm(Schema $schema): Schema
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function getFilteredBrandsProperty(): array
     {
-        return $schema->statePath('data');
+        $q = mb_strtolower(trim($this->search));
+        $result = [];
+        foreach ($this->brands as $idx => $item) {
+            $name = (string) ($item['name'] ?? '');
+            $slug = (string) ($item['slug'] ?? '');
+            if ($q !== '' && ! str_contains(mb_strtolower($name . ' ' . $slug), $q)) {
+                continue;
+            }
+            $item['_index'] = $idx;
+            $result[] = $item;
+        }
+
+        return $result;
     }
 
-    public function content(Schema $schema): Schema
-    {
-        return $schema
-            ->components([
-                Form::make([EmbeddedSchema::make('form')])
-                    ->id('form')
-                    ->livewireSubmitHandler('save')
-                    ->footer([
-                        Actions::make($this->getFormActions())
-                            ->key('form-actions'),
-                    ]),
-            ]);
-    }
-
-    public function form(Schema $schema): Schema
-    {
-        return $schema
-            ->components([
-                Section::make('Kelola Merek / Brand Alat Kopi')
-                    ->description('Tambahkan atau atur daftar merek alat kopi (misalnya: Hario, Timemore, Fellow). Merek yang aktif otomatis muncul sebagai pilihan pada form Produk Alat Kopi.')
-                    ->icon(Heroicon::BookmarkSquare)
-                    ->schema([
-                        Repeater::make('brands_list')
-                            ->label('Daftar Merek / Brand')
-                            ->reorderable()
-                            ->collapsible()
-                            ->collapsed()
-                            ->cloneable()
-                            ->itemLabel(fn (array $state): ?string => ! empty($state['name'])
-                                ? $state['name'].((isset($state['is_active']) && ! $state['is_active']) ? ' (Nonaktif)' : '')
-                                : null
-                            )
-                            ->schema([
-                                Grid::make(2)->schema([
-                                    TextInput::make('name')
-                                        ->label('Nama Merek / Brand')
-                                        ->placeholder('e.g. Hario, Timemore, Fellow')
-                                        ->required()
-                                        ->live(onBlur: true)
-                                        ->afterStateUpdated(function (?string $state, callable $set, callable $get) {
-                                            if (empty($get('slug')) && ! empty($state)) {
-                                                $set('slug', Str::slug($state));
-                                            }
-                                        }),
-                                    TextInput::make('slug')
-                                        ->label('Slug')
-                                        ->required()
-                                        ->alphaDash(),
-                                ]),
-                                    TextInput::make('image_url')
-                                        ->label('URL Gambar Brand (Opsional)')
-                                        ->placeholder('https://...')
-                                        ->url()
-                                        ->columnSpanFull(),
-                                Grid::make(2)->schema([
-                                    FileUpload::make('image')
-                                        ->label('Upload Foto / Logo Brand (Opsional)')
-                                        ->disk('public')
-                                        ->directory('brands')
-                                        ->image()
-                                        ->imageEditor()
-                                        ->maxSize(3072),
-                                    Toggle::make('is_active')
-                                        ->label('Aktif (Tampil di pilihan produk & slider)')
-                                        ->default(true),
-                                ]),
-                            ])
-                            ->addActionLabel('Tambah Merek / Brand Baru')
-                            ->defaultItems(0),
-                    ]),
-            ]);
-    }
-
-    protected function getFormActions(): array
+    protected function getHeaderActions(): array
     {
         return [
-            Action::make('save')
-                ->label('Simpan Daftar Merek')
-                ->submit('save')
-                ->keyBindings(['mod+s']),
+            $this->createBrandAction(),
         ];
     }
 
-    public function save(): void
+    /**
+     * @return array<int, \Filament\Schemas\Components\Component>
+     */
+    protected function brandFormSchema(): array
     {
-        $data = $this->form->getState();
-        $list = $data['brands_list'] ?? [];
+        return [
+            Grid::make(2)->schema([
+                TextInput::make('name')
+                    ->label('Nama Merek / Brand')
+                    ->placeholder('e.g. Hario, Timemore, Fellow')
+                    ->required()
+                    ->live(onBlur: true)
+                    ->afterStateUpdated(function (?string $state, callable $set, callable $get) {
+                        if (empty($get('slug')) && ! empty($state)) {
+                            $set('slug', Str::slug($state));
+                        }
+                    }),
+                TextInput::make('slug')
+                    ->label('Slug')
+                    ->required()
+                    ->alphaDash(),
+            ]),
+            Textarea::make('description')
+                ->label('Deskripsi Singkat (Opsional)')
+                ->rows(2),
+            TextInput::make('image_url')
+                ->label('URL Gambar Brand (Opsional)')
+                ->placeholder('https://...')
+                ->url(),
+            Grid::make(2)->schema([
+                FileUpload::make('image')
+                    ->label('Upload Foto / Logo Brand (Opsional)')
+                    ->disk('public')
+                    ->directory('brands')
+                    ->image()
+                    ->imageEditor()
+                    ->maxSize(3072),
+                Toggle::make('is_active')
+                    ->label('Aktif (Tampil di pilihan produk & slider)')
+                    ->default(true),
+            ]),
+        ];
+    }
 
+    public function createBrandAction(): Action
+    {
+        return Action::make('createBrand')
+            ->label('Tambah Merek / Brand Baru')
+            ->icon(Heroicon::Plus)
+            ->modalHeading('Tambah Merek / Brand Baru')
+            ->modalSubmitActionLabel('Simpan Merek')
+            ->schema($this->brandFormSchema())
+            ->action(function (array $data): void {
+                $list = $this->brands;
+                $list[] = $data;
+                $this->persistBrands($list, 'Merek baru berhasil ditambahkan.');
+            });
+    }
+
+    public function editBrandAction(): Action
+    {
+        return Action::make('editBrand')
+            ->modalHeading('Edit Merek / Brand')
+            ->modalSubmitActionLabel('Simpan Perubahan')
+            ->fillForm(function (array $arguments): array {
+                $idx = (int) ($arguments['index'] ?? -1);
+                $item = $this->brands[$idx] ?? [];
+
+                return [
+                    'name' => $item['name'] ?? '',
+                    'slug' => $item['slug'] ?? '',
+                    'description' => $item['description'] ?? '',
+                    'image_url' => $item['image_url'] ?? '',
+                    'image' => $item['image'] ?? null,
+                    'is_active' => (bool) ($item['is_active'] ?? true),
+                ];
+            })
+            ->schema($this->brandFormSchema())
+            ->action(function (array $data, array $arguments): void {
+                $idx = (int) ($arguments['index'] ?? -1);
+                if (! isset($this->brands[$idx])) {
+                    return;
+                }
+                $list = $this->brands;
+                $list[$idx] = $data;
+                $this->persistBrands($list, 'Data merek berhasil diperbarui.');
+            });
+    }
+
+    public function deleteBrandAction(): Action
+    {
+        return Action::make('deleteBrand')
+            ->requiresConfirmation()
+            ->modalHeading('Hapus Merek / Brand?')
+            ->modalDescription('Merek ini akan dihapus dari daftar pilihan brand produk dan slider Brand Pilihan.')
+            ->modalSubmitActionLabel('Ya, Hapus')
+            ->color('danger')
+            ->action(function (array $arguments): void {
+                $idx = (int) ($arguments['index'] ?? -1);
+                if (! isset($this->brands[$idx])) {
+                    return;
+                }
+                $list = $this->brands;
+                unset($list[$idx]);
+                $this->persistBrands(array_values($list), 'Merek berhasil dihapus.');
+            });
+    }
+
+    public function toggleActive(int $index): void
+    {
+        if (! isset($this->brands[$index])) {
+            return;
+        }
+        $list = $this->brands;
+        $list[$index]['is_active'] = ! ((bool) ($list[$index]['is_active'] ?? true));
+        $this->persistBrands($list, 'Status merek diperbarui.');
+    }
+
+    public function moveUp(int $index): void
+    {
+        if ($index <= 0 || ! isset($this->brands[$index])) {
+            return;
+        }
+        $list = $this->brands;
+        [$list[$index - 1], $list[$index]] = [$list[$index], $list[$index - 1]];
+        $this->persistBrands($list, 'Urutan merek diperbarui.');
+    }
+
+    public function moveDown(int $index): void
+    {
+        if (! isset($this->brands[$index]) || $index >= count($this->brands) - 1) {
+            return;
+        }
+        $list = $this->brands;
+        [$list[$index + 1], $list[$index]] = [$list[$index], $list[$index + 1]];
+        $this->persistBrands($list, 'Urutan merek diperbarui.');
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $list
+     */
+    protected function persistBrands(array $list, string $message): void
+    {
         $cleaned = [];
         $seenSlugs = [];
 
@@ -266,15 +343,18 @@ class ManageEquipmentBrands extends Page
 
         Setting::set('equipment_brands', $cleaned);
 
-        Cache::forget('shared_settings');
+        Cache::forget('equipment_brands_active');
+        Cache::forget('equipment_brands_options');
+        Cache::forget('alatkopimalang_settings');
+        Cache::forget('inertia_shared_settings');
         Cache::forget('shop_categories_all');
         Cache::forget('home_categories');
 
-        $this->form->fill(['brands_list' => $cleaned]);
+        $this->brands = $cleaned;
 
         Notification::make()
-            ->title('Daftar Merek Berhasil Disimpan')
-            ->body(count($cleaned).' merek alat kopi kini tersedia di pilihan form Produk Alat Kopi.')
+            ->title($message)
+            ->body(count($cleaned).' merek alat kopi tersimpan.')
             ->success()
             ->send();
     }
