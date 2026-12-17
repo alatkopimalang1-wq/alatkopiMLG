@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 
 class ActivePagesRealtimeWidget extends BaseWidget
 {
-    protected static bool $isLazy = false;
+    protected static bool $isLazy = true;
 
     protected static ?string $heading = 'Halaman Terpopuler & Aktivitas Terkini (Real-Time)';
 

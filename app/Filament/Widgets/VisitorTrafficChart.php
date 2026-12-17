@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 
 class VisitorTrafficChart extends ChartWidget
 {
-    protected static bool $isLazy = false;
+    protected static bool $isLazy = true;
 
     protected ?string $heading = 'Grafik Tren Kunjungan Website (Real-Time)';
 

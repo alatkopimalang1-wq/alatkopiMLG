@@ -43,6 +43,7 @@ class EquipmentProductsTable
                     ->imageSize(44)
                     ->extraImgAttributes([
                         'class' => 'rounded-md object-cover aspect-square',
+                        'loading' => 'lazy',
                     ])
                     ->checkFileExistence(false)
                     ->state(function (Product $record): ?string {

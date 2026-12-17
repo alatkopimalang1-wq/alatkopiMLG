@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Cache;
 
 class RealtimeVisitorOverview extends BaseWidget
 {
-    protected static bool $isLazy = false;
+    protected static bool $isLazy = true;
 
     protected ?string $pollingInterval = null;
 
