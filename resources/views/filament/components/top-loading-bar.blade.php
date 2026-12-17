@@ -96,10 +96,17 @@
     // Livewire XHR component requests (table filters, search, saves, modals)
     const hookLivewire = () => {
         if (!window.Livewire || typeof window.Livewire.hook !== 'function') return;
-        window.Livewire.hook('request', ({ succeed, fail }) => {
+        window.Livewire.hook('request', ({ respond, succeed, fail }) => {
+            let finished = false;
+            const finishOnce = () => {
+                if (finished) return;
+                finished = true;
+                done();
+            };
             start();
-            succeed(() => done());
-            fail(() => done());
+            if (typeof respond === 'function') respond(finishOnce);
+            if (typeof succeed === 'function') succeed(finishOnce);
+            if (typeof fail === 'function') fail(finishOnce);
         });
     };
 
