@@ -59,6 +59,7 @@ class ManageFooterSettings extends Page
                 ['label' => 'Training Barista', 'url' => '/training-barista', 'is_external' => false, 'is_active' => true],
                 ['label' => 'Artikel Alat Kopi Malang', 'url' => '/blog', 'is_external' => false, 'is_active' => true],
                 ['label' => 'Lacak Pesanan & Pembayaran', 'url' => '/lacak-pesanan', 'is_external' => false, 'is_active' => true],
+                ['label' => 'Lacak Garansi', 'url' => '/cek-garansi', 'is_external' => false, 'is_active' => true],
             ],
 
             // Kolom 3: Menu Tautan 2
