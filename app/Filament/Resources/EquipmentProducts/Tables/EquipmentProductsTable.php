@@ -32,6 +32,8 @@ class EquipmentProductsTable
     {
         return $table
             ->defaultSort('id', 'desc')
+            ->defaultPaginationPageOption(15)
+            ->paginationPageOptions([10, 15, 25, 50])
             ->searchPlaceholder('Cari Produk / SKU...')
             ->columns([
                 ImageColumn::make('primaryImage.path')
