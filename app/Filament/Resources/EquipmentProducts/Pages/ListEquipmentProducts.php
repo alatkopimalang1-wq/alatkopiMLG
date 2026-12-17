@@ -25,7 +25,7 @@ class ListEquipmentProducts extends ListRecords
     protected string $view = 'filament.resources.equipment-products.pages.list-equipment-products';
 
     /** Jumlah produk yang dirender (muat bertahap, pengganti pilihan "per halaman"). */
-    public int $loadLimit = 30;
+    public int $loadLimit = 15;
 
     public function table(Table $table): Table
     {
@@ -48,19 +48,19 @@ class ListEquipmentProducts extends ListRecords
 
     public function loadMoreProducts(): void
     {
-        $this->loadLimit += 30;
+        $this->loadLimit += 15;
         $this->flushCachedTableRecords();
     }
 
     public function updatedTableSearch(): void
     {
-        $this->loadLimit = 30;
+        $this->loadLimit = 15;
         parent::updatedTableSearch();
     }
 
     public function updatedTableFilters(): void
     {
-        $this->loadLimit = 30;
+        $this->loadLimit = 15;
         parent::updatedTableFilters();
     }
 
