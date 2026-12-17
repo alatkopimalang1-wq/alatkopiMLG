@@ -1,6 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { formatVariantLabel } from '@/lib/variant-utils';
+import {
+    formatVariantLabel,
+    isDefaultStandardVariant,
+} from '@/lib/variant-utils';
 import {
     ArrowLeft,
     CheckCircle2,
