@@ -32,7 +32,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
-            ->spa(hasPrefetching: true)
+            ->spa()
             ->profile(isSimple: false)
             ->brandName('Alat Kopi Malang Admin')
             ->brandLogo(fn () => asset('brand/logo-circle.png'))

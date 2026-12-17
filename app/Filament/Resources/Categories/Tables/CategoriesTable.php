@@ -78,7 +78,7 @@ class CategoriesTable
                     DeleteBulkAction::make(),
                 ]),
             ])
-            ->defaultPaginationPageOption(50)
-            ->paginationPageOptions([25, 50, 100, 'all']);
+            ->defaultPaginationPageOption(25)
+            ->paginationPageOptions([15, 25, 50, 100]);
     }
 }
