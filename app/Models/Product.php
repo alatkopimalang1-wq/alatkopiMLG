@@ -324,44 +324,44 @@ class Product extends Model
 
     public function syncPricesFromVariants(): void
     {
-        if ($this->variants()->exists()) {
+        $agg = $this->variants()
+            ->selectRaw('COUNT(*) as cnt, MIN(price) as min_p, MAX(price) as max_p')
+            ->first();
+
+        if ($agg && (int) $agg->cnt > 0) {
             $this->updateQuietly([
-                'min_price' => (float) ($this->variants()->min('price') ?? 0),
-                'max_price' => (float) ($this->variants()->max('price') ?? 0),
+                'min_price' => (float) ($agg->min_p ?? 0),
+                'max_price' => (float) ($agg->max_p ?? 0),
             ]);
         }
     }
 
     public function syncStockFromVariants(): void
     {
-        if (! \Illuminate\Support\Facades\Schema::hasColumn('products', 'stock')) {
-            return;
-        }
+        $agg = $this->variants()
+            ->selectRaw('COUNT(*) as cnt, COALESCE(SUM(stock), 0) as total_s')
+            ->first();
 
-        if ($this->variants()->exists()) {
-            $totalStock = (int) $this->variants()->sum('stock');
+        if ($agg && (int) $agg->cnt > 0) {
+            $totalStock = (int) $agg->total_s;
 
-        if ($this->is_preorder) {
-            $this->updateQuietly([
-                'stock' => $totalStock,
-                'stock_status' => $this->stock_status === 'out_of_stock' ? 'out_of_stock' : 'pre_order',
-            ]);
-        } else {
-            $this->updateQuietly([
-                'stock' => $totalStock,
-                'stock_status' => $totalStock > 0 ? 'in_stock' : 'out_of_stock',
-            ]);
-        }
+            if ($this->is_preorder) {
+                $this->updateQuietly([
+                    'stock' => $totalStock,
+                    'stock_status' => $this->stock_status === 'out_of_stock' ? 'out_of_stock' : 'pre_order',
+                ]);
+            } else {
+                $this->updateQuietly([
+                    'stock' => $totalStock,
+                    'stock_status' => $totalStock > 0 ? 'in_stock' : 'out_of_stock',
+                ]);
+            }
         }
     }
 
     protected static function booted(): void
     {
         static::saving(function (Product $product) {
-            if (! \Illuminate\Support\Facades\Schema::hasColumn('products', 'stock')) {
-                return;
-            }
-
             if ($product->relationLoaded('variants') && $product->variants->isNotEmpty()) {
                 $product->stock = (int) $product->variants->sum('stock');
             }

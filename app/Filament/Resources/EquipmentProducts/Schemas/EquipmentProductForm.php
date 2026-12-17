@@ -8,7 +8,6 @@ use App\Models\Product;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
-use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -16,8 +15,8 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 class EquipmentProductForm
@@ -93,9 +92,9 @@ class EquipmentProductForm
                                 ->multiple()
                                 ->preload()
                                 ->default(function () {
-                                    $cat = Category::where('slug', 'alat-kopi')->first();
+                                    $catId = Cache::remember('cat_alat_kopi_id', 3600, fn () => Category::where('slug', 'alat-kopi')->value('id'));
 
-                                    return $cat ? [$cat->id] : [];
+                                    return $catId ? [$catId] : [];
                                 }),
                         ]),
                         Grid::make(2)->schema([
@@ -134,7 +133,6 @@ class EquipmentProductForm
                                         ->label('Mitra Penitip (Konsinyor)')
                                         ->relationship('consignor', 'name')
                                         ->searchable()
-                                        ->preload()
                                         ->required(fn (callable $get): bool => (bool) $get('is_consignment'))
                                         ->live()
                                         ->afterStateUpdated(function (?int $state, callable $set) {
@@ -399,29 +397,26 @@ class EquipmentProductForm
                             ->imagePreviewHeight('110')
                             ->extraAttributes(['class' => 'compact-gallery-upload'])
                             ->imageEditor()
-                            ->imageResizeMode('contain')
-                            ->imageResizeTargetWidth('1200')
-                            ->imageResizeTargetHeight('1200')
-                            ->imageResizeUpscale(false)
                             ->maxSize(5120)
-                            ->live()
                             ->columnSpanFull(),
 
-                        Radio::make('primary_gallery_photo')
+                        Select::make('primary_gallery_photo')
                             ->label('Pilih Foto Utama (Primary)')
-                            ->inline()
-                            ->options(function (Get $get): array {
-                                $files = array_values((array) ($get('gallery_photos') ?? []));
-                                $options = [];
-                                foreach ($files as $idx => $file) {
-                                    $num = $idx + 1;
-                                    $options[(string) $num] = $num === 1 ? "Foto {$num} (Urutan 1)" : "Foto {$num}";
-                                }
-
-                                return $options;
-                            })
+                            ->options([
+                                '1' => 'Foto Urutan 1 (Utama)',
+                                '2' => 'Foto Urutan 2',
+                                '3' => 'Foto Urutan 3',
+                                '4' => 'Foto Urutan 4',
+                                '5' => 'Foto Urutan 5',
+                                '6' => 'Foto Urutan 6',
+                                '7' => 'Foto Urutan 7',
+                                '8' => 'Foto Urutan 8',
+                                '9' => 'Foto Urutan 9',
+                                '10' => 'Foto Urutan 10',
+                            ])
                             ->default('1')
-                            ->visible(fn (Get $get): bool => count((array) ($get('gallery_photos') ?? [])) > 0)
+                            ->native(false)
+                            ->helperText('Secara default foto urutan ke-1 menjadi Foto Utama. Ubah jika ingin memilih foto urutan lain.')
                             ->columnSpanFull(),
                     ]),
 
