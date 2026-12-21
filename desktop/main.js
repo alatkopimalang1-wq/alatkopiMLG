@@ -32,7 +32,7 @@ function createWindow() {
         height: 800,
         minWidth: 1024,
         minHeight: 600,
-        title: 'POS AKM — Terminal Kasir',
+        title: 'AKM Pos — Terminal Kasir',
         icon: path.join(__dirname, 'icon.png'),
         backgroundColor: '#141210',
         autoHideMenuBar: true,
@@ -101,11 +101,11 @@ function createTray() {
     try {
         const trayIconPath = path.join(__dirname, 'icon.png');
         tray = new Tray(trayIconPath);
-        tray.setToolTip('POS AKM — Terminal Kasir');
+        tray.setToolTip('AKM Pos — Terminal Kasir');
 
         const contextMenu = Menu.buildFromTemplate([
             {
-                label: 'Buka POS AKM',
+                label: 'Buka AKM Pos',
                 click: () => {
                     if (mainWindow) {
                         mainWindow.show();

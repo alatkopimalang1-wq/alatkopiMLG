@@ -1,7 +1,7 @@
 {
   "name": "pos-akm-desktop",
   "version": "1.0.1",
-  "description": "POS AKM Desktop Application for Windows PC",
+  "description": "AKM Pos Desktop Application for Windows PC",
   "main": "main.js",
   "author": "Alat Kopi Malang",
   "license": "MIT",
@@ -17,7 +17,7 @@
   },
   "build": {
     "appId": "id.co.alatkopimalang.pos.desktop",
-    "productName": "POS AKM",
+    "productName": "AKM Pos",
     "directories": {
       "output": "dist"
     },
@@ -34,7 +34,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "POS AKM"
+      "shortcutName": "AKM Pos"
     },
     "portable": {
       "artifactName": "POS-AKM-Portable.exe"

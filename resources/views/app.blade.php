@@ -44,9 +44,9 @@
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261126">
         <link rel="apple-touch-icon-precomposed" sizes="180x180" href="/apple-touch-icon-precomposed.png?v=20261126">
         @if(request()->is('pos', 'pos/*'))
-        <link rel="manifest" href="/pos-manifest.webmanifest?v=20261116">
-        <meta name="apple-mobile-web-app-title" content="Sanubari POS">
-        <meta name="application-name" content="Sanubari POS">
+        <link rel="manifest" href="/pos-manifest.webmanifest?v=20261222">
+        <meta name="apple-mobile-web-app-title" content="AKM Pos">
+        <meta name="application-name" content="AKM Pos">
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">

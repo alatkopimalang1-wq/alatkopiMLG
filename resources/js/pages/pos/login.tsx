@@ -47,7 +47,7 @@ export default function PosLogin({ status, warning, currentUser }: Props) {
 
     return (
         <div className="relative flex min-h-screen flex-col justify-between overflow-hidden bg-stone-950 font-sans text-stone-100 antialiased selection:bg-amber-600 selection:text-white">
-            <Head title="Masuk Terminal Kasir — Alat Kopi Malang" />
+            <Head title="Masuk AKM Pos — Terminal Kasir" />
 
             {/* Background Decorative Glow */}
             <div className="pointer-events-none absolute inset-0 overflow-hidden">

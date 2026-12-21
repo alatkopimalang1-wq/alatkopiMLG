@@ -5136,7 +5136,7 @@ function PosContent({
                     : 'min-h-[calc(100dvh+8px)]'
             }`}
         >
-            <Head title="Aplikasi POS Kasir — Alat Kopi Malang" />
+            <Head title="AKM Pos — Terminal Kasir" />
 
             {/* ========================================================================= */}
             {/* SLIDE-OUT SIDEBAR DRAWER (BERSIH HIJAU + PUTIH PERSIS REFERENSI USER)       */}

@@ -1,7 +1,7 @@
 {
-    "name": "Sanubari POS — Terminal Kasir",
-    "short_name": "Sanubari POS",
-    "description": "Aplikasi Kasir Point of Sale Sanubari Roastery",
+    "name": "AKM Pos — Terminal Kasir",
+    "short_name": "AKM Pos",
+    "description": "Aplikasi Kasir Point of Sale Alat Kopi Malang",
     "icons": [
         {
             "src": "/favicon-192x192.png?v=20261116",
