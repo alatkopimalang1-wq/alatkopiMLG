@@ -4472,13 +4472,13 @@ function PosContent({
                     'X-CSRF-TOKEN': csrfToken,
                 },
                 body: JSON.stringify({
-                    type: flowType,
-                    payment_method: flowPaymentMethod,
-                    category: flowCategory,
-                    amount: amt,
-                    description: flowDescription.trim(),
-                    date: flowTransactionDate,
-                }),
+                type: 'out',
+                payment_method: flowPaymentMethod,
+                category: flowCategory,
+                amount: amt,
+                description: flowDescription.trim(),
+                date: flowTransactionDate,
+            }),
             });
             const data = await res.json();
             if (!res.ok || !data.success)
@@ -5308,7 +5308,7 @@ function PosContent({
                                 <span>Suplier</span>
                             </button>
 
-                            {/* 4. Kas Masuk-Keluar */}
+                            {/* 4. Kas Keluar */}
                             <button
                                 type="button"
                                 onClick={() => navigateToTab('cash_flow')}
@@ -5319,7 +5319,7 @@ function PosContent({
                                 }`}
                             >
                                 <Banknote className="h-5 w-5 shrink-0 stroke-[2.2] text-stone-800 dark:text-stone-300" />
-                                <span>Kas Masuk-Keluar</span>
+                                <span>Kas Keluar</span>
                             </button>
 
                             {/* 5. Laporan */}

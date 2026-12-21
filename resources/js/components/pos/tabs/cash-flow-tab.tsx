@@ -85,12 +85,11 @@ export const CashFlowTab: React.FC<CashFlowTabProps> = ({
                             <h2 className="flex items-center gap-2 text-lg font-bold text-brand-950 dark:text-white">
                                 <Wallet className="h-5 w-5 text-brand-700 dark:text-emerald-400" />
                                 <span>
-                                    Arus Kas Laci Kasir (Kas Masuk - Keluar)
+                                    Arus Kas Laci Kasir (Kas Keluar)
                                 </span>
                             </h2>
                             <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-300">
-                                Pencatatan modal awal kasir, kas masuk, dan
-                                pengeluaran operasional toko
+                                Pencatatan pengeluaran operasional toko
                             </p>
                         </div>
 
@@ -215,23 +214,13 @@ export const CashFlowTab: React.FC<CashFlowTabProps> = ({
                     )}
 
                     {/* Cash Drawer Summary Cards */}
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                         <div className="rounded-2xl border border-stone-200 bg-white p-3.5 shadow-xs dark:border-stone-800 dark:bg-stone-900">
                             <span className="text-[11px] font-medium text-stone-500 dark:text-stone-300">
                                 Penjualan Tunai
                             </span>
                             <div className="mt-1 text-lg font-bold text-stone-900 sm:text-xl dark:text-white">
                                 Rp {formatRp(cashDrawer.cash_sales)}
-                            </div>
-                        </div>
-
-                        <div className="rounded-2xl border border-emerald-100 bg-white p-3.5 shadow-xs dark:border-emerald-900/60 dark:bg-stone-900">
-                            <span className="flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-                                <ArrowDownLeft className="h-3.5 w-3.5" />
-                                <span>Kas Masuk Lain (+)</span>
-                            </span>
-                            <div className="mt-1 text-lg font-bold text-emerald-600 sm:text-xl dark:text-emerald-400">
-                                Rp {formatRp(cashDrawer.total_in)}
                             </div>
                         </div>
 
@@ -257,10 +246,10 @@ export const CashFlowTab: React.FC<CashFlowTabProps> = ({
 
                     {/* Two Column: Form Input & List */}
                     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-                        {/* Form Input Kas Baru */}
+                        {/* Form Input Kas Keluar Baru */}
                         <div className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5 shadow-xs dark:border-stone-800 dark:bg-stone-900">
                             <h3 className="text-sm font-bold text-brand-950 dark:text-white">
-                                Catat Arus Kas Baru
+                                Catat Kas Keluar Baru
                             </h3>
                             <form
                                 onSubmit={handleAddCashFlow}
@@ -268,65 +257,7 @@ export const CashFlowTab: React.FC<CashFlowTabProps> = ({
                             >
                                 <div>
                                     <label className="text-[11px] font-medium text-stone-500 dark:text-stone-300">
-                                        Jenis Arus Kas:
-                                    </label>
-                                    <div className="mt-1 grid grid-cols-2 gap-2">
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setFlowType('in');
-                                                if (
-                                                    flowCategory !==
-                                                        'modal_awal' &&
-                                                    flowCategory !==
-                                                        'pendapatan_lain'
-                                                ) {
-                                                    setFlowCategory(
-                                                        'modal_awal',
-                                                    );
-                                                }
-                                            }}
-                                            className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border p-2.5 font-bold transition ${
-                                                flowType === 'in'
-                                                    ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs'
-                                                    : 'border-stone-200 bg-stone-50 text-stone-600 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700'
-                                            }`}
-                                        >
-                                            <ArrowDownLeft className="h-3.5 w-3.5" />
-                                            <span>Kas Masuk</span>
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setFlowType('out');
-                                                if (
-                                                    flowCategory ===
-                                                        'modal_awal' ||
-                                                    flowCategory ===
-                                                        'pendapatan_lain'
-                                                ) {
-                                                    setFlowCategory(
-                                                        'operasional',
-                                                    );
-                                                }
-                                            }}
-                                            className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border p-2.5 font-bold transition ${
-                                                flowType === 'out'
-                                                    ? 'border-rose-600 bg-rose-600 text-white shadow-xs'
-                                                    : 'border-stone-200 bg-stone-50 text-stone-600 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700'
-                                            }`}
-                                        >
-                                            <ArrowUpRight className="h-3.5 w-3.5" />
-                                            <span>Kas Keluar</span>
-                                        </button>
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <label className="text-[11px] font-medium text-stone-500 dark:text-stone-300">
-                                        {flowType === 'out'
-                                            ? 'Sumber Dana (Keluar Dari):'
-                                            : 'Tujuan Dana (Masuk Ke):'}
+                                        Sumber Dana (Keluar Dari):
                                     </label>
                                     <div className="mt-1 grid grid-cols-2 gap-2">
                                         <button
@@ -371,38 +302,24 @@ export const CashFlowTab: React.FC<CashFlowTabProps> = ({
                                         }
                                         className="mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-stone-900 outline-none focus:border-brand-600 focus:bg-white dark:border-stone-700 dark:bg-stone-800 dark:text-white dark:focus:bg-stone-700"
                                     >
-                                        {flowType === 'in' ? (
-                                            <>
-                                                <option value="modal_awal">
-                                                    Modal Awal Kasir
-                                                </option>
-                                                <option value="pendapatan_lain">
-                                                    Pemasukan Lain-lain
-                                                </option>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <option value="operasional">
-                                                    Operasional Toko (Es Batu,
-                                                    Gas, dll)
-                                                </option>
-                                                <option value="bahan_baku">
-                                                    Bahan Baku & Kemasan
-                                                </option>
-                                                <option value="kebersihan">
-                                                    Kebersihan & Perlengkapan
-                                                </option>
-                                                <option value="transport">
-                                                    Transport / Kurir
-                                                </option>
-                                                <option value="gaji">
-                                                    Upah & Gaji Kasir/Barista
-                                                </option>
-                                                <option value="lainnya">
-                                                    Pengeluaran Lainnya
-                                                </option>
-                                            </>
-                                        )}
+                                        <option value="operasional">
+                                            Operasional Toko (Es Batu, Gas, dll)
+                                        </option>
+                                        <option value="bahan_baku">
+                                            Bahan Baku & Kemasan
+                                        </option>
+                                        <option value="kebersihan">
+                                            Kebersihan & Perlengkapan
+                                        </option>
+                                        <option value="transport">
+                                            Transport / Kurir
+                                        </option>
+                                        <option value="gaji">
+                                            Upah & Gaji Kasir/Barista
+                                        </option>
+                                        <option value="lainnya">
+                                            Pengeluaran Lainnya
+                                        </option>
                                     </select>
                                 </div>
 
@@ -536,7 +453,7 @@ export const CashFlowTab: React.FC<CashFlowTabProps> = ({
                                 <div className="py-8 text-center text-xs text-stone-500 dark:text-stone-400">
                                     <Wallet className="mx-auto mb-2 h-8 w-8 text-stone-400 dark:text-stone-500" />
                                     <span>
-                                        Belum ada catatan kas masuk/keluar untuk
+                                        Belum ada catatan kas keluar untuk
                                         periode ini
                                     </span>
                                 </div>
