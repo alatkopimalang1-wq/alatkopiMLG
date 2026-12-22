@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-    Banknote,
     Calendar,
     CheckCircle2,
     ClipboardCheck,
@@ -49,7 +48,6 @@ interface StoreClosingTabProps {
         non_cash_difference: number;
         notes?: string | null;
     }) => void;
-    onOpenCashWithdrawal: () => void;
     formatRp: (val: number) => string;
     isOwner?: boolean;
 }
@@ -72,7 +70,6 @@ export const StoreClosingTab: React.FC<StoreClosingTabProps> = ({
     onSubmitClosing,
     onDeleteClosing,
     onPrintClosing,
-    onOpenCashWithdrawal,
     formatRp,
     isOwner = false,
 }) => {
@@ -125,14 +122,6 @@ export const StoreClosingTab: React.FC<StoreClosingTabProps> = ({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <button
-                        type="button"
-                        onClick={onOpenCashWithdrawal}
-                        className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 font-bold text-indigo-800 shadow-2xs transition hover:bg-indigo-100 dark:border-indigo-900/60 dark:bg-indigo-950/40 dark:text-indigo-300"
-                    >
-                        <Banknote className="h-3.5 w-3.5" />
-                        <span>Ambil Tunai</span>
-                    </button>
                     <div className="flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 shadow-2xs dark:border-stone-700 dark:bg-stone-800">
                         <Calendar className="h-3.5 w-3.5 text-stone-500" />
                         <input

@@ -7078,7 +7078,6 @@ function PosContent({
                 onSubmitClosing={handleSubmitStoreClosing}
                 onDeleteClosing={handleDeleteStoreClosing}
                 onPrintClosing={handlePrintStoreClosing}
-                onOpenCashWithdrawal={() => setIsCashWithdrawalOpen(true)}
                 formatRp={formatRp}
                 isOwner={isOwner}
             />
