@@ -1731,6 +1731,7 @@ function PosContent({
     const [holdCustomerName, setHoldCustomerName] = useState('');
     const [holdCustomerPhone, setHoldCustomerPhone] = useState('');
     const [holdNotes, setHoldNotes] = useState('');
+    const [holdStock, setHoldStock] = useState(false);
     const [isHoldingSubmit, setIsHoldingSubmit] = useState(false);
 
     // --- SHARE PRE-BILL RECEIPT (SEBELUM BAYAR) STATE ---
@@ -3402,6 +3403,7 @@ function PosContent({
                     isDeliveryOrder && shippingCourier.trim()
                         ? shippingCourier.trim()
                         : null,
+                hold_stock: holdStock,
             };
 
             if (isEffectiveOffline) {
@@ -5054,7 +5056,24 @@ function PosContent({
         setHoldCustomerName(customerName.trim());
         setHoldCustomerPhone(customerPhone.trim());
         setHoldNotes('');
+        setHoldStock(false);
         setIsHoldModalOpen(true);
+    };
+
+    const refreshPosCatalogSilently = async () => {
+        try {
+            const res = await fetch('/pos/catalog', {
+                headers: { Accept: 'application/json' },
+            });
+            if (res.ok) {
+                const data = await res.json();
+                if (Array.isArray(data.products) && data.products.length > 0) {
+                    setProducts(data.products.map(normalizePosProduct));
+                }
+            }
+        } catch {
+            // ignore background refresh errors
+        }
     };
 
     const handleConfirmHoldOrder = async (e: React.FormEvent) => {
@@ -5096,6 +5115,7 @@ function PosContent({
                     isDeliveryOrder && shippingCourier.trim()
                         ? shippingCourier.trim()
                         : null,
+                hold_stock: holdStock,
             };
             const res = await fetch('/pos/queue', {
                 method: 'POST',
@@ -5126,8 +5146,13 @@ function PosContent({
             setCustomerAddress('');
             clearCartStorage();
             setIsHoldModalOpen(false);
+            if (holdStock) {
+                void refreshPosCatalogSilently();
+            }
             showToast(
-                `Pesanan antrian "${holdCustomerName.trim()}" berhasil disimpan!`,
+                holdStock
+                    ? `Pesanan antrian "${holdCustomerName.trim()}" disimpan & stok di-hold!`
+                    : `Pesanan antrian "${holdCustomerName.trim()}" berhasil disimpan!`,
             );
         } catch (err: any) {
             alert('Gagal: ' + err.message);
@@ -5197,16 +5222,24 @@ function PosContent({
                         'meta[name="csrf-token"]',
                     ) as HTMLMetaElement
                 )?.content || '';
-            await fetch(`/pos/queue/${id}`, {
+            const res = await fetch(`/pos/queue/${id}`, {
                 method: 'DELETE',
                 headers: {
                     Accept: 'application/json',
                     'X-CSRF-TOKEN': csrfToken,
                 },
             });
+            const data = await res.json().catch(() => ({}));
             setHeldOrdersList((prev) => prev.filter((h) => h.id !== id));
+            if (data?.released_stock) {
+                void refreshPosCatalogSilently();
+            }
             if (confirmPrompt) {
-                showToast('Pesanan di antrian berhasil dihapus');
+                showToast(
+                    data?.released_stock
+                        ? 'Antrian dihapus & stok yang di-hold telah dikembalikan'
+                        : 'Pesanan di antrian berhasil dihapus',
+                );
             }
         } catch (err) {
             console.error('Failed to delete queue order:', err);
@@ -7438,6 +7471,8 @@ function PosContent({
                 setCustomerPhone={setHoldCustomerPhone}
                 notes={holdNotes}
                 setNotes={setHoldNotes}
+                holdStock={holdStock}
+                setHoldStock={setHoldStock}
                 onSubmit={handleConfirmHoldOrder}
                 isSubmitting={isHoldingSubmit}
                 formatRp={formatRp}

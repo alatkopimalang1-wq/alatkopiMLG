@@ -270,6 +270,7 @@ export interface PosHeldOrderItem {
     total_amount: number;
     held_at: string;
     cashier_name?: string;
+    hold_stock?: boolean;
 }
 
 export interface PosStaffMember {

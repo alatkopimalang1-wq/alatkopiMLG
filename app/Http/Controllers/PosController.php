@@ -231,6 +231,7 @@ class PosController extends Controller
                 'total_amount' => (float) $h->total_amount,
                 'held_at' => $h->held_at ? $h->held_at->format('H:i') : $h->created_at->format('H:i'),
                 'cashier_name' => $h->user?->name ?? 'Kasir',
+                'hold_stock' => (bool) ($h->payment_info['hold_stock'] ?? false),
             ]);
 
         return Inertia::render('pos', [
@@ -1997,6 +1998,7 @@ class PosController extends Controller
                 'total_amount' => (float) $h->total_amount,
                 'held_at' => $h->held_at ? $h->held_at->format('H:i') : $h->created_at->format('H:i'),
                 'cashier_name' => $h->user?->name ?? 'Kasir',
+                'hold_stock' => (bool) ($h->payment_info['hold_stock'] ?? false),
             ]);
 
         return response()->json([
@@ -2020,8 +2022,10 @@ class PosController extends Controller
             'notes' => 'nullable|string|max:255',
             'items' => 'required|array|min:1',
             'discount_amount' => 'nullable|numeric|min:0',
+            'hold_stock' => 'nullable|boolean',
         ]);
 
+        $holdStock = (bool) ($validated['hold_stock'] ?? false);
         $subtotal = 0;
         $totalItemDiscounts = 0;
         foreach ($validated['items'] as $item) {
@@ -2036,28 +2040,102 @@ class PosController extends Controller
         $shippingCost = max(0, (float) ($validated['shipping_cost'] ?? 0));
         $totalAmount = max(0, ($subtotal - $totalDiscount) + $shippingCost);
 
-        $heldOrder = PosHeldOrder::create([
-            'user_id' => auth()->id(),
-            'queue_number' => PosHeldOrder::generateQueueNumber(),
-            'customer_name' => trim($validated['customer_name']),
-            'customer_phone' => $validated['customer_phone'] ? trim($validated['customer_phone']) : null,
-            'notes' => $validated['notes'] ? trim($validated['notes']) : null,
-            'payment_info' => [
-                'shipping_cost' => $shippingCost,
-                'shipping_courier' => $validated['shipping_courier'] ?? null,
-                'customer_address' => $validated['customer_address'] ?? null,
-            ],
-            'items' => $validated['items'],
-            'subtotal' => $subtotal,
-            'discount_amount' => $totalDiscount,
-            'total_amount' => $totalAmount,
-            'status' => 'holding',
-            'held_at' => now(),
-        ]);
+        $heldOrder = DB::transaction(function () use ($validated, $holdStock, $subtotal, $totalDiscount, $shippingCost, $totalAmount) {
+            $heldStockItems = [];
+
+            if ($holdStock) {
+                foreach ($validated['items'] as $item) {
+                    $qty = max(1, (int) ($item['quantity'] ?? 1));
+                    $productId = ! empty($item['product_id']) ? (int) $item['product_id'] : null;
+                    $variantId = ! empty($item['variant_id']) ? (int) $item['variant_id'] : null;
+
+                    if (! $productId && ! $variantId) {
+                        continue;
+                    }
+
+                    $product = $productId ? Product::lockForUpdate()->find($productId) : null;
+                    $variant = $variantId ? ProductVariant::lockForUpdate()->find($variantId) : null;
+                    if (! $product && $variant && $variant->product_id) {
+                        $product = Product::lockForUpdate()->find($variant->product_id);
+                    }
+
+                    $isPreorder = (bool) ($product?->is_preorder ?? false);
+                    if ($isPreorder) {
+                        continue;
+                    }
+
+                    if ($variant) {
+                        $available = (int) ($variant->stock ?? 0);
+                        if ($available < $qty) {
+                            $pName = $product?->name ?? ($item['product_name'] ?? 'Produk');
+                            $vLabel = $variant->label ?? ($item['variant_label'] ?? '');
+                            throw new \Illuminate\Http\Exceptions\HttpResponseException(response()->json([
+                                'success' => false,
+                                'message' => "Stok '{$pName}' ({$vLabel}) tidak mencukupi untuk di-hold (tersisa {$available} pcs).",
+                            ], 422));
+                        }
+                        $variant->stock = max(0, $available - $qty);
+                        $variant->stock_status = $variant->stock > 0 ? 'in_stock' : 'out_of_stock';
+                        $variant->save();
+                        $product?->syncStockFromVariants();
+
+                        $heldStockItems[] = [
+                            'product_id' => $product?->id,
+                            'variant_id' => $variant->id,
+                            'qty' => $qty,
+                        ];
+                    } elseif ($product && $product->variants()->count() === 0) {
+                        $available = (int) ($product->stock ?? 0);
+                        if ($available < $qty) {
+                            throw new \Illuminate\Http\Exceptions\HttpResponseException(response()->json([
+                                'success' => false,
+                                'message' => "Stok '{$product->name}' tidak mencukupi untuk di-hold (tersisa {$available} pcs).",
+                            ], 422));
+                        }
+                        $product->stock = max(0, $available - $qty);
+                        $product->stock_status = $product->stock > 0 ? 'in_stock' : 'out_of_stock';
+                        $product->save();
+
+                        $heldStockItems[] = [
+                            'product_id' => $product->id,
+                            'variant_id' => null,
+                            'qty' => $qty,
+                        ];
+                    }
+                }
+            }
+
+            return PosHeldOrder::create([
+                'user_id' => auth()->id(),
+                'queue_number' => PosHeldOrder::generateQueueNumber(),
+                'customer_name' => trim($validated['customer_name']),
+                'customer_phone' => $validated['customer_phone'] ? trim($validated['customer_phone']) : null,
+                'notes' => $validated['notes'] ? trim($validated['notes']) : null,
+                'payment_info' => [
+                    'shipping_cost' => $shippingCost,
+                    'shipping_courier' => $validated['shipping_courier'] ?? null,
+                    'customer_address' => $validated['customer_address'] ?? null,
+                    'hold_stock' => $holdStock,
+                    'held_stock_items' => $heldStockItems,
+                ],
+                'items' => $validated['items'],
+                'subtotal' => $subtotal,
+                'discount_amount' => $totalDiscount,
+                'total_amount' => $totalAmount,
+                'status' => 'holding',
+                'held_at' => now(),
+            ]);
+        });
+
+        if ($holdStock) {
+            Cache::forget('pos_products_catalog_v1');
+        }
 
         return response()->json([
             'success' => true,
-            'message' => "Pesanan atas nama {$heldOrder->customer_name} berhasil disimpan ke antrian.",
+            'message' => $holdStock
+                ? "Pesanan atas nama {$heldOrder->customer_name} berhasil disimpan ke antrian (stok di-hold)."
+                : "Pesanan atas nama {$heldOrder->customer_name} berhasil disimpan ke antrian.",
             'held_order' => [
                 'id' => $heldOrder->id,
                 'queue_number' => $heldOrder->queue_number,
@@ -2074,22 +2152,62 @@ class PosController extends Controller
                 'total_amount' => (float) $heldOrder->total_amount,
                 'held_at' => now()->format('H:i'),
                 'cashier_name' => auth()->user()?->name ?? 'Kasir',
+                'hold_stock' => $holdStock,
             ],
             'queue_count' => PosHeldOrder::where('status', 'holding')->count(),
         ]);
     }
 
     /**
-     * Delete or restore a held queue order.
+     * Delete or restore a held queue order (releasing any held stock).
      */
     public function destroyQueue(int $id): JsonResponse
     {
-        $held = PosHeldOrder::where('id', $id)->firstOrFail();
-        $held->delete();
+        $releasedStock = false;
+
+        DB::transaction(function () use ($id, &$releasedStock) {
+            $held = PosHeldOrder::where('id', $id)->lockForUpdate()->firstOrFail();
+
+            $heldStockItems = $held->payment_info['held_stock_items'] ?? [];
+            if (! empty($held->payment_info['hold_stock']) && is_array($heldStockItems) && count($heldStockItems) > 0) {
+                foreach ($heldStockItems as $si) {
+                    $qty = max(1, (int) ($si['qty'] ?? 1));
+                    $productId = ! empty($si['product_id']) ? (int) $si['product_id'] : null;
+                    $variantId = ! empty($si['variant_id']) ? (int) $si['variant_id'] : null;
+
+                    if ($variantId) {
+                        $variant = ProductVariant::lockForUpdate()->find($variantId);
+                        if ($variant) {
+                            $variant->stock = (int) ($variant->stock ?? 0) + $qty;
+                            $variant->stock_status = $variant->stock > 0 ? 'in_stock' : 'out_of_stock';
+                            $variant->save();
+                            $product = $productId ? Product::find($productId) : ($variant->product_id ? Product::find($variant->product_id) : null);
+                            $product?->syncStockFromVariants();
+                            $releasedStock = true;
+                        }
+                    } elseif ($productId) {
+                        $product = Product::lockForUpdate()->find($productId);
+                        if ($product) {
+                            $product->stock = (int) ($product->stock ?? 0) + $qty;
+                            $product->stock_status = $product->stock > 0 ? 'in_stock' : 'out_of_stock';
+                            $product->save();
+                            $releasedStock = true;
+                        }
+                    }
+                }
+            }
+
+            $held->delete();
+        });
+
+        if ($releasedStock) {
+            Cache::forget('pos_products_catalog_v1');
+        }
 
         return response()->json([
             'success' => true,
             'message' => 'Pesanan di antrian berhasil dihapus.',
+            'released_stock' => $releasedStock,
             'queue_count' => PosHeldOrder::where('status', 'holding')->count(),
         ]);
     }

@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Clock } from 'lucide-react';
+import { X, Clock, Lock } from 'lucide-react';
 import { CustomerSearchSelect } from '@/components/pos/customer-search-select';
 
 interface HoldOrderModalProps {
@@ -13,6 +13,8 @@ interface HoldOrderModalProps {
     setCustomerPhone: (val: string) => void;
     notes: string;
     setNotes: (val: string) => void;
+    holdStock: boolean;
+    setHoldStock: (val: boolean) => void;
     onSubmit: (e: React.FormEvent) => void;
     isSubmitting: boolean;
     formatRp: (val: number) => string;
@@ -29,6 +31,8 @@ export const HoldOrderModal: React.FC<HoldOrderModalProps> = ({
     setCustomerPhone,
     notes,
     setNotes,
+    holdStock,
+    setHoldStock,
     onSubmit,
     isSubmitting,
     formatRp,
@@ -121,6 +125,24 @@ export const HoldOrderModal: React.FC<HoldOrderModalProps> = ({
                             className="mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-stone-900 focus:border-brand-600 focus:bg-white focus:outline-none dark:border-stone-700 dark:bg-stone-800 dark:text-white dark:focus:border-emerald-500 dark:focus:bg-stone-900"
                         />
                     </div>
+
+                    <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-stone-200 bg-stone-50 p-3 transition hover:border-emerald-400 dark:border-stone-700 dark:bg-stone-800/70">
+                        <input
+                            type="checkbox"
+                            checked={holdStock}
+                            onChange={(e) => setHoldStock(e.target.checked)}
+                            className="mt-0.5 h-4 w-4 rounded border-stone-300 text-emerald-600 focus:ring-emerald-600"
+                        />
+                        <div className="space-y-0.5">
+                            <div className="flex items-center gap-1.5 font-bold text-stone-900 dark:text-white">
+                                <Lock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                                <span>Hold Stok Produk</span>
+                            </div>
+                            <p className="text-[10.5px] leading-relaxed text-stone-500 dark:text-stone-400">
+                                Stok produk di POS langsung berkurang sesuai isi keranjang antrian. Stok otomatis kembali jika antrian dihapus atau dimuat ke kasir.
+                            </p>
+                        </div>
+                    </label>
 
                     <div className="flex items-center gap-2 pt-2">
                         <button
