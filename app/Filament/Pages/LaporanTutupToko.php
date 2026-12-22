@@ -94,7 +94,8 @@ class LaporanTutupToko extends Page
         $query = PosStoreClosing::query()->with('user:id,name');
 
         if ($range !== null) {
-            $query->whereBetween('closing_date', [$range[0]->toDateString(), $range[1]->toDateString()]);
+            $query->whereDate('closing_date', '>=', $range[0]->toDateString())
+                ->whereDate('closing_date', '<=', $range[1]->toDateString());
         }
 
         $search = mb_strtolower(trim($this->search));
