@@ -80,12 +80,11 @@ export const CashWithdrawalModal: React.FC<CashWithdrawalModalProps> = ({
                         </div>
                         <div>
                             <h3 className="text-sm font-bold text-stone-900 dark:text-white">
-                                Pengambilan Tunai Sebagian (Laci Harian)
+                                Transfer Tunai Laci ke Rekening Non-Tunai
                             </h3>
                             <p className="text-[11px] text-stone-500 dark:text-stone-400">
-                                Ambil sebagian uang tunai dari laci untuk masuk
-                                ke kas rekening non-tunai; sisa saldo laci
-                                otomatis disesuaikan
+                                Bukan pengeluaran: dana dipindah dari laci tunai
+                                ke kas rekening non-tunai
                             </p>
                         </div>
                     </div>
@@ -112,7 +111,7 @@ export const CashWithdrawalModal: React.FC<CashWithdrawalModalProps> = ({
                         </div>
                         <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-3 dark:border-indigo-900/60 dark:bg-indigo-950/30">
                             <span className="text-[11px] font-medium text-indigo-700 dark:text-indigo-300">
-                                Sudah Diambil Periode Ini
+                                Ditransfer ke Rekening
                             </span>
                             <div className="mt-0.5 text-base font-black text-indigo-700 dark:text-indigo-300">
                                 Rp {formatRp(totalTaken)}
@@ -255,10 +254,10 @@ export const CashWithdrawalModal: React.FC<CashWithdrawalModalProps> = ({
                             {isSaving ? (
                                 <>
                                     <RefreshCw className="h-4 w-4 animate-spin" />
-                                    <span>Menyimpan Pengambilan...</span>
+                                    <span>Memproses Transfer...</span>
                                 </>
                             ) : (
-                                <span>Simpan Pengambilan Tunai</span>
+                                <span>Transfer ke Rekening Non-Tunai</span>
                             )}
                         </button>
                     </form>
@@ -266,11 +265,12 @@ export const CashWithdrawalModal: React.FC<CashWithdrawalModalProps> = ({
                     {/* Recent Withdrawals List */}
                     <div className="border-t border-stone-200 pt-3 dark:border-stone-800">
                         <h4 className="mb-2 text-xs font-bold text-stone-800 dark:text-stone-200">
-                            Riwayat Pengambilan Tunai ({withdrawals.length})
+                            Riwayat Transfer ke Rekening ({withdrawals.length})
                         </h4>
                         {withdrawals.length === 0 ? (
                             <p className="py-3 text-center text-[11px] text-stone-400">
-                                Belum ada pengambilan tunai pada periode ini.
+                                Belum ada transfer tunai ke rekening pada
+                                periode ini.
                             </p>
                         ) : (
                             <div className="max-h-40 space-y-1.5 overflow-y-auto">
@@ -290,7 +290,8 @@ export const CashWithdrawalModal: React.FC<CashWithdrawalModalProps> = ({
                                         </div>
                                         <div className="flex items-center gap-2">
                                             <span className="font-black text-indigo-700 dark:text-indigo-300">
-                                                -Rp {formatRp(w.amount)}
+                                                Laci &rarr; Rekening Rp{' '}
+                                                {formatRp(w.amount)}
                                             </span>
                                             {isOwner && onDelete && (
                                                 <button

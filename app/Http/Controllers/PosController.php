@@ -690,8 +690,9 @@ class PosController extends Controller
             ->whereBetween('updated_at', [$start, $end]);
 
         $cashFlowInQuery = PosCashFlow::where('type', 'in')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->whereBetween('recorded_at', [$start, $end]);
-        $cashFlowOutQuery = PosCashFlow::where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->whereBetween('recorded_at', [$start, $end]);
-        $allCashExpensesQuery = PosCashFlow::where('type', 'out')->whereBetween('recorded_at', [$start, $end]);
+        $cashFlowOutQuery = PosCashFlow::where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->where('category', '!=', PosCashFlow::CATEGORY_CASH_WITHDRAWAL)->whereBetween('recorded_at', [$start, $end]);
+        $cashTakenQuery = PosCashFlow::posOnly()->where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->where('category', PosCashFlow::CATEGORY_CASH_WITHDRAWAL)->whereBetween('recorded_at', [$start, $end]);
+        $allCashExpensesQuery = PosCashFlow::where('type', 'out')->where('category', '!=', PosCashFlow::CATEGORY_CASH_WITHDRAWAL)->whereBetween('recorded_at', [$start, $end]);
         $exchangeQuery = PosMoneyExchange::whereBetween('exchanged_at', [$start, $end]);
 
         if ($activeStaffId !== 'all') {
@@ -704,11 +705,13 @@ class PosController extends Controller
             $refundedQuery->where($staffFilterFn);
             $cashFlowInQuery->where('user_id', $filterId);
             $cashFlowOutQuery->where('user_id', $filterId);
+            $cashTakenQuery->where('user_id', $filterId);
             $allCashExpensesQuery->where('user_id', $filterId);
             $exchangeQuery->where('user_id', $filterId);
         } elseif ($user && ! $user->isOwner()) {
             $cashFlowInQuery->where('user_id', $user->id);
             $cashFlowOutQuery->where('user_id', $user->id);
+            $cashTakenQuery->where('user_id', $user->id);
             $allCashExpensesQuery->where('user_id', $user->id);
             $exchangeQuery->where('user_id', $user->id);
         }
@@ -760,7 +763,8 @@ class PosController extends Controller
         $cashSales = (float) $orders->where('payment_method', 'cash')->sum('total_amount');
         $cashIn = (float) $cashFlowInQuery->sum('amount');
         $cashOut = (float) $cashFlowOutQuery->sum('amount');
-        $netCash = $cashSales + $cashIn - $cashOut + $cashExchangeNet;
+        $cashTaken = (float) $cashTakenQuery->sum('amount');
+        $netCash = $cashSales + $cashIn - $cashOut - $cashTaken + $cashExchangeNet;
 
         // Top Selling Products
         $orderIds = $orders->pluck('id')->toArray();
@@ -862,6 +866,7 @@ class PosController extends Controller
                 'cash_sales' => $cashSales,
                 'cash_in' => $cashIn,
                 'cash_out' => $cashOut,
+                'cash_taken' => $cashTaken,
                 'exchange_net' => $cashExchangeNet,
                 'net_cash' => $netCash,
             ],
@@ -1316,25 +1321,35 @@ class PosController extends Controller
             $cashTakenQuery->where('user_id', $user->id);
         }
 
-        $flows = $flowsQuery
+        $mapFlow = fn (PosCashFlow $f) => [
+            'id' => $f->id,
+            'type' => $f->type,
+            'type_label' => $f->type_label,
+            'payment_method' => $f->payment_method ?? PosCashFlow::PAYMENT_TUNAI,
+            'payment_method_label' => $f->payment_method_label,
+            'category' => $f->category,
+            'category_label' => $f->category_label,
+            'amount' => (float) $f->amount,
+            'description' => $f->description,
+            'recorded_date' => $f->recorded_at->format('Y-m-d'),
+            'recorded_time' => $f->recorded_at->format('H:i'),
+            'recorded_at' => $isMonthly ? $f->recorded_at->format('d/m H:i') : $f->recorded_at->format('H:i'),
+            'user_name' => $f->user?->name ?? 'Kasir',
+        ];
+
+        $flows = (clone $flowsQuery)
+            ->where('category', '!=', PosCashFlow::CATEGORY_CASH_WITHDRAWAL)
             ->latest('recorded_at')
             ->with('user')
             ->get()
-            ->map(fn (PosCashFlow $f) => [
-                'id' => $f->id,
-                'type' => $f->type,
-                'type_label' => $f->type_label,
-                'payment_method' => $f->payment_method ?? PosCashFlow::PAYMENT_TUNAI,
-                'payment_method_label' => $f->payment_method_label,
-                'category' => $f->category,
-                'category_label' => $f->category_label,
-                'amount' => (float) $f->amount,
-                'description' => $f->description,
-                'recorded_date' => $f->recorded_at->format('Y-m-d'),
-                'recorded_time' => $f->recorded_at->format('H:i'),
-                'recorded_at' => $isMonthly ? $f->recorded_at->format('d/m H:i') : $f->recorded_at->format('H:i'),
-                'user_name' => $f->user?->name ?? 'Kasir',
-            ]);
+            ->map($mapFlow);
+
+        $withdrawals = (clone $flowsQuery)
+            ->where('category', PosCashFlow::CATEGORY_CASH_WITHDRAWAL)
+            ->latest('recorded_at')
+            ->with('user')
+            ->get()
+            ->map($mapFlow);
 
         $totalIn = (float) $cashInQuery->sum('amount');
         $totalOut = (float) $cashOutQuery->sum('amount');
@@ -1360,6 +1375,7 @@ class PosController extends Controller
             'period_title' => $periodTitle,
             'flows' => $flows,
             'cash_flows' => $flows,
+            'withdrawals' => $withdrawals,
             'summary' => $summary,
             'cash_drawer' => $summary,
         ]);

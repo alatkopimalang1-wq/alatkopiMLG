@@ -1640,6 +1640,9 @@ function PosContent({
         getLocalDateString(),
     );
     const [cashFlowsList, setCashFlowsList] = useState<PosCashFlowItem[]>([]);
+    const [cashWithdrawalsList, setCashWithdrawalsList] = useState<
+        PosCashFlowItem[]
+    >([]);
     const [cashDrawer, setCashDrawer] = useState(resolvedDrawer);
     const [isLoadingCashFlow, setIsLoadingCashFlow] = useState(false);
     const [isSavingCashFlow, setIsSavingCashFlow] = useState(false);
@@ -2297,6 +2300,9 @@ function PosContent({
             const data = await res.json();
             const list = data.cash_flows || data.flows || [];
             setCashFlowsList(list);
+            setCashWithdrawalsList(
+                Array.isArray(data.withdrawals) ? data.withdrawals : [],
+            );
             const drawer = data.cash_drawer || data.summary;
             if (drawer) {
                 setCashDrawer(drawer);
@@ -7043,9 +7049,7 @@ function PosContent({
                 currentDrawerCash={Number(cashDrawer?.net_cash ?? 0)}
                 totalTaken={Number(cashDrawer?.cash_taken ?? 0)}
                 defaultDate={cashFlowDate}
-                withdrawals={cashFlowsList.filter(
-                    (f) => f.category === 'pengambilan_tunai',
-                )}
+                withdrawals={cashWithdrawalsList}
                 isSaving={isSavingCashWithdrawal}
                 isOwner={isOwner}
                 onSubmit={handleStoreCashWithdrawal}

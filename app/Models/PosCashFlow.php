@@ -78,7 +78,7 @@ class PosCashFlow extends Model
             'internet' => 'Internet & Telepon',
             'iklan_marketing' => 'Iklan & Marketing',
             'pajak_perizinan' => 'Pajak, Iuran & Perizinan',
-            'pengambilan_tunai' => 'Pengambilan Tunai Laci',
+            'pengambilan_tunai' => 'Transfer Tunai ke Rekening Non-Tunai',
             'lainnya' => 'Pengeluaran Lainnya',
             default => ucfirst(str_replace('_', ' ', (string) $this->category)),
         };

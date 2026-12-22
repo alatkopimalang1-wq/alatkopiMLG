@@ -106,8 +106,8 @@ export const CashFlowTab: React.FC<CashFlowTabProps> = ({
                                     className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-800 shadow-2xs transition hover:bg-indigo-100 dark:border-indigo-900/60 dark:bg-indigo-950/40 dark:text-indigo-300 dark:hover:bg-indigo-950/70"
                                     title="Ambil sebagian uang tunai dari laci kasir"
                                 >
-                                    <Banknote className="h-3.5 w-3.5" />
-                                    <span>Ambil Tunai</span>
+                                    <ArrowLeftRight className="h-3.5 w-3.5" />
+                                    <span>Transfer ke Rekening</span>
                                 </button>
                             )}
                             {onOpenMoneyExchange && (
@@ -262,12 +262,15 @@ export const CashFlowTab: React.FC<CashFlowTabProps> = ({
 
                         <div className="rounded-2xl border border-indigo-100 bg-white p-3.5 shadow-xs dark:border-indigo-900/60 dark:bg-stone-900">
                             <span className="flex items-center gap-1 text-[11px] font-semibold text-indigo-700 dark:text-indigo-400">
-                                <Banknote className="h-3.5 w-3.5" />
-                                <span>Pengambilan Tunai (-)</span>
+                                <ArrowLeftRight className="h-3.5 w-3.5" />
+                                <span>Transfer ke Rekening (-)</span>
                             </span>
                             <div className="mt-1 text-lg font-bold text-indigo-600 sm:text-xl dark:text-indigo-400">
                                 Rp {formatRp(cashDrawer.cash_taken ?? 0)}
                             </div>
+                            <p className="mt-0.5 text-[10px] font-medium text-indigo-600/80 dark:text-indigo-300/80">
+                                Masuk ke kas non-tunai
+                            </p>
                         </div>
 
                         <div className="rounded-2xl border border-brand-200 bg-brand-50 p-3.5 shadow-xs dark:border-stone-700 dark:bg-stone-900">
@@ -279,7 +282,7 @@ export const CashFlowTab: React.FC<CashFlowTabProps> = ({
                             </div>
                             {(cashDrawer.cash_taken ?? 0) > 0 && (
                                 <p className="mt-0.5 text-[10px] font-medium text-indigo-700 dark:text-indigo-300">
-                                    Sudah dikurangi pengambilan tunai
+                                    Sudah dikurangi transfer ke rekening
                                 </p>
                             )}
                         </div>
