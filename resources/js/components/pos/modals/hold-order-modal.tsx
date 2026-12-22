@@ -139,7 +139,7 @@ export const HoldOrderModal: React.FC<HoldOrderModalProps> = ({
                                 <span>Hold Stok Produk</span>
                             </div>
                             <p className="text-[10.5px] leading-relaxed text-stone-500 dark:text-stone-400">
-                                Stok produk di POS langsung berkurang sesuai isi keranjang antrian. Stok otomatis kembali jika antrian dihapus atau dimuat ke kasir.
+                                Stok produk di POS, Website, dan Marketplace langsung berkurang sesuai isi keranjang antrian. Stok otomatis kembali jika antrian dihapus atau dimuat ke kasir.
                             </p>
                         </div>
                     </label>
