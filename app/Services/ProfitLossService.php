@@ -234,6 +234,7 @@ class ProfitLossService
             $otherIncome = 0.0;
         } else {
             $expenseQuery = PosCashFlow::where('type', 'out')
+                ->where('category', '!=', PosCashFlow::CATEGORY_CASH_WITHDRAWAL)
                 ->whereBetween('recorded_at', [$start, $end])
                 ->with('user')
                 ->latest('recorded_at');

@@ -1625,7 +1625,8 @@ class PosController extends Controller
 
             $cashOutQuery = PosCashFlow::posOnly()->whereDate('recorded_at', $targetDateStr)
                 ->where('type', 'out')
-                ->where('payment_method', PosCashFlow::PAYMENT_TUNAI);
+                ->where('payment_method', PosCashFlow::PAYMENT_TUNAI)
+                ->where('category', '!=', PosCashFlow::CATEGORY_CASH_WITHDRAWAL);
 
             $exQuery = PosMoneyExchange::whereDate('exchanged_at', $targetDateStr);
 
@@ -1906,7 +1907,7 @@ class PosController extends Controller
             ->sum('total_amount');
 
         $todayCashIn = (float) PosCashFlow::posOnly()->whereDate('recorded_at', $todayDate)->where('type', 'in')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->sum('amount');
-        $todayCashOut = (float) PosCashFlow::posOnly()->whereDate('recorded_at', $todayDate)->where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->sum('amount');
+        $todayCashOut = (float) PosCashFlow::posOnly()->whereDate('recorded_at', $todayDate)->where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->where('category', '!=', PosCashFlow::CATEGORY_CASH_WITHDRAWAL)->sum('amount');
 
         return response()->json([
             'success' => true,
