@@ -186,8 +186,61 @@ export interface CashDrawerState {
     cash_sales: number;
     total_in: number;
     total_out: number;
+    cash_taken?: number;
+    exchange_net?: number;
     net_cash: number;
     period_title?: string;
+}
+
+export interface StoreClosingPaymentBreakdown {
+    method: string;
+    label: string;
+    count: number;
+    total: number;
+}
+
+export interface StoreClosingRecap {
+    closing_date: string;
+    date_label: string;
+    total_transactions: number;
+    items_sold: number;
+    gross_sales: number;
+    total_discount: number;
+    net_sales: number;
+    system_cash_sales: number;
+    system_non_cash_sales: number;
+    system_cash_in: number;
+    system_cash_out: number;
+    system_non_cash_out: number;
+    system_cash_taken: number;
+    exchange_net: number;
+    system_expected_cash: number;
+    system_expected_non_cash: number;
+    payment_breakdown: StoreClosingPaymentBreakdown[];
+}
+
+export interface PosStoreClosingRecord {
+    id: number;
+    closing_date: string;
+    closing_date_label: string;
+    closed_at: string;
+    user_name: string;
+    total_transactions: number;
+    items_sold: number;
+    net_sales: number;
+    system_cash_sales: number;
+    system_non_cash_sales: number;
+    system_cash_out: number;
+    system_non_cash_out: number;
+    system_cash_taken: number;
+    system_expected_cash: number;
+    system_expected_non_cash: number;
+    actual_cash: number;
+    actual_non_cash: number;
+    cash_difference: number;
+    non_cash_difference: number;
+    payment_breakdown: StoreClosingPaymentBreakdown[];
+    notes?: string | null;
 }
 
 export interface PosHeldOrderItem {
@@ -241,6 +294,7 @@ export type PosActiveTab =
     | 'queue'
     | 'inventory'
     | 'cash_flow'
+    | 'store_closing'
     | 'reports'
     | 'profit_loss'
     | 'settings';

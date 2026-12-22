@@ -40,6 +40,8 @@ interface CashFlowTabProps {
     cashFlowsList: PosCashFlowItem[];
     handleDeleteCashFlow: (id: number) => void;
     onOpenMoneyExchange?: () => void;
+    onOpenCashWithdrawal?: () => void;
+    onOpenStoreClosing?: () => void;
     formatRp: (val: number) => string;
     isOwner?: boolean;
 }
@@ -72,6 +74,8 @@ export const CashFlowTab: React.FC<CashFlowTabProps> = ({
     cashFlowsList,
     handleDeleteCashFlow,
     onOpenMoneyExchange,
+    onOpenCashWithdrawal,
+    onOpenStoreClosing,
     formatRp,
     isOwner = false,
 }) => {
@@ -95,6 +99,17 @@ export const CashFlowTab: React.FC<CashFlowTabProps> = ({
 
                         {/* Filter Controls (Harian, Bulan Ini, Custom Bulan) */}
                         <div className="flex max-w-full flex-wrap items-center gap-2">
+                            {onOpenCashWithdrawal && (
+                                <button
+                                    type="button"
+                                    onClick={onOpenCashWithdrawal}
+                                    className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-800 shadow-2xs transition hover:bg-indigo-100 dark:border-indigo-900/60 dark:bg-indigo-950/40 dark:text-indigo-300 dark:hover:bg-indigo-950/70"
+                                    title="Ambil sebagian uang tunai dari laci kasir"
+                                >
+                                    <Banknote className="h-3.5 w-3.5" />
+                                    <span>Ambil Tunai</span>
+                                </button>
+                            )}
                             {onOpenMoneyExchange && (
                                 <button
                                     type="button"
@@ -104,6 +119,17 @@ export const CashFlowTab: React.FC<CashFlowTabProps> = ({
                                 >
                                     <ArrowLeftRight className="h-3.5 w-3.5" />
                                     <span>Tukar Uang</span>
+                                </button>
+                            )}
+                            {onOpenStoreClosing && (
+                                <button
+                                    type="button"
+                                    onClick={onOpenStoreClosing}
+                                    className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-300 bg-stone-900 px-3 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-stone-800 dark:border-stone-700 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-white"
+                                    title="Buka rekap tutup toko harian"
+                                >
+                                    <Wallet className="h-3.5 w-3.5" />
+                                    <span>Tutup Toko</span>
                                 </button>
                             )}
                             <div className="flex max-w-full scrollbar-none items-center overflow-x-auto rounded-xl border border-stone-200 bg-white p-1 text-xs font-semibold shadow-2xs dark:border-stone-800 dark:bg-stone-900">
@@ -214,7 +240,7 @@ export const CashFlowTab: React.FC<CashFlowTabProps> = ({
                     )}
 
                     {/* Cash Drawer Summary Cards */}
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                         <div className="rounded-2xl border border-stone-200 bg-white p-3.5 shadow-xs dark:border-stone-800 dark:bg-stone-900">
                             <span className="text-[11px] font-medium text-stone-500 dark:text-stone-300">
                                 Penjualan Tunai
@@ -234,13 +260,28 @@ export const CashFlowTab: React.FC<CashFlowTabProps> = ({
                             </div>
                         </div>
 
+                        <div className="rounded-2xl border border-indigo-100 bg-white p-3.5 shadow-xs dark:border-indigo-900/60 dark:bg-stone-900">
+                            <span className="flex items-center gap-1 text-[11px] font-semibold text-indigo-700 dark:text-indigo-400">
+                                <Banknote className="h-3.5 w-3.5" />
+                                <span>Pengambilan Tunai (-)</span>
+                            </span>
+                            <div className="mt-1 text-lg font-bold text-indigo-600 sm:text-xl dark:text-indigo-400">
+                                Rp {formatRp(cashDrawer.cash_taken ?? 0)}
+                            </div>
+                        </div>
+
                         <div className="rounded-2xl border border-brand-200 bg-brand-50 p-3.5 shadow-xs dark:border-stone-700 dark:bg-stone-900">
                             <span className="text-[11px] font-bold text-brand-800 dark:text-amber-300">
-                                TOTAL SALDO LACI
+                                SISA SALDO LACI
                             </span>
                             <div className="mt-1 text-lg font-black text-brand-950 sm:text-xl dark:text-white">
                                 Rp {formatRp(cashDrawer.net_cash)}
                             </div>
+                            {(cashDrawer.cash_taken ?? 0) > 0 && (
+                                <p className="mt-0.5 text-[10px] font-medium text-indigo-700 dark:text-indigo-300">
+                                    Sudah dikurangi pengambilan tunai
+                                </p>
+                            )}
                         </div>
                     </div>
 

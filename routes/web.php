@@ -207,6 +207,9 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/pos/money-exchanges', [PosController::class, 'getMoneyExchanges'])->name('pos.money-exchanges.index');
         Route::post('/pos/money-exchanges', [PosController::class, 'storeMoneyExchange'])->name('pos.money-exchanges.store');
         Route::delete('/pos/money-exchanges/{id}', [PosController::class, 'destroyMoneyExchange'])->name('pos.money-exchanges.destroy');
+        Route::get('/pos/store-closing', [PosController::class, 'getStoreClosingSummary'])->name('pos.store-closing.index');
+        Route::post('/pos/store-closing', [PosController::class, 'storeStoreClosing'])->name('pos.store-closing.store');
+        Route::delete('/pos/store-closing/{id}', [PosController::class, 'destroyStoreClosing'])->name('pos.store-closing.destroy');
         Route::post('/pos/settings', [PosController::class, 'saveSettings'])->name('pos.settings.save');
         Route::get('/pos/queue', [PosController::class, 'getQueue'])->name('pos.queue.index');
         Route::post('/pos/queue', [PosController::class, 'storeQueue'])->name('pos.queue.store');

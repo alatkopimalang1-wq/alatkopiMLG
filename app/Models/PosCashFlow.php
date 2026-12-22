@@ -18,6 +18,8 @@ class PosCashFlow extends Model
 
     public const SOURCE_OWNER_ADMIN = 'owner_admin';
 
+    public const CATEGORY_CASH_WITHDRAWAL = 'pengambilan_tunai';
+
     public const PAYMENT_LABELS = [
         self::PAYMENT_TUNAI => 'Tunai',
         self::PAYMENT_REKENING => 'Rekening',
@@ -76,6 +78,7 @@ class PosCashFlow extends Model
             'internet' => 'Internet & Telepon',
             'iklan_marketing' => 'Iklan & Marketing',
             'pajak_perizinan' => 'Pajak, Iuran & Perizinan',
+            'pengambilan_tunai' => 'Pengambilan Tunai Laci',
             'lainnya' => 'Pengeluaran Lainnya',
             default => ucfirst(str_replace('_', ' ', (string) $this->category)),
         };

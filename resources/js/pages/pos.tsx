@@ -149,7 +149,9 @@ import { WarrantyTab } from '@/components/pos/tabs/warranty-tab';
 import { CustomersTab } from '@/components/pos/tabs/customers-tab';
 import { SuppliersTab } from '@/components/pos/tabs/suppliers-tab';
 import { CashFlowTab } from '@/components/pos/tabs/cash-flow-tab';
+import { StoreClosingTab } from '@/components/pos/tabs/store-closing-tab';
 import { ReportsTab } from '@/components/pos/tabs/reports-tab';
+import { CashWithdrawalModal } from '@/components/pos/modals/cash-withdrawal-modal';
 import { ProfitLossTab } from '@/components/pos/tabs/profit-loss-tab';
 import { SettingsTab } from '@/components/pos/tabs/settings-tab';
 
@@ -1655,6 +1657,22 @@ function PosContent({
     const [isLoadingMoneyExchanges, setIsLoadingMoneyExchanges] =
         useState(false);
     const [isSavingMoneyExchange, setIsSavingMoneyExchange] = useState(false);
+
+    // --- PARTIAL CASH WITHDRAWAL & STORE CLOSING STATE ---
+    const [isCashWithdrawalOpen, setIsCashWithdrawalOpen] = useState(false);
+    const [isSavingCashWithdrawal, setIsSavingCashWithdrawal] = useState(false);
+    const [storeClosingDate, setStoreClosingDate] = useState<string>(() =>
+        getLocalDateString(),
+    );
+    const [storeClosingRecap, setStoreClosingRecap] =
+        useState<any>(null);
+    const [storeClosingHistory, setStoreClosingHistory] = useState<any[]>([]);
+    const [isLoadingStoreClosing, setIsLoadingStoreClosing] = useState(false);
+    const [isSavingStoreClosing, setIsSavingStoreClosing] = useState(false);
+    const [closingActualCash, setClosingActualCash] = useState<string>('');
+    const [closingActualNonCash, setClosingActualNonCash] =
+        useState<string>('');
+    const [closingNotes, setClosingNotes] = useState<string>('');
 
     // --- REPORTS STATE ---
     const [reportStaffId, setReportStaffId] = useState<string>(
@@ -4532,6 +4550,196 @@ function PosContent({
         }
     };
 
+    const handleStoreCashWithdrawal = async (payload: {
+        amount: number;
+        description: string;
+        date: string;
+    }) => {
+        setIsSavingCashWithdrawal(true);
+        try {
+            const csrfToken =
+                (
+                    document.querySelector(
+                        'meta[name="csrf-token"]',
+                    ) as HTMLMetaElement
+                )?.content || '';
+            const res = await fetch('/pos/cash-flows', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify({
+                    type: 'out',
+                    payment_method: 'tunai',
+                    category: 'pengambilan_tunai',
+                    amount: payload.amount,
+                    description: payload.description,
+                    date: payload.date,
+                }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                throw new Error(
+                    data.message || 'Gagal mencatat pengambilan tunai',
+                );
+            }
+            showToast('Pengambilan tunai berhasil dicatat & saldo laci disesuaikan!');
+            if (data.cash_drawer || data.summary) {
+                setCashDrawer(data.cash_drawer || data.summary);
+            }
+            fetchCashFlows(cashFlowPeriod, cashFlowDate, cashFlowMonth);
+            if (activeTab === 'store_closing') {
+                fetchStoreClosingSummary(storeClosingDate);
+            }
+        } catch (err: any) {
+            alert('Gagal: ' + err.message);
+        } finally {
+            setIsSavingCashWithdrawal(false);
+        }
+    };
+
+    const fetchStoreClosingSummary = async (targetDate?: string) => {
+        const d = targetDate || storeClosingDate;
+        setIsLoadingStoreClosing(true);
+        try {
+            const res = await fetch(
+                `/pos/store-closing?date=${encodeURIComponent(d)}`,
+                { headers: { Accept: 'application/json' } },
+            );
+            const data = await res.json();
+            if (data.success) {
+                setStoreClosingRecap(data.recap);
+                setStoreClosingHistory(data.history || []);
+                setClosingActualCash(
+                    String(data.recap?.system_expected_cash ?? 0),
+                );
+                setClosingActualNonCash(
+                    String(data.recap?.system_expected_non_cash ?? 0),
+                );
+            }
+        } catch {
+            // ignore network error
+        } finally {
+            setIsLoadingStoreClosing(false);
+        }
+    };
+
+    const handleSubmitStoreClosing = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setIsSavingStoreClosing(true);
+        try {
+            const csrfToken =
+                (
+                    document.querySelector(
+                        'meta[name="csrf-token"]',
+                    ) as HTMLMetaElement
+                )?.content || '';
+            const actualCashNum =
+                closingActualCash === ''
+                    ? Number(storeClosingRecap?.system_expected_cash ?? 0)
+                    : Number(closingActualCash) || 0;
+            const actualNonCashNum =
+                closingActualNonCash === ''
+                    ? Number(storeClosingRecap?.system_expected_non_cash ?? 0)
+                    : Number(closingActualNonCash) || 0;
+            const res = await fetch('/pos/store-closing', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify({
+                    closing_date: storeClosingDate,
+                    actual_cash: actualCashNum,
+                    actual_non_cash: actualNonCashNum,
+                    notes: closingNotes.trim() || null,
+                }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'Gagal menyimpan tutup toko');
+            }
+            showToast('Rekap Tutup Toko berhasil disimpan!');
+            setClosingNotes('');
+            fetchStoreClosingSummary(storeClosingDate);
+        } catch (err: any) {
+            alert('Gagal: ' + err.message);
+        } finally {
+            setIsSavingStoreClosing(false);
+        }
+    };
+
+    const handleDeleteStoreClosing = async (id: number) => {
+        if (!confirm('Hapus riwayat Tutup Toko ini?')) return;
+        try {
+            const csrfToken =
+                (
+                    document.querySelector(
+                        'meta[name="csrf-token"]',
+                    ) as HTMLMetaElement
+                )?.content || '';
+            const res = await fetch(`/pos/store-closing/${id}`, {
+                method: 'DELETE',
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'Gagal menghapus riwayat');
+            }
+            showToast('Riwayat Tutup Toko dihapus');
+            fetchStoreClosingSummary(storeClosingDate);
+        } catch (err: any) {
+            alert('Gagal: ' + err.message);
+        }
+    };
+
+    const handlePrintStoreClosing = (rec: any) => {
+        const w = window.open('', '_blank', 'width=420,height=720');
+        if (!w) return;
+        const fmt = (n: number) => formatRp(n || 0);
+        const diffLabel = (d: number) =>
+            Math.abs(d) < 1
+                ? 'Sesuai (Rp 0)'
+                : d > 0
+                  ? `Lebih +Rp ${fmt(d)}`
+                  : `Kurang -Rp ${fmt(Math.abs(d))}`;
+        w.document.write(`<!DOCTYPE html><html><head><title>Rekap Tutup Toko</title><style>
+            body{font-family:monospace;font-size:12px;padding:16px;color:#111;max-width:340px;margin:0 auto;}
+            h2,p{margin:2px 0;text-align:center;} .hr{border-top:1px dashed #444;margin:8px 0;}
+            .row{display:flex;justify-content:space-between;margin:3px 0;} .bold{font-weight:bold;}
+        </style></head><body>
+            <h2>ALAT KOPI MALANG</h2>
+            <p>REKAP TUTUP TOKO HARIAN</p>
+            <p>${rec.closing_date_label || ''} | ${rec.closed_at || ''}</p>
+            <p>Kasir: ${rec.user_name || cashier.name}</p>
+            <div class="hr"></div>
+            <div class="row"><span>Total Transaksi</span><span class="bold">${rec.total_transactions} Trx (${rec.items_sold} pcs)</span></div>
+            <div class="row"><span>Omzet Bersih</span><span class="bold">Rp ${fmt(rec.net_sales)}</span></div>
+            <div class="hr"></div>
+            <div class="row"><span>Penjualan Tunai</span><span>Rp ${fmt(rec.system_cash_sales)}</span></div>
+            <div class="row"><span>Kas Keluar Tunai</span><span>-Rp ${fmt(rec.system_cash_out)}</span></div>
+            <div class="row"><span>Pengambilan Tunai</span><span>-Rp ${fmt(rec.system_cash_taken)}</span></div>
+            <div class="row bold"><span>Sisa Tunai Sistem</span><span>Rp ${fmt(rec.system_expected_cash)}</span></div>
+            <div class="row bold"><span>Tunai Aktual (Laci)</span><span>Rp ${fmt(rec.actual_cash)}</span></div>
+            <div class="row"><span>Selisih Tunai</span><span>${diffLabel(rec.cash_difference)}</span></div>
+            <div class="hr"></div>
+            <div class="row bold"><span>Non-Tunai Sistem</span><span>Rp ${fmt(rec.system_expected_non_cash)}</span></div>
+            <div class="row bold"><span>Non-Tunai Aktual</span><span>Rp ${fmt(rec.actual_non_cash)}</span></div>
+            <div class="row"><span>Selisih Non-Tunai</span><span>${diffLabel(rec.non_cash_difference)}</span></div>
+            ${rec.notes ? `<div class="hr"></div><p style="text-align:left">Catatan: ${rec.notes}</p>` : ''}
+            <div class="hr"></div>
+            <p>Dicetak dari AKM Pos</p>
+            <script>window.onload=function(){window.print();}</script>
+        </body></html>`);
+        w.document.close();
+    };
+
     // Money Exchange (Tukar Uang Tunai <-> QRIS)
     const fetchMoneyExchanges = async () => {
         setIsLoadingMoneyExchanges(true);
@@ -5129,6 +5337,9 @@ function PosContent({
         }
         setActiveTab(tab);
         setIsSidebarOpen(false);
+        if (tab === 'store_closing') {
+            fetchStoreClosingSummary(storeClosingDate);
+        }
     };
 
     return (
@@ -5323,6 +5534,20 @@ function PosContent({
                             >
                                 <Banknote className="h-5 w-5 shrink-0 stroke-[2.2] text-stone-800 dark:text-stone-300" />
                                 <span>Kas Keluar</span>
+                            </button>
+
+                            {/* 4B. Tutup Toko */}
+                            <button
+                                type="button"
+                                onClick={() => navigateToTab('store_closing')}
+                                className={`flex w-full cursor-pointer items-center gap-4 px-5 py-3.5 text-left text-sm font-semibold transition ${
+                                    activeTab === 'store_closing'
+                                        ? 'bg-[#f0f2f5] font-bold text-stone-900 dark:bg-stone-800 dark:text-stone-100'
+                                        : 'text-stone-800 hover:bg-stone-50 dark:text-stone-200 dark:hover:bg-stone-800/60'
+                                }`}
+                            >
+                                <Lock className="h-5 w-5 shrink-0 stroke-[2.2] text-stone-800 dark:text-stone-300" />
+                                <span>Tutup Toko</span>
                             </button>
 
                             {/* 5. Laporan */}
@@ -6804,6 +7029,50 @@ function PosContent({
                 cashFlowsList={cashFlowsList}
                 handleDeleteCashFlow={handleDeleteCashFlow}
                 onOpenMoneyExchange={openMoneyExchangeModal}
+                onOpenCashWithdrawal={() => setIsCashWithdrawalOpen(true)}
+                onOpenStoreClosing={() => navigateToTab('store_closing')}
+                formatRp={formatRp}
+                isOwner={isOwner}
+            />
+
+            <CashWithdrawalModal
+                isOpen={isCashWithdrawalOpen}
+                onClose={() => setIsCashWithdrawalOpen(false)}
+                currentDrawerCash={Number(cashDrawer?.net_cash ?? 0)}
+                totalTaken={Number(cashDrawer?.cash_taken ?? 0)}
+                defaultDate={cashFlowDate}
+                withdrawals={cashFlowsList.filter(
+                    (f) => f.category === 'pengambilan_tunai',
+                )}
+                isSaving={isSavingCashWithdrawal}
+                isOwner={isOwner}
+                onSubmit={handleStoreCashWithdrawal}
+                onDelete={handleDeleteCashFlow}
+                formatRp={formatRp}
+            />
+
+            {/* ========================================================================= */}
+            {/* VIEW 4B: TUTUP TOKO & REKAP HARIAN                                        */}
+            {/* ========================================================================= */}
+            <StoreClosingTab
+                isActive={activeTab === 'store_closing'}
+                closingDate={storeClosingDate}
+                setClosingDate={setStoreClosingDate}
+                recap={storeClosingRecap}
+                history={storeClosingHistory}
+                isLoading={isLoadingStoreClosing}
+                isSaving={isSavingStoreClosing}
+                actualCash={closingActualCash}
+                setActualCash={setClosingActualCash}
+                actualNonCash={closingActualNonCash}
+                setActualNonCash={setClosingActualNonCash}
+                closingNotes={closingNotes}
+                setClosingNotes={setClosingNotes}
+                onRefresh={fetchStoreClosingSummary}
+                onSubmitClosing={handleSubmitStoreClosing}
+                onDeleteClosing={handleDeleteStoreClosing}
+                onPrintClosing={handlePrintStoreClosing}
+                onOpenCashWithdrawal={() => setIsCashWithdrawalOpen(true)}
                 formatRp={formatRp}
                 isOwner={isOwner}
             />

@@ -10,6 +10,7 @@ use App\Models\OrderItem;
 use App\Models\PosCashFlow;
 use App\Models\PosHeldOrder;
 use App\Models\PosMoneyExchange;
+use App\Models\PosStoreClosing;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Setting;
@@ -170,7 +171,8 @@ class PosController extends Controller
             ->whereDate('updated_at', $todayDate);
 
         $cashInQuery = PosCashFlow::posOnly()->whereDate('recorded_at', $todayDate)->where('type', 'in')->where('payment_method', PosCashFlow::PAYMENT_TUNAI);
-        $cashOutQuery = PosCashFlow::posOnly()->whereDate('recorded_at', $todayDate)->where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI);
+        $cashOutQuery = PosCashFlow::posOnly()->whereDate('recorded_at', $todayDate)->where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->where('category', '!=', PosCashFlow::CATEGORY_CASH_WITHDRAWAL);
+        $cashTakenQuery = PosCashFlow::posOnly()->whereDate('recorded_at', $todayDate)->where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->where('category', PosCashFlow::CATEGORY_CASH_WITHDRAWAL);
 
         if ($isStaffCashier && $user) {
             $cashSalesQuery->where(function ($q) use ($user) {
@@ -188,6 +190,7 @@ class PosController extends Controller
         if ($user && ! $user->isOwner()) {
             $cashInQuery->where('user_id', $user->id);
             $cashOutQuery->where('user_id', $user->id);
+            $cashTakenQuery->where('user_id', $user->id);
             $exchangeQuery->where('user_id', $user->id);
         }
 
@@ -196,6 +199,7 @@ class PosController extends Controller
         $todayRefundCount = $refundsQuery->count();
         $todayCashIn = (float) $cashInQuery->sum('amount');
         $todayCashOut = (float) $cashOutQuery->sum('amount');
+        $todayCashTaken = (float) $cashTakenQuery->sum('amount');
         $todayExchangeNet = (float) (clone $exchangeQuery)->where('direction', PosMoneyExchange::DIRECTION_QRIS_TO_TUNAI)->sum('amount')
             - (float) (clone $exchangeQuery)->where('direction', PosMoneyExchange::DIRECTION_TUNAI_TO_QRIS)->sum('amount');
 
@@ -205,8 +209,9 @@ class PosController extends Controller
             'refund_count' => $todayRefundCount,
             'cash_in' => $todayCashIn,
             'cash_out' => $todayCashOut,
+            'cash_taken' => $todayCashTaken,
             'exchange_net' => $todayExchangeNet,
-            'net_cash' => $todayCashSales + $todayCashIn - $todayCashOut + $todayExchangeNet,
+            'net_cash' => $todayCashSales + $todayCashIn - $todayCashOut - $todayCashTaken + $todayExchangeNet,
         ];
 
         $userId = auth()->id();
@@ -1110,8 +1115,9 @@ class PosController extends Controller
         $grossProfit = $netSales - $totalCogs;
         $grossMarginPct = $netSales > 0 ? round(($grossProfit / $netSales) * 100, 2) : 0.0;
 
-        // Cash Flow Expenses (Beban Kas Keluar)
+        // Cash Flow Expenses (Beban Kas Keluar - kecualikan pengambilan tunai laci)
         $expenseQuery = PosCashFlow::where('type', 'out')
+            ->where('category', '!=', PosCashFlow::CATEGORY_CASH_WITHDRAWAL)
             ->whereBetween('recorded_at', [$start, $end]);
         $totalExpenses = (float) (clone $expenseQuery)->sum('amount');
 
@@ -1286,7 +1292,8 @@ class PosController extends Controller
 
         $flowsQuery = PosCashFlow::posOnly()->whereBetween('recorded_at', [$start, $end]);
         $cashInQuery = PosCashFlow::posOnly()->whereBetween('recorded_at', [$start, $end])->where('type', 'in')->where('payment_method', PosCashFlow::PAYMENT_TUNAI);
-        $cashOutQuery = PosCashFlow::posOnly()->whereBetween('recorded_at', [$start, $end])->where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI);
+        $cashOutQuery = PosCashFlow::posOnly()->whereBetween('recorded_at', [$start, $end])->where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->where('category', '!=', PosCashFlow::CATEGORY_CASH_WITHDRAWAL);
+        $cashTakenQuery = PosCashFlow::posOnly()->whereBetween('recorded_at', [$start, $end])->where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->where('category', PosCashFlow::CATEGORY_CASH_WITHDRAWAL);
         $cashSalesQuery = Order::where(function ($q) {
             $q->where('order_number', 'like', 'POS-%')->orWhere('payment_details->source', 'pos');
         })
@@ -1306,6 +1313,7 @@ class PosController extends Controller
             $flowsQuery->where('user_id', $user->id);
             $cashInQuery->where('user_id', $user->id);
             $cashOutQuery->where('user_id', $user->id);
+            $cashTakenQuery->where('user_id', $user->id);
         }
 
         $flows = $flowsQuery
@@ -1330,13 +1338,15 @@ class PosController extends Controller
 
         $totalIn = (float) $cashInQuery->sum('amount');
         $totalOut = (float) $cashOutQuery->sum('amount');
+        $cashTaken = (float) $cashTakenQuery->sum('amount');
         $todayCashSales = (float) $cashSalesQuery->sum('total_amount');
 
         $summary = [
             'cash_sales' => $todayCashSales,
             'total_in' => $totalIn,
             'total_out' => $totalOut,
-            'net_cash' => $todayCashSales + $totalIn - $totalOut,
+            'cash_taken' => $cashTaken,
+            'net_cash' => $todayCashSales + $totalIn - $totalOut - $cashTaken,
             'cash_in' => $totalIn,
             'cash_out' => $totalOut,
             'period' => $period,
@@ -1397,7 +1407,8 @@ class PosController extends Controller
         $user = auth()->user();
         $targetDateStr = $recordedAt->format('Y-m-d');
         $inQuery = PosCashFlow::posOnly()->whereDate('recorded_at', $targetDateStr)->where('type', 'in')->where('payment_method', PosCashFlow::PAYMENT_TUNAI);
-        $outQuery = PosCashFlow::posOnly()->whereDate('recorded_at', $targetDateStr)->where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI);
+        $outQuery = PosCashFlow::posOnly()->whereDate('recorded_at', $targetDateStr)->where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->where('category', '!=', PosCashFlow::CATEGORY_CASH_WITHDRAWAL);
+        $takenQuery = PosCashFlow::posOnly()->whereDate('recorded_at', $targetDateStr)->where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->where('category', PosCashFlow::CATEGORY_CASH_WITHDRAWAL);
         $cashSalesQuery = Order::where(function ($q) {
             $q->where('order_number', 'like', 'POS-%')->orWhere('payment_details->source', 'pos');
         })
@@ -1408,6 +1419,7 @@ class PosController extends Controller
         if ($user && ! $user->isOwner()) {
             $inQuery->where('user_id', $user->id);
             $outQuery->where('user_id', $user->id);
+            $takenQuery->where('user_id', $user->id);
             $cashSalesQuery->where(function ($q) use ($user) {
                 $q->where('user_id', $user->id)
                     ->orWhere('payment_details->cashier_id', $user->id);
@@ -1416,13 +1428,15 @@ class PosController extends Controller
 
         $totalIn = (float) $inQuery->sum('amount');
         $totalOut = (float) $outQuery->sum('amount');
+        $cashTaken = (float) $takenQuery->sum('amount');
         $cashSales = (float) $cashSalesQuery->sum('total_amount');
 
         $summary = [
             'cash_sales' => $cashSales,
             'total_in' => $totalIn,
             'total_out' => $totalOut,
-            'net_cash' => $cashSales + $totalIn - $totalOut,
+            'cash_taken' => $cashTaken,
+            'net_cash' => $cashSales + $totalIn - $totalOut - $cashTaken,
             'cash_in' => $totalIn,
             'cash_out' => $totalOut,
         ];
@@ -1469,7 +1483,8 @@ class PosController extends Controller
         $flow->delete();
 
         $totalIn = (float) PosCashFlow::posOnly()->whereDate('recorded_at', $dateStr)->where('type', 'in')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->sum('amount');
-        $totalOut = (float) PosCashFlow::posOnly()->whereDate('recorded_at', $dateStr)->where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->sum('amount');
+        $totalOut = (float) PosCashFlow::posOnly()->whereDate('recorded_at', $dateStr)->where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->where('category', '!=', PosCashFlow::CATEGORY_CASH_WITHDRAWAL)->sum('amount');
+        $cashTaken = (float) PosCashFlow::posOnly()->whereDate('recorded_at', $dateStr)->where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->where('category', PosCashFlow::CATEGORY_CASH_WITHDRAWAL)->sum('amount');
         $cashSales = (float) Order::where(function ($q) {
             $q->where('order_number', 'like', 'POS-%')->orWhere('payment_details->source', 'pos');
         })
@@ -1482,7 +1497,8 @@ class PosController extends Controller
             'cash_sales' => $cashSales,
             'total_in' => $totalIn,
             'total_out' => $totalOut,
-            'net_cash' => $cashSales + $totalIn - $totalOut,
+            'cash_taken' => $cashTaken,
+            'net_cash' => $cashSales + $totalIn - $totalOut - $cashTaken,
             'cash_in' => $totalIn,
             'cash_out' => $totalOut,
         ];
@@ -3169,6 +3185,258 @@ class PosController extends Controller
         return response()->json([
             'success' => true,
             'message' => "Suplier \"{$name}\" berhasil dihapus.",
+        ]);
+    }
+
+    /**
+     * Build daily store closing recap from POS orders, cash flows, and partial withdrawals.
+     *
+     * @return array<string, mixed>
+     */
+    protected function buildStoreClosingRecap(string $dateStr, ?User $user): array
+    {
+        $isStaffCashier = (bool) ($user && ! $user->isOwner());
+
+        $ordersQuery = Order::where(function ($q) {
+            $q->where('order_number', 'like', 'POS-%')->orWhere('payment_details->source', 'pos');
+        })
+            ->where('payment_status', 'paid')
+            ->whereDate('created_at', $dateStr)
+            ->with('items');
+
+        if ($isStaffCashier && $user) {
+            $ordersQuery->where(function ($q) use ($user) {
+                $q->where('user_id', $user->id)
+                    ->orWhere('payment_details->cashier_id', $user->id);
+            });
+        }
+
+        $orders = $ordersQuery->get();
+        $totalTransactions = $orders->count();
+        $itemsSold = (int) $orders->sum(fn (Order $o) => $o->items->sum('quantity'));
+        $netSales = (float) $orders->sum('total_amount');
+        $totalDiscount = (float) $orders->sum('discount_amount');
+        $grossSales = $netSales + $totalDiscount;
+
+        $paymentLabels = [
+            'cash' => 'Tunai',
+            'qris' => 'QRIS',
+            'bank_transfer' => 'Transfer Bank',
+            'debit' => 'Kartu Debit/EDC',
+        ];
+
+        $paymentBreakdown = [];
+        $cashSales = 0.0;
+        $nonCashSales = 0.0;
+
+        foreach ($orders->groupBy('payment_method') as $method => $group) {
+            $amt = (float) $group->sum('total_amount');
+            $cnt = $group->count();
+            $methodKey = (string) ($method ?: 'cash');
+            if ($methodKey === 'cash') {
+                $cashSales += $amt;
+            } else {
+                $nonCashSales += $amt;
+            }
+            $paymentBreakdown[] = [
+                'method' => $methodKey,
+                'label' => $paymentLabels[$methodKey] ?? ucfirst(str_replace('_', ' ', $methodKey)),
+                'count' => $cnt,
+                'total' => $amt,
+            ];
+        }
+
+        $cashInQuery = PosCashFlow::posOnly()->whereDate('recorded_at', $dateStr)->where('type', 'in')->where('payment_method', PosCashFlow::PAYMENT_TUNAI);
+        $cashOutQuery = PosCashFlow::posOnly()->whereDate('recorded_at', $dateStr)->where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->where('category', '!=', PosCashFlow::CATEGORY_CASH_WITHDRAWAL);
+        $nonCashOutQuery = PosCashFlow::posOnly()->whereDate('recorded_at', $dateStr)->where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_REKENING);
+        $cashTakenQuery = PosCashFlow::posOnly()->whereDate('recorded_at', $dateStr)->where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->where('category', PosCashFlow::CATEGORY_CASH_WITHDRAWAL);
+        $exchangeQuery = PosMoneyExchange::whereDate('exchanged_at', $dateStr);
+
+        if ($isStaffCashier && $user) {
+            $cashInQuery->where('user_id', $user->id);
+            $cashOutQuery->where('user_id', $user->id);
+            $nonCashOutQuery->where('user_id', $user->id);
+            $cashTakenQuery->where('user_id', $user->id);
+            $exchangeQuery->where('user_id', $user->id);
+        }
+
+        $cashIn = (float) $cashInQuery->sum('amount');
+        $cashOut = (float) $cashOutQuery->sum('amount');
+        $nonCashOut = (float) $nonCashOutQuery->sum('amount');
+        $cashTaken = (float) $cashTakenQuery->sum('amount');
+        $exchangeNet = (float) (clone $exchangeQuery)->where('direction', PosMoneyExchange::DIRECTION_QRIS_TO_TUNAI)->sum('amount')
+            - (float) (clone $exchangeQuery)->where('direction', PosMoneyExchange::DIRECTION_TUNAI_TO_QRIS)->sum('amount');
+
+        $expectedCash = $cashSales + $cashIn - $cashOut - $cashTaken + $exchangeNet;
+        $expectedNonCash = max(0.0, $nonCashSales - $exchangeNet);
+
+        return [
+            'closing_date' => $dateStr,
+            'date_label' => Carbon::parse($dateStr)->translatedFormat('d F Y'),
+            'total_transactions' => $totalTransactions,
+            'items_sold' => $itemsSold,
+            'gross_sales' => $grossSales,
+            'total_discount' => $totalDiscount,
+            'net_sales' => $netSales,
+            'system_cash_sales' => $cashSales,
+            'system_non_cash_sales' => $nonCashSales,
+            'system_cash_in' => $cashIn,
+            'system_cash_out' => $cashOut,
+            'system_non_cash_out' => $nonCashOut,
+            'system_cash_taken' => $cashTaken,
+            'exchange_net' => $exchangeNet,
+            'system_expected_cash' => $expectedCash,
+            'system_expected_non_cash' => $expectedNonCash,
+            'payment_breakdown' => $paymentBreakdown,
+        ];
+    }
+
+    /**
+     * Get daily store closing recap & history.
+     */
+    public function getStoreClosingSummary(Request $request): JsonResponse
+    {
+        $dateStr = $request->input('date') ?: now()->format('Y-m-d');
+        try {
+            $dateStr = Carbon::parse($dateStr)->format('Y-m-d');
+        } catch (\Exception $e) {
+            $dateStr = now()->format('Y-m-d');
+        }
+
+        $user = auth()->user();
+        $recap = $this->buildStoreClosingRecap($dateStr, $user);
+
+        $closingsQuery = PosStoreClosing::with('user')->latest('closed_at')->latest('id');
+        if ($user && ! $user->isOwner()) {
+            $closingsQuery->where('user_id', $user->id);
+        }
+
+        $history = $closingsQuery->take(20)->get()->map(fn (PosStoreClosing $c) => [
+            'id' => $c->id,
+            'closing_date' => $c->closing_date->format('Y-m-d'),
+            'closing_date_label' => $c->closing_date->translatedFormat('d M Y'),
+            'closed_at' => $c->closed_at?->format('d/m/Y H:i') ?? $c->created_at->format('d/m/Y H:i'),
+            'user_name' => $c->user?->name ?? 'Kasir',
+            'total_transactions' => (int) $c->total_transactions,
+            'items_sold' => (int) $c->items_sold,
+            'net_sales' => (float) $c->net_sales,
+            'system_cash_sales' => (float) $c->system_cash_sales,
+            'system_non_cash_sales' => (float) $c->system_non_cash_sales,
+            'system_cash_out' => (float) $c->system_cash_out,
+            'system_non_cash_out' => (float) $c->system_non_cash_out,
+            'system_cash_taken' => (float) $c->system_cash_taken,
+            'system_expected_cash' => (float) $c->system_expected_cash,
+            'system_expected_non_cash' => (float) $c->system_expected_non_cash,
+            'actual_cash' => (float) $c->actual_cash,
+            'actual_non_cash' => (float) $c->actual_non_cash,
+            'cash_difference' => (float) $c->cash_difference,
+            'non_cash_difference' => (float) $c->non_cash_difference,
+            'payment_breakdown' => $c->payment_breakdown ?? [],
+            'notes' => $c->notes,
+        ])->values();
+
+        return response()->json([
+            'success' => true,
+            'recap' => $recap,
+            'history' => $history,
+        ]);
+    }
+
+    /**
+     * Save daily store closing recap with cash & non-cash reconciliation.
+     */
+    public function storeStoreClosing(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'closing_date' => 'nullable|date',
+            'actual_cash' => 'required|numeric|min:0',
+            'actual_non_cash' => 'required|numeric|min:0',
+            'notes' => 'nullable|string|max:500',
+        ]);
+
+        $dateStr = ! empty($validated['closing_date'])
+            ? Carbon::parse($validated['closing_date'])->format('Y-m-d')
+            : now()->format('Y-m-d');
+
+        $user = auth()->user();
+        $recap = $this->buildStoreClosingRecap($dateStr, $user);
+
+        $actualCash = (float) $validated['actual_cash'];
+        $actualNonCash = (float) $validated['actual_non_cash'];
+        $cashDiff = $actualCash - (float) $recap['system_expected_cash'];
+        $nonCashDiff = $actualNonCash - (float) $recap['system_expected_non_cash'];
+
+        $closing = PosStoreClosing::create([
+            'user_id' => auth()->id(),
+            'closing_date' => $dateStr,
+            'total_transactions' => $recap['total_transactions'],
+            'items_sold' => $recap['items_sold'],
+            'gross_sales' => $recap['gross_sales'],
+            'total_discount' => $recap['total_discount'],
+            'net_sales' => $recap['net_sales'],
+            'system_cash_sales' => $recap['system_cash_sales'],
+            'system_non_cash_sales' => $recap['system_non_cash_sales'],
+            'system_cash_out' => $recap['system_cash_out'],
+            'system_non_cash_out' => $recap['system_non_cash_out'],
+            'system_cash_taken' => $recap['system_cash_taken'],
+            'system_expected_cash' => $recap['system_expected_cash'],
+            'system_expected_non_cash' => $recap['system_expected_non_cash'],
+            'actual_cash' => $actualCash,
+            'actual_non_cash' => $actualNonCash,
+            'cash_difference' => $cashDiff,
+            'non_cash_difference' => $nonCashDiff,
+            'payment_breakdown' => $recap['payment_breakdown'],
+            'notes' => ! empty($validated['notes']) ? trim($validated['notes']) : null,
+            'closed_at' => now(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Rekap Tutup Toko berhasil disimpan.',
+            'closing' => [
+                'id' => $closing->id,
+                'closing_date' => $closing->closing_date->format('Y-m-d'),
+                'closing_date_label' => $closing->closing_date->translatedFormat('d M Y'),
+                'closed_at' => $closing->closed_at?->format('d/m/Y H:i'),
+                'user_name' => $user?->name ?? 'Kasir',
+                'total_transactions' => (int) $closing->total_transactions,
+                'items_sold' => (int) $closing->items_sold,
+                'net_sales' => (float) $closing->net_sales,
+                'system_cash_sales' => (float) $closing->system_cash_sales,
+                'system_non_cash_sales' => (float) $closing->system_non_cash_sales,
+                'system_cash_out' => (float) $closing->system_cash_out,
+                'system_non_cash_out' => (float) $closing->system_non_cash_out,
+                'system_cash_taken' => (float) $closing->system_cash_taken,
+                'system_expected_cash' => (float) $closing->system_expected_cash,
+                'system_expected_non_cash' => (float) $closing->system_expected_non_cash,
+                'actual_cash' => (float) $closing->actual_cash,
+                'actual_non_cash' => (float) $closing->actual_non_cash,
+                'cash_difference' => (float) $closing->cash_difference,
+                'non_cash_difference' => (float) $closing->non_cash_difference,
+                'payment_breakdown' => $closing->payment_breakdown ?? [],
+                'notes' => $closing->notes,
+            ],
+        ]);
+    }
+
+    /**
+     * Delete a store closing record (Khusus Owner).
+     */
+    public function destroyStoreClosing(int $id, Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user || ! $user->isOwner()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya akun Owner yang dapat menghapus riwayat Tutup Toko.',
+            ], 403);
+        }
+
+        PosStoreClosing::findOrFail($id)->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Riwayat Tutup Toko berhasil dihapus.',
         ]);
     }
 }
