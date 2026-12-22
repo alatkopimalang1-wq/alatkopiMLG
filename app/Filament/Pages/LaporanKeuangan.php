@@ -360,6 +360,27 @@ class LaporanKeuangan extends Page
 
         foreach ($cashflows as $cf) {
             $amt = max(0.0, (float) ($cf->amount ?? 0));
+
+            if ($cf->category === PosCashFlow::CATEGORY_CASH_WITHDRAWAL) {
+                $tunaiTransferNet -= $amt;
+                $rekeningTransferNet += $amt;
+                $tunaiTotal -= $amt;
+                $rekeningTotal += $amt;
+
+                $transferRows[] = [
+                    'id' => 'pos-cf-'.$cf->id,
+                    'transferred_at' => $cf->recorded_at?->format('d/m/Y H:i') ?? '-',
+                    'from_account' => 'tunai',
+                    'to_account' => 'rekening',
+                    'direction_label' => 'Tunai → Rekening (POS)',
+                    'amount' => $amt,
+                    'notes' => $cf->description ?: 'Setor tunai sebagian dari laci POS',
+                    'user_name' => $cf->user?->name ?? 'Kasir',
+                ];
+
+                continue;
+            }
+
             $signed = $cf->type === 'in' ? $amt : -$amt;
             $pm = ($cf->payment_method ?? PosCashFlow::PAYMENT_TUNAI) === PosCashFlow::PAYMENT_REKENING
                 ? 'rekening'
