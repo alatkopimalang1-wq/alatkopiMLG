@@ -92,9 +92,13 @@ export const QueueTab: React.FC<QueueTabProps> = ({
                                             <span className="rounded-md border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10.5px] font-bold text-indigo-700 dark:border-indigo-900/60 dark:bg-indigo-950/50 dark:text-indigo-300">
                                                 Dibuat oleh: {held.cashier_name || cashierName}
                                             </span>
-                                            {held.hold_stock && (
+                                            {held.hold_stock ? (
                                                 <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10.5px] font-bold text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300">
-                                                    Stok Di-Hold
+                                                    Hold Stok: Aktif
+                                                </span>
+                                            ) : (
+                                                <span className="rounded-md border border-stone-200 bg-stone-100 px-2 py-0.5 text-[10.5px] font-semibold text-stone-600 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300">
+                                                    Hold Stok: Tidak
                                                 </span>
                                             )}
                                             <span className="text-xs text-stone-400 dark:text-stone-300">
