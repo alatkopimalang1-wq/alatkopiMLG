@@ -56,7 +56,7 @@ class PosController extends Controller
             ->whereDate('created_at', now()->format('Y-m-d'))
             ->latest('created_at')
             ->take(50)
-            ->with(['items.serials'])
+            ->with(['items.serials', 'items.product.primaryImage'])
             ->get()
             ->map(fn (Order $o) => [
                 'id' => $o->id,
@@ -84,6 +84,7 @@ class PosController extends Controller
                 'items' => $o->items->map(fn (OrderItem $i) => [
                     'product_name' => $i->product_name,
                     'variant_label' => $i->variant_label,
+                    'image' => $i->product?->primaryImage?->url ?? null,
                     'price' => (float) $i->price,
                     'quantity' => $i->quantity,
                     'subtotal' => (float) $i->subtotal,
@@ -604,6 +605,7 @@ class PosController extends Controller
                     'items' => $order->items->map(fn (OrderItem $i) => [
                         'product_name' => $i->product_name,
                         'variant_label' => $i->variant_label,
+                        'image' => $i->product?->primaryImage?->url ?? null,
                         'price' => (float) $i->price,
                         'quantity' => $i->quantity,
                         'subtotal' => (float) $i->subtotal,
@@ -1785,6 +1787,7 @@ class PosController extends Controller
                 'items' => $o->items->map(fn (OrderItem $i) => [
                     'product_name' => $i->product_name,
                     'variant_label' => $i->variant_label,
+                    'image' => $i->product?->primaryImage?->url ?? null,
                     'price' => (float) $i->price,
                     'quantity' => $i->quantity,
                     'subtotal' => (float) $i->subtotal,

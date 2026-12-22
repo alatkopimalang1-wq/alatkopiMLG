@@ -2898,16 +2898,61 @@ function uint8ToLatin1(bytes: Uint8Array): string {
 
 async function loadImageAsJpegBytes(url: string, size = 96): Promise<PreparedPdfImage | null> {
     if (typeof window === 'undefined' || !url) return null;
+    const trimmed = url.trim();
+    if (!trimmed || trimmed === '/images/products/manual-order.svg') return null;
+
+    let fetchUrl = trimmed;
     try {
-        const resolvedUrl =
-            url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')
-                ? url
-                : `${window.location.origin}${url.startsWith('/') ? '' : '/'}${url}`;
+        if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+            const parsed = new URL(trimmed);
+            const curHost = window.location.hostname.replace(/^www\./, '');
+            const imgHost = parsed.hostname.replace(/^www\./, '');
+            if (
+                imgHost === curHost ||
+                parsed.pathname.startsWith('/storage/') ||
+                parsed.pathname.startsWith('/brand/')
+            ) {
+                fetchUrl = `${parsed.pathname}${parsed.search}`;
+            }
+        } else if (!trimmed.startsWith('data:') && !trimmed.startsWith('blob:')) {
+            fetchUrl = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+        }
+    } catch {
+        // Keep original trimmed URL
+    }
+
+    let objectUrl: string | null = null;
+    try {
+        let imgSrc = fetchUrl;
+        let useCrossOrigin = false;
+
+        if (!fetchUrl.startsWith('data:') && !fetchUrl.startsWith('blob:')) {
+            try {
+                const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                const abortTimer = controller ? window.setTimeout(() => controller.abort(), 3000) : null;
+                const res = await fetch(fetchUrl, {
+                    credentials: 'same-origin',
+                    signal: controller?.signal,
+                });
+                if (abortTimer !== null) window.clearTimeout(abortTimer);
+                if (res.ok) {
+                    const blob = await res.blob();
+                    objectUrl = URL.createObjectURL(blob);
+                    imgSrc = objectUrl;
+                } else {
+                    return null;
+                }
+            } catch {
+                useCrossOrigin = true;
+            }
+        }
 
         const img = await new Promise<HTMLImageElement | null>((resolve) => {
             const el = new Image();
-            el.crossOrigin = 'anonymous';
-            const timer = window.setTimeout(() => resolve(null), 2500);
+            if (useCrossOrigin) {
+                el.crossOrigin = 'anonymous';
+            }
+            const timer = window.setTimeout(() => resolve(null), 3000);
             el.onload = () => {
                 window.clearTimeout(timer);
                 resolve(el);
@@ -2916,7 +2961,7 @@ async function loadImageAsJpegBytes(url: string, size = 96): Promise<PreparedPdf
                 window.clearTimeout(timer);
                 resolve(null);
             };
-            el.src = resolvedUrl;
+            el.src = imgSrc;
         });
 
         if (!img || !img.naturalWidth || !img.naturalHeight) return null;
@@ -2949,6 +2994,10 @@ async function loadImageAsJpegBytes(url: string, size = 96): Promise<PreparedPdf
         return { bytes, width: size, height: size };
     } catch {
         return null;
+    } finally {
+        if (objectUrl) {
+            URL.revokeObjectURL(objectUrl);
+        }
     }
 }
 
