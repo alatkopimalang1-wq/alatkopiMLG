@@ -285,6 +285,11 @@ export const CashFlowTab: React.FC<CashFlowTabProps> = ({
                                     Sudah dikurangi transfer ke rekening
                                 </p>
                             )}
+                            {(cashDrawer.exchange_net ?? 0) !== 0 && (
+                                <p className="mt-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300">
+                                    Tukar uang: {(cashDrawer.exchange_net ?? 0) > 0 ? '+' : '-'}Rp {formatRp(Math.abs(cashDrawer.exchange_net ?? 0))}
+                                </p>
+                            )}
                         </div>
                     </div>
 

@@ -1315,6 +1315,7 @@ class PosController extends Controller
             ->where('payment_method', 'cash')
             ->where('payment_status', 'paid')
             ->whereBetween('created_at', [$start, $end]);
+        $exchangeQuery = PosMoneyExchange::whereBetween('exchanged_at', [$start, $end]);
 
         if ($isStaffCashier && $user) {
             $cashSalesQuery->where(function ($q) use ($user) {
@@ -1329,6 +1330,7 @@ class PosController extends Controller
             $cashInQuery->where('user_id', $user->id);
             $cashOutQuery->where('user_id', $user->id);
             $cashTakenQuery->where('user_id', $user->id);
+            $exchangeQuery->where('user_id', $user->id);
         }
 
         $mapFlow = fn (PosCashFlow $f) => [
@@ -1365,13 +1367,16 @@ class PosController extends Controller
         $totalOut = (float) $cashOutQuery->sum('amount');
         $cashTaken = (float) $cashTakenQuery->sum('amount');
         $todayCashSales = (float) $cashSalesQuery->sum('total_amount');
+        $exchangeNet = (float) (clone $exchangeQuery)->where('direction', PosMoneyExchange::DIRECTION_QRIS_TO_TUNAI)->sum('amount')
+            - (float) (clone $exchangeQuery)->where('direction', PosMoneyExchange::DIRECTION_TUNAI_TO_QRIS)->sum('amount');
 
         $summary = [
             'cash_sales' => $todayCashSales,
             'total_in' => $totalIn,
             'total_out' => $totalOut,
             'cash_taken' => $cashTaken,
-            'net_cash' => $todayCashSales + $totalIn - $totalOut - $cashTaken,
+            'exchange_net' => $exchangeNet,
+            'net_cash' => $todayCashSales + $totalIn - $totalOut - $cashTaken + $exchangeNet,
             'cash_in' => $totalIn,
             'cash_out' => $totalOut,
             'period' => $period,
@@ -1441,11 +1446,13 @@ class PosController extends Controller
             ->where('payment_method', 'cash')
             ->where('payment_status', 'paid')
             ->whereDate('created_at', $targetDateStr);
+        $exchangeQuery = PosMoneyExchange::whereDate('exchanged_at', $targetDateStr);
 
         if ($user && ! $user->isOwner()) {
             $inQuery->where('user_id', $user->id);
             $outQuery->where('user_id', $user->id);
             $takenQuery->where('user_id', $user->id);
+            $exchangeQuery->where('user_id', $user->id);
             $cashSalesQuery->where(function ($q) use ($user) {
                 $q->where('user_id', $user->id)
                     ->orWhere('payment_details->cashier_id', $user->id);
@@ -1456,13 +1463,16 @@ class PosController extends Controller
         $totalOut = (float) $outQuery->sum('amount');
         $cashTaken = (float) $takenQuery->sum('amount');
         $cashSales = (float) $cashSalesQuery->sum('total_amount');
+        $exchangeNet = (float) (clone $exchangeQuery)->where('direction', PosMoneyExchange::DIRECTION_QRIS_TO_TUNAI)->sum('amount')
+            - (float) (clone $exchangeQuery)->where('direction', PosMoneyExchange::DIRECTION_TUNAI_TO_QRIS)->sum('amount');
 
         $summary = [
             'cash_sales' => $cashSales,
             'total_in' => $totalIn,
             'total_out' => $totalOut,
             'cash_taken' => $cashTaken,
-            'net_cash' => $cashSales + $totalIn - $totalOut - $cashTaken,
+            'exchange_net' => $exchangeNet,
+            'net_cash' => $cashSales + $totalIn - $totalOut - $cashTaken + $exchangeNet,
             'cash_in' => $totalIn,
             'cash_out' => $totalOut,
         ];
@@ -1518,13 +1528,16 @@ class PosController extends Controller
             ->where('payment_status', 'paid')
             ->whereDate('created_at', $dateStr)
             ->sum('total_amount');
+        $exchangeNet = (float) PosMoneyExchange::whereDate('exchanged_at', $dateStr)->where('direction', PosMoneyExchange::DIRECTION_QRIS_TO_TUNAI)->sum('amount')
+            - (float) PosMoneyExchange::whereDate('exchanged_at', $dateStr)->where('direction', PosMoneyExchange::DIRECTION_TUNAI_TO_QRIS)->sum('amount');
 
         $summary = [
             'cash_sales' => $cashSales,
             'total_in' => $totalIn,
             'total_out' => $totalOut,
             'cash_taken' => $cashTaken,
-            'net_cash' => $cashSales + $totalIn - $totalOut - $cashTaken,
+            'exchange_net' => $exchangeNet,
+            'net_cash' => $cashSales + $totalIn - $totalOut - $cashTaken + $exchangeNet,
             'cash_in' => $totalIn,
             'cash_out' => $totalOut,
         ];
@@ -1628,6 +1641,11 @@ class PosController extends Controller
                 ->where('payment_method', PosCashFlow::PAYMENT_TUNAI)
                 ->where('category', '!=', PosCashFlow::CATEGORY_CASH_WITHDRAWAL);
 
+            $cashTakenQuery = PosCashFlow::posOnly()->whereDate('recorded_at', $targetDateStr)
+                ->where('type', 'out')
+                ->where('payment_method', PosCashFlow::PAYMENT_TUNAI)
+                ->where('category', PosCashFlow::CATEGORY_CASH_WITHDRAWAL);
+
             $exQuery = PosMoneyExchange::whereDate('exchanged_at', $targetDateStr);
 
             if ($user && ! $user->isOwner()) {
@@ -1637,16 +1655,18 @@ class PosController extends Controller
                 });
                 $cashInQuery->where('user_id', $user->id);
                 $cashOutQuery->where('user_id', $user->id);
+                $cashTakenQuery->where('user_id', $user->id);
                 $exQuery->where('user_id', $user->id);
             }
 
             $cashSales = (float) $cashSalesQuery->sum('total_amount');
             $cashIn = (float) $cashInQuery->sum('amount');
             $cashOut = (float) $cashOutQuery->sum('amount');
+            $cashTaken = (float) $cashTakenQuery->sum('amount');
             $exNet = (float) (clone $exQuery)->where('direction', PosMoneyExchange::DIRECTION_QRIS_TO_TUNAI)->sum('amount')
                 - (float) (clone $exQuery)->where('direction', PosMoneyExchange::DIRECTION_TUNAI_TO_QRIS)->sum('amount');
 
-            $estimatedDrawerCash = $cashSales + $cashIn - $cashOut + $exNet;
+            $estimatedDrawerCash = $cashSales + $cashIn - $cashOut - $cashTaken + $exNet;
 
             if ((float) $validated['amount'] > $estimatedDrawerCash) {
                 Cache::forget('pos_products_catalog_v1');
