@@ -357,6 +357,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
                                             const parts: string[] = [];
                                             if (Number(cd.cash_in || 0) > 0) parts.push(`Masuk +${formatRp(cd.cash_in)}`);
                                             if (Number(cd.cash_out || 0) > 0) parts.push(`Keluar -${formatRp(cd.cash_out)}`);
+                                            if (Number(cd.cash_taken || 0) > 0) parts.push(`Setor Rekening -${formatRp(cd.cash_taken)}`);
                                             if (Number(cd.exchange_net || 0) !== 0) {
                                                 parts.push(`Tukar ${cd.exchange_net > 0 ? '+' : '-'}${formatRp(Math.abs(cd.exchange_net))}`);
                                             }
@@ -484,6 +485,11 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
                                                             Tukar uang: {pm.exchange_net > 0 ? '+' : '-'}Rp {formatRp(Math.abs(pm.exchange_net))}
                                                         </div>
                                                     )}
+                                                    {Number(pm.cash_transfer_in || 0) > 0 && (
+                                                        <div className="mt-0.5 text-[10px] font-semibold text-indigo-600 dark:text-indigo-400">
+                                                            Setor tunai laci: +Rp {formatRp(pm.cash_transfer_in)}
+                                                        </div>
+                                                    )}
                                                 </div>
                                                 <span className="font-black text-brand-900 dark:text-emerald-400">
                                                     Rp {formatRp(pm.total)}
@@ -540,6 +546,60 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
                                         )}
                                     </div>
                                 </div>
+                            </div>
+
+                            {/* Mutasi Setor Tunai ke Rekening */}
+                            <div className="space-y-3 rounded-2xl border border-indigo-200/80 bg-white p-4 shadow-xs sm:p-5 dark:border-indigo-900/50 dark:bg-stone-900">
+                                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3 dark:border-stone-800">
+                                    <div>
+                                        <h3 className="flex items-center gap-2 text-sm font-bold text-brand-950 dark:text-white">
+                                            <ArrowLeftRight className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+                                            <span>Mutasi Setor Tunai ke Rekening</span>
+                                        </h3>
+                                        <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                                            Perpindahan uang tunai dari laci kasir masuk ke rekening non-tunai (bukan pengeluaran)
+                                        </p>
+                                    </div>
+                                    <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+                                        Total Setor: +Rp{' '}
+                                        {formatRp(
+                                            (reportData?.cash_transfers || []).reduce(
+                                                (acc: number, t: any) => acc + (Number(t.amount) || 0),
+                                                0,
+                                            ),
+                                        )}
+                                    </span>
+                                </div>
+
+                                {(reportData?.cash_transfers || []).length === 0 ? (
+                                    <p className="py-4 text-center text-xs text-stone-400 dark:text-stone-400">
+                                        Belum ada mutasi setor tunai ke rekening pada periode ini.
+                                    </p>
+                                ) : (
+                                    <div className="max-h-64 space-y-2 overflow-y-auto">
+                                        {(reportData?.cash_transfers || []).map((tr: any) => (
+                                            <div
+                                                key={tr.id}
+                                                className="flex items-center justify-between rounded-xl border border-indigo-100 bg-indigo-50/40 p-3 text-xs dark:border-indigo-900/40 dark:bg-indigo-950/20"
+                                            >
+                                                <div>
+                                                    <div className="flex flex-wrap items-center gap-1.5 font-bold text-stone-900 dark:text-white">
+                                                        <span>{tr.description}</span>
+                                                        <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-300">
+                                                            Tunai &rarr; Rekening
+                                                        </span>
+                                                    </div>
+                                                    <div className="mt-0.5 text-[10px] text-stone-500 dark:text-stone-300">
+                                                        {tr.recorded_at} · Oleh {tr.user_name}
+                                                    </div>
+                                                </div>
+                                                <span className="shrink-0 font-black text-indigo-700 dark:text-indigo-300">
+                                                    +Rp {formatRp(tr.amount)}
+                                                </span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
                             </div>
 
                             {/* Rincian Pengeluaran (Kas Keluar) */}

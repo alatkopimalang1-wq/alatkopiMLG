@@ -719,6 +719,7 @@ class PosController extends Controller
         $orders = (clone $ordersQuery)->with('items')->latest()->get();
         $periodExchanges = (clone $exchangeQuery)->with('user:id,name')->latest('exchanged_at')->get();
         $periodExpenses = (clone $allCashExpensesQuery)->with('user:id,name')->latest('recorded_at')->get();
+        $periodCashTransfers = (clone $cashTakenQuery)->with('user:id,name')->latest('recorded_at')->get();
 
         $totalRefunds = (float) $refundedQuery->sum('total_amount');
         $refundTransactions = $refundedQuery->count();
@@ -732,6 +733,13 @@ class PosController extends Controller
         $qrisToTunaiTotal = (float) $periodExchanges->where('direction', PosMoneyExchange::DIRECTION_QRIS_TO_TUNAI)->sum('amount');
         $cashExchangeNet = $qrisToTunaiTotal - $tunaiToQrisTotal;
         $qrisExchangeNet = $tunaiToQrisTotal - $qrisToTunaiTotal;
+
+        // Cash Drawer Breakdown
+        $cashSales = (float) $orders->where('payment_method', 'cash')->sum('total_amount');
+        $cashIn = (float) $cashFlowInQuery->sum('amount');
+        $cashOut = (float) $cashFlowOutQuery->sum('amount');
+        $cashTaken = (float) $cashTakenQuery->sum('amount');
+        $netCash = $cashSales + $cashIn - $cashOut - $cashTaken + $cashExchangeNet;
 
         // Payment Breakdown
         $methods = [
@@ -749,22 +757,17 @@ class PosController extends Controller
                 'qris' => $qrisExchangeNet,
                 default => 0.0,
             };
+            $cashTransferIn = $mKey === 'bank_transfer' ? $cashTaken : 0.0;
             $paymentBreakdown[] = [
                 'method' => $mKey,
                 'label' => $mLabel,
                 'count' => $matching->count(),
                 'sales_total' => (float) $matching->sum('total_amount'),
                 'exchange_net' => $exchangeNet,
-                'total' => (float) $matching->sum('total_amount') + $exchangeNet,
+                'cash_transfer_in' => $cashTransferIn,
+                'total' => (float) $matching->sum('total_amount') + $exchangeNet + $cashTransferIn,
             ];
         }
-
-        // Cash Drawer Breakdown
-        $cashSales = (float) $orders->where('payment_method', 'cash')->sum('total_amount');
-        $cashIn = (float) $cashFlowInQuery->sum('amount');
-        $cashOut = (float) $cashFlowOutQuery->sum('amount');
-        $cashTaken = (float) $cashTakenQuery->sum('amount');
-        $netCash = $cashSales + $cashIn - $cashOut - $cashTaken + $cashExchangeNet;
 
         // Top Selling Products
         $orderIds = $orders->pluck('id')->toArray();
@@ -878,6 +881,13 @@ class PosController extends Controller
                 'notes' => $ex->notes,
                 'user_name' => $ex->user?->name ?? 'Kasir',
                 'exchanged_at' => $ex->exchanged_at?->format('d/m H:i') ?? '-',
+            ])->values(),
+            'cash_transfers' => $periodCashTransfers->map(fn (PosCashFlow $cf) => [
+                'id' => $cf->id,
+                'description' => $cf->description ?: 'Setor tunai sebagian dari laci ke rekening',
+                'amount' => (float) $cf->amount,
+                'user_name' => $cf->user?->name ?? 'Kasir',
+                'recorded_at' => $cf->recorded_at?->format('d/m H:i') ?? '-',
             ])->values(),
             'cash_expenses' => $periodExpenses->map(fn (PosCashFlow $cf) => [
                 'id' => $cf->id,
