@@ -12,6 +12,7 @@ import { isDefaultStandardVariant } from '@/lib/variant-utils';
 export interface ReceiptItem {
     product_name: string;
     variant_label: string;
+    image?: string;
     price: number;
     quantity: number;
     discount_amount?: number;
@@ -127,6 +128,7 @@ export interface PreBillData {
     items: Array<{
         product_name: string;
         variant_label: string;
+        image?: string;
         price: number;
         quantity: number;
         discount_amount?: number;
@@ -213,6 +215,7 @@ export type GroupedReceiptEntry =
           type: 'bundle';
           bundleName: string;
           bundleQty: number;
+          image?: string;
           totalNormal: number;
           totalDiscounted: number;
           items: GroupedReceiptBundleItem[];
@@ -270,6 +273,7 @@ export function groupReceiptItemsForDisplay(items: ReceiptItem[]): GroupedReceip
                 type: 'bundle',
                 bundleName,
                 bundleQty: pkgQty,
+                image: item.image,
                 totalNormal: normalTotal,
                 totalDiscounted: discountedTotal,
                 items: [
@@ -2877,10 +2881,104 @@ export function printPreBillThermalWeb(
     printHtmlSilentlyViaHiddenIframe(html, rawText, 1, false, paperWidth);
 }
 
+export interface PreparedPdfImage {
+    bytes: Uint8Array;
+    width: number;
+    height: number;
+}
+
+function uint8ToLatin1(bytes: Uint8Array): string {
+    let out = '';
+    const chunkSize = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+        out += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+    }
+    return out;
+}
+
+async function loadImageAsJpegBytes(url: string, size = 96): Promise<PreparedPdfImage | null> {
+    if (typeof window === 'undefined' || !url) return null;
+    try {
+        const resolvedUrl =
+            url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')
+                ? url
+                : `${window.location.origin}${url.startsWith('/') ? '' : '/'}${url}`;
+
+        const img = await new Promise<HTMLImageElement | null>((resolve) => {
+            const el = new Image();
+            el.crossOrigin = 'anonymous';
+            const timer = window.setTimeout(() => resolve(null), 2500);
+            el.onload = () => {
+                window.clearTimeout(timer);
+                resolve(el);
+            };
+            el.onerror = () => {
+                window.clearTimeout(timer);
+                resolve(null);
+            };
+            el.src = resolvedUrl;
+        });
+
+        if (!img || !img.naturalWidth || !img.naturalHeight) return null;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return null;
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, size, size);
+
+        const scale = Math.max(size / img.naturalWidth, size / img.naturalHeight);
+        const drawW = img.naturalWidth * scale;
+        const drawH = img.naturalHeight * scale;
+        const dx = (size - drawW) / 2;
+        const dy = (size - drawH) / 2;
+        ctx.drawImage(img, dx, dy, drawW, drawH);
+
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+        const base64Part = dataUrl.split(',')[1];
+        if (!base64Part) return null;
+
+        const bin = atob(base64Part);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) {
+            bytes[i] = bin.charCodeAt(i);
+        }
+        return { bytes, width: size, height: size };
+    } catch {
+        return null;
+    }
+}
+
+async function preparePreBillImages(
+    items: PreBillData['items'],
+): Promise<Map<string, PreparedPdfImage>> {
+    const map = new Map<string, PreparedPdfImage>();
+    const uniqueUrls = Array.from(
+        new Set(items.map((i) => (i.image || '').trim()).filter(Boolean)),
+    );
+    if (uniqueUrls.length === 0) return map;
+
+    const results = await Promise.all(
+        uniqueUrls.map(async (u) => ({ url: u, img: await loadImageAsJpegBytes(u, 96) })),
+    );
+    for (const r of results) {
+        if (r.img) {
+            map.set(r.url, r.img);
+        }
+    }
+    return map;
+}
+
 /**
  * Build a pure vector A4 PDF-1.4 binary (Uint8Array) for a POS Digital Invoice / Pre-Bill
  */
-export function buildA4InvoicePdfBytes(preBill: PreBillData): Uint8Array {
+export function buildA4InvoicePdfBytes(
+    preBill: PreBillData,
+    imageMap?: Map<string, PreparedPdfImage>,
+): Uint8Array {
     const PAGE_W = 595.28;
     const PAGE_H = 841.89;
     const marginX = 42.0;
@@ -3150,10 +3248,44 @@ export function buildA4InvoicePdfBytes(preBill: PreBillData): Uint8Array {
     );
 
     const tableTopY = Math.max(custExtraY + 12, custTopY + 46);
-    const colDescX = marginX + 34;
+    const hasAnyImage = Boolean(imageMap && imageMap.size > 0);
+    const imgSize = 26.0;
+    const imgX = marginX + 32;
+    const colDescX = hasAnyImage ? marginX + 66 : marginX + 34;
+    const descWrapChars = hasAnyImage ? 38 : 44;
+    const subWrapChars = hasAnyImage ? 42 : 48;
     const colPriceRight = rightX - 155;
     const colQtyCenter = rightX - 110;
     const colSubRight = rightX - 4;
+
+    const pdfImageNames = new Map<string, string>();
+    const orderedImages: Array<{ name: string; data: PreparedPdfImage }> = [];
+    if (imageMap) {
+        let imgIdx = 1;
+        for (const [url, data] of imageMap.entries()) {
+            const imName = `Im${imgIdx++}`;
+            pdfImageNames.set(url, imName);
+            orderedImages.push({ name: imName, data });
+        }
+    }
+
+    const drawItemThumb = (targetOps: string[], imageUrl: string | undefined, topY: number) => {
+        if (!hasAnyImage) return;
+        const imgTopY = topY + 6;
+        const key = (imageUrl || '').trim();
+        const imName = key ? pdfImageNames.get(key) : undefined;
+        if (imName) {
+            const pdfImgY = PAGE_H - (imgTopY + imgSize);
+            targetOps.push(
+                `q ${imgSize.toFixed(2)} 0 0 ${imgSize.toFixed(2)} ${imgX.toFixed(2)} ${pdfImgY.toFixed(2)} cm /${imName} Do Q`,
+            );
+            targetOps.push(rectOp(imgX, imgTopY, imgSize, imgSize, null, [0.898, 0.906, 0.922], 0.6));
+        } else {
+            targetOps.push(
+                rectOp(imgX, imgTopY, imgSize, imgSize, [0.96, 0.965, 0.97], [0.898, 0.906, 0.922], 0.5),
+            );
+        }
+    };
 
     const drawTableHeader = (targetOps: string[], headerTopY: number): number => {
         targetOps.push(textCenterOp(marginX, 28, headerTopY, 'NO', 'F2', 8.0, [0.294, 0.333, 0.388]));
@@ -3191,21 +3323,24 @@ export function buildA4InvoicePdfBytes(preBill: PreBillData): Uint8Array {
     for (let idx = 0; idx < groupedA4Entries.length; idx++) {
         const entry = groupedA4Entries[idx];
         if (entry.type === 'bundle') {
-            const bundleLines = wrapText(entry.bundleName, 44);
+            const bundleLines = wrapText(entry.bundleName, descWrapChars);
             const allSubLines: string[] = [];
             entry.items.forEach((bi, bIdx) => {
                 const cleanVar = cleanVariantLabelForReceipt(bi.variant_label);
                 const showVar = Boolean(cleanVar);
                 const label = `ITEM ${bIdx + 1}: ${bi.product_name}${showVar ? ` (${cleanVar})` : ''} (${bi.unit_qty}x @ Rp ${formatRp(bi.discounted_line_price)})`;
-                allSubLines.push(...wrapText(label, 58));
+                allSubLines.push(...wrapText(label, hasAnyImage ? 50 : 58));
             });
+            const minRowH = hasAnyImage ? 38 : 30;
             const estBundleHeaderH = 14 + bundleLines.length * 12 + 12;
-            const estBundleH = Math.max(30, 14 + bundleLines.length * 12 + 1 + allSubLines.length * 10 + 4);
+            const estBundleH = Math.max(minRowH, 14 + bundleLines.length * 12 + 1 + allSubLines.length * 10 + 4);
             if (rowY + estBundleH > pageBottomLimit && (rowY > 140 || estBundleH <= pageBottomLimit - 90)) {
                 rowY = startContinuationPage(true);
             } else if (rowY + estBundleHeaderH > pageBottomLimit) {
                 rowY = startContinuationPage(true);
             }
+
+            drawItemThumb(ops, entry.image, rowY);
 
             let bDescY = rowY + 14;
             for (const bl of bundleLines) {
@@ -3266,29 +3401,31 @@ export function buildA4InvoicePdfBytes(preBill: PreBillData): Uint8Array {
                 );
                 subY += 10;
             }
-            rowY = Math.max(rowY + 30, subY + 4);
+            rowY = Math.max(rowY + (hasAnyImage ? 38 : 30), subY + 4);
             ops.push(lineOp(marginX, rowY, rightX, rowY, [0.898, 0.906, 0.922], 0.7));
             continue;
         }
         const item = entry.item;
-        const prodLines = wrapText(item.product_name, 44);
+        const prodLines = wrapText(item.product_name, descWrapChars);
         const cleanVar = cleanVariantLabelForReceipt(item.variant_label);
-        const varLines = cleanVar ? wrapText(`Varian: ${cleanVar}`, 48) : [];
+        const varLines = cleanVar ? wrapText(`Varian: ${cleanVar}`, subWrapChars) : [];
         const noteLines =
             item.custom_notes && !/^Bundling:/i.test(item.custom_notes)
-                ? wrapText(item.custom_notes, 54)
+                ? wrapText(item.custom_notes, subWrapChars + 4)
                 : [];
         const serialLines =
             Array.isArray(item.serial_numbers) && item.serial_numbers.length > 0
-                ? wrapText(`S/N Garansi: ${item.serial_numbers.join(', ')}`, 54)
+                ? wrapText(`S/N Garansi: ${item.serial_numbers.join(', ')}`, subWrapChars + 4)
                 : [];
         const estItemH = Math.max(
-            30,
+            hasAnyImage ? 38 : 30,
             14 + prodLines.length * 12 + varLines.length * 11 + noteLines.length * 10 + serialLines.length * 10 + 4,
         );
         if (rowY + estItemH > pageBottomLimit) {
             rowY = startContinuationPage(true);
         }
+
+        drawItemThumb(ops, item.image, rowY);
 
         let curDescY = rowY + 14;
         for (const pl of prodLines) {
@@ -3620,6 +3757,17 @@ export function buildA4InvoicePdfBytes(preBill: PreBillData): Uint8Array {
         '<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>',
     ];
 
+    const xObjectRefs: string[] = [];
+    for (const imgEntry of orderedImages) {
+        const imgObjNum = objects.length + 1;
+        xObjectRefs.push(`/${imgEntry.name} ${imgObjNum} 0 R`);
+        const rawLatin1 = uint8ToLatin1(imgEntry.data.bytes);
+        objects.push(
+            `<< /Type /XObject /Subtype /Image /Width ${imgEntry.data.width} /Height ${imgEntry.data.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${rawLatin1.length} >>\nstream\n${rawLatin1}\nendstream`,
+        );
+    }
+    const xObjectDict = xObjectRefs.length > 0 ? ` /XObject << ${xObjectRefs.join(' ')} >>` : '';
+
     const pageRefs: string[] = [];
     for (let pIdx = 0; pIdx < totalPages; pIdx++) {
         const pageOps = [...pages[pIdx]];
@@ -3640,7 +3788,7 @@ export function buildA4InvoicePdfBytes(preBill: PreBillData): Uint8Array {
         const contentObjNum = objects.length + 2;
         pageRefs.push(`${pageObjNum} 0 R`);
         objects.push(
-            `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W.toFixed(2)} ${PAGE_H.toFixed(2)}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> >> /Contents ${contentObjNum} 0 R >>`,
+            `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W.toFixed(2)} ${PAGE_H.toFixed(2)}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >>${xObjectDict} >> /Contents ${contentObjNum} 0 R >>`,
         );
         objects.push(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
     }
@@ -3717,19 +3865,22 @@ export function printA4InvoiceWeb(preBill: PreBillData): void {
     }
 
     // 2. Direct client-side binary PDF Blob download (Desktop, iOS, Offline mode)
-    const pdfBytes = buildA4InvoicePdfBytes(preBill);
-    const blob = new Blob([pdfBytes], { type: 'application/pdf' });
-    const blobUrl = URL.createObjectURL(blob);
+    void (async () => {
+        const imageMap = await preparePreBillImages(preBill.items);
+        const pdfBytes = buildA4InvoicePdfBytes(preBill, imageMap);
+        const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+        const blobUrl = URL.createObjectURL(blob);
 
-    const a = document.createElement('a');
-    a.href = blobUrl;
-    a.download = fileName;
-    a.style.display = 'none';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = fileName;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
 
-    window.setTimeout(() => {
-        URL.revokeObjectURL(blobUrl);
-    }, 10000);
+        window.setTimeout(() => {
+            URL.revokeObjectURL(blobUrl);
+        }, 10000);
+    })();
 }

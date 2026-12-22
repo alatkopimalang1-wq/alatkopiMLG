@@ -42,8 +42,32 @@ class PosInvoicePdfGenerator
         $contentWidth = self::PAGE_WIDTH - ($marginX * 2); // 511.28
         $rightX = self::PAGE_WIDTH - $marginX; // 553.28
 
+        // Preload unique product images as 96x96 baseline JPEGs
+        $imageMap = [];
+        $pdfImageNames = [];
+        $orderedImages = [];
+        $imgIdx = 1;
+        foreach ($items as $item) {
+            $imgUrl = trim((string) ($item['image'] ?? ''));
+            if ($imgUrl === '' || isset($imageMap[$imgUrl])) {
+                continue;
+            }
+            $jpegData = self::loadImageAsJpegData($imgUrl, 96);
+            if ($jpegData !== null) {
+                $imName = 'Im'.$imgIdx++;
+                $imageMap[$imgUrl] = $jpegData;
+                $pdfImageNames[$imgUrl] = $imName;
+                $orderedImages[] = ['name' => $imName, 'data' => $jpegData];
+            }
+        }
+        $hasAnyImage = ! empty($orderedImages);
+        $imgSize = 26.0;
+        $imgX = $marginX + 32;
+
         // Columns X coordinates
-        $colDescX = $marginX + 34;
+        $colDescX = $hasAnyImage ? ($marginX + 66) : ($marginX + 34);
+        $descWrapChars = $hasAnyImage ? 38 : 44;
+        $subWrapChars = $hasAnyImage ? 42 : 48;
         $colPriceRight = $rightX - 155;
         $colQtyCenter = $rightX - 110;
         $colSubRight = $rightX - 4;
@@ -179,17 +203,37 @@ class PosInvoicePdfGenerator
             $qty = (int) ($item['quantity'] ?? 1);
             $itemSub = (float) ($item['subtotal'] ?? ($price * $qty));
 
-            $prodLines = self::wrapText($prodName, 44);
-            $varLines = $varLabel !== '' ? self::wrapText('Varian: '.$varLabel, 48) : [];
+            $prodLines = self::wrapText($prodName, $descWrapChars);
+            $varLines = $varLabel !== '' ? self::wrapText('Varian: '.$varLabel, $subWrapChars) : [];
             $noteLines = (! empty($item['custom_notes']) && ! preg_match('/^Bundling:/i', (string) $item['custom_notes']))
-                ? self::wrapText((string) $item['custom_notes'], 54)
+                ? self::wrapText((string) $item['custom_notes'], $subWrapChars + 4)
                 : [];
 
             $estimatedTextH = 14 + (count($prodLines) * 12) + (count($varLines) * 11) + (count($noteLines) * 10);
-            $rowH = max(30, $estimatedTextH + 4);
+            $rowH = max($hasAnyImage ? 38 : 30, $estimatedTextH + 4);
 
             if ($rowY + $rowH > $pageBottomLimit) {
                 $rowY = $startContinuationPage(true);
+            }
+
+            if ($hasAnyImage) {
+                $imgTopY = $rowY + 6;
+                $imgUrl = trim((string) ($item['image'] ?? ''));
+                $imName = $pdfImageNames[$imgUrl] ?? null;
+                if ($imName !== null) {
+                    $pdfImgY = self::PAGE_HEIGHT - ($imgTopY + $imgSize);
+                    $ops[] = sprintf(
+                        'q %.2f 0 0 %.2f %.2f %.2f cm /%s Do Q',
+                        $imgSize,
+                        $imgSize,
+                        $imgX,
+                        $pdfImgY,
+                        $imName
+                    );
+                    $ops[] = self::rect($imgX, $imgTopY, $imgSize, $imgSize, null, [0.898, 0.906, 0.922], 0.6);
+                } else {
+                    $ops[] = self::rect($imgX, $imgTopY, $imgSize, $imgSize, [0.960, 0.965, 0.970], [0.898, 0.906, 0.922], 0.5);
+                }
             }
 
             $descY = $rowY + 14;
@@ -325,7 +369,79 @@ class PosInvoicePdfGenerator
             $streams[] = implode("\n", $pageOps);
         }
 
-        return self::compilePdfDocument($streams);
+        return self::compilePdfDocument($streams, $orderedImages);
+    }
+
+    /**
+     * Load a local or relative product image and convert to a square baseline JPEG for PDF XObject embedding.
+     *
+     * @return array{bytes:string,width:int,height:int}|null
+     */
+    private static function loadImageAsJpegData(string $imageUrl, int $size = 96): ?array
+    {
+        if (! extension_loaded('gd')) {
+            return null;
+        }
+
+        $pathOnly = parse_url($imageUrl, PHP_URL_PATH);
+        if (! is_string($pathOnly) || $pathOnly === '') {
+            return null;
+        }
+
+        $relative = ltrim($pathOnly, '/');
+        $fullPath = public_path($relative);
+        if (! is_file($fullPath) && str_starts_with($relative, 'storage/')) {
+            $fullPath = storage_path('app/public/'.substr($relative, strlen('storage/')));
+        }
+        if (! is_file($fullPath)) {
+            return null;
+        }
+
+        $raw = @file_get_contents($fullPath);
+        if (! is_string($raw) || $raw === '') {
+            return null;
+        }
+
+        $src = @imagecreatefromstring($raw);
+        if ($src === false) {
+            return null;
+        }
+
+        $srcW = imagesx($src);
+        $srcH = imagesy($src);
+        if ($srcW <= 0 || $srcH <= 0) {
+            return null;
+        }
+
+        $dst = imagecreatetruecolor($size, $size);
+        if ($dst === false) {
+            return null;
+        }
+
+        $white = imagecolorallocate($dst, 255, 255, 255);
+        imagefill($dst, 0, 0, $white);
+
+        $scale = max($size / $srcW, $size / $srcH);
+        $cropW = (int) round($size / $scale);
+        $cropH = (int) round($size / $scale);
+        $srcX = max(0, (int) floor(($srcW - $cropW) / 2));
+        $srcY = max(0, (int) floor(($srcH - $cropH) / 2));
+
+        imagecopyresampled($dst, $src, 0, 0, $srcX, $srcY, $size, $size, $cropW, $cropH);
+
+        ob_start();
+        imagejpeg($dst, null, 82);
+        $jpegBytes = ob_get_clean();
+
+        if (! is_string($jpegBytes) || $jpegBytes === '') {
+            return null;
+        }
+
+        return [
+            'bytes' => $jpegBytes,
+            'width' => $size,
+            'height' => $size,
+        ];
     }
 
     private static function formatRp(float $amount): string
@@ -493,8 +609,9 @@ class PosInvoicePdfGenerator
 
     /**
      * @param  array<int, string>  $streams
+     * @param  array<int, array{name:string,data:array{bytes:string,width:int,height:int}}>  $xObjects
      */
-    private static function compilePdfDocument(array $streams): string
+    private static function compilePdfDocument(array $streams, array $xObjects = []): string
     {
         $objects = [];
         $objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
@@ -507,15 +624,31 @@ class PosInvoicePdfGenerator
         $pageRefs = [];
         $nextId = 7;
 
+        $xObjectRefs = [];
+        foreach ($xObjects as $imgEntry) {
+            $imgId = $nextId++;
+            $imgData = $imgEntry['data'];
+            $xObjectRefs[] = '/'.$imgEntry['name'].' '.$imgId.' 0 R';
+            $objects[$imgId] = sprintf(
+                "<< /Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length %d >>\nstream\n%s\nendstream",
+                $imgData['width'],
+                $imgData['height'],
+                strlen($imgData['bytes']),
+                $imgData['bytes']
+            );
+        }
+        $xObjectDict = ! empty($xObjectRefs) ? ' /XObject << '.implode(' ', $xObjectRefs).' >>' : '';
+
         foreach ($streams as $stream) {
             $pageId = $nextId++;
             $contentId = $nextId++;
 
             $pageRefs[] = "{$pageId} 0 R";
             $objects[$pageId] = sprintf(
-                '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2f %.2f] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> >> /Contents %d 0 R >>',
+                '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2f %.2f] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >>%s >> /Contents %d 0 R >>',
                 self::PAGE_WIDTH,
                 self::PAGE_HEIGHT,
+                $xObjectDict,
                 $contentId
             );
             $objects[$contentId] = "<< /Length ".strlen($stream)." >>\nstream\n{$stream}\nendstream";

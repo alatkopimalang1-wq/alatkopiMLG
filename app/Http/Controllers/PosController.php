@@ -2208,6 +2208,7 @@ class PosController extends Controller
                         'id' => $idx + 1,
                         'product_name' => $it['product_name'] ?? 'Item Kopi',
                         'variant_label' => $it['variant_label'] ?? 'Standar',
+                        'image' => $it['image'] ?? null,
                         'price' => $price,
                         'quantity' => $qty,
                         'discount_amount' => $disc,

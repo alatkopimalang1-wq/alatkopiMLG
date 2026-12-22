@@ -3257,6 +3257,7 @@ function PosContent({
             items: cart.map((i) => ({
                 product_name: i.product_name,
                 variant_label: i.variant_label,
+                image: i.image,
                 price: i.price,
                 quantity: i.quantity,
                 subtotal: i.price * i.quantity - (i.discount_amount || 0),
@@ -3431,6 +3432,7 @@ function PosContent({
                     items: cart.map((i, idx) => ({
                         product_name: i.product_name,
                         variant_label: i.variant_label,
+                        image: i.image,
                         price: i.price,
                         quantity: i.quantity,
                         subtotal:
@@ -5042,6 +5044,7 @@ function PosContent({
             items: cart.map((item) => ({
                 product_name: item.product_name,
                 variant_label: item.variant_label,
+                image: item.image,
                 price: item.price,
                 quantity: item.quantity,
                 subtotal:

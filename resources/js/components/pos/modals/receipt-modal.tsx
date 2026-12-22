@@ -173,6 +173,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
                                     items: receipt.items.map((i) => ({
                                         product_name: i.product_name,
                                         variant_label: i.variant_label,
+                                        image: i.image,
                                         quantity: i.quantity,
                                         price: i.price,
                                         subtotal: i.subtotal,

@@ -18,6 +18,7 @@ interface PosInvoiceItem {
     id: number;
     product_name: string;
     variant_label: string;
+    image?: string | null;
     price: number;
     quantity: number;
     discount_amount?: number;
@@ -285,19 +286,30 @@ export default function PosDigitalInvoicePage({
                                         {index + 1}
                                     </td>
                                     <td className="py-3">
-                                        <div className="text-sm font-bold text-stone-900">
-                                            {item.product_name}
+                                        <div className="flex items-center gap-3">
+                                            {item.image && (
+                                                <img
+                                                    src={item.image}
+                                                    alt={item.product_name}
+                                                    className="h-11 w-11 shrink-0 rounded-lg border border-stone-200 bg-white object-cover"
+                                                />
+                                            )}
+                                            <div>
+                                                <div className="text-sm font-bold text-stone-900">
+                                                    {item.product_name}
+                                                </div>
+                                                {formatVariantLabel(item.variant_label) && (
+                                                    <div className="text-[11px] font-medium text-stone-500">
+                                                        Varian: {formatVariantLabel(item.variant_label)}
+                                                    </div>
+                                                )}
+                                                {Array.isArray(item.serial_numbers) && item.serial_numbers.length > 0 && (
+                                                    <div className="mt-0.5 font-mono text-[11px] font-semibold text-emerald-700">
+                                                        S/N Garansi: {item.serial_numbers.join(', ')}
+                                                    </div>
+                                                )}
+                                            </div>
                                         </div>
-                                        {formatVariantLabel(item.variant_label) && (
-                                            <div className="text-[11px] font-medium text-stone-500">
-                                                Varian: {formatVariantLabel(item.variant_label)}
-                                            </div>
-                                        )}
-                                        {Array.isArray(item.serial_numbers) && item.serial_numbers.length > 0 && (
-                                            <div className="mt-0.5 font-mono text-[11px] font-semibold text-emerald-700">
-                                                S/N Garansi: {item.serial_numbers.join(', ')}
-                                            </div>
-                                        )}
                                     </td>
                                     <td className="py-3 text-right font-medium text-stone-700">
                                         Rp {formatRp(item.price)}
