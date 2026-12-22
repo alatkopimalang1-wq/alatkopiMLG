@@ -3268,7 +3268,7 @@ class PosController extends Controller
             - (float) (clone $exchangeQuery)->where('direction', PosMoneyExchange::DIRECTION_TUNAI_TO_QRIS)->sum('amount');
 
         $expectedCash = $cashSales + $cashIn - $cashOut - $cashTaken + $exchangeNet;
-        $expectedNonCash = max(0.0, $nonCashSales - $exchangeNet);
+        $expectedNonCash = max(0.0, $nonCashSales - $exchangeNet + $cashTaken);
 
         return [
             'closing_date' => $dateStr,

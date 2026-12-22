@@ -35,14 +35,14 @@ export const CashWithdrawalModal: React.FC<CashWithdrawalModalProps> = ({
 }) => {
     const [amount, setAmount] = useState<string>('');
     const [description, setDescription] = useState<string>(
-        'Pengambilan tunai sebagian dari laci',
+        'Setor tunai sebagian dari laci ke rekening',
     );
     const [date, setDate] = useState<string>(defaultDate);
 
     useEffect(() => {
         if (isOpen) {
             setAmount('');
-            setDescription('Pengambilan tunai sebagian dari laci');
+            setDescription('Setor tunai sebagian dari laci ke rekening');
             setDate(defaultDate);
         }
     }, [isOpen, defaultDate]);
@@ -83,8 +83,9 @@ export const CashWithdrawalModal: React.FC<CashWithdrawalModalProps> = ({
                                 Pengambilan Tunai Sebagian (Laci Harian)
                             </h3>
                             <p className="text-[11px] text-stone-500 dark:text-stone-400">
-                                Ambil sebagian uang tunai dari laci; sisa saldo
-                                laci otomatis disesuaikan
+                                Ambil sebagian uang tunai dari laci untuk masuk
+                                ke kas rekening non-tunai; sisa saldo laci
+                                otomatis disesuaikan
                             </p>
                         </div>
                     </div>

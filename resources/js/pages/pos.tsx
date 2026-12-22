@@ -4729,6 +4729,8 @@ function PosContent({
             <div class="row bold"><span>Tunai Aktual (Laci)</span><span>Rp ${fmt(rec.actual_cash)}</span></div>
             <div class="row"><span>Selisih Tunai</span><span>${diffLabel(rec.cash_difference)}</span></div>
             <div class="hr"></div>
+            <div class="row"><span>Penjualan Non-Tunai</span><span>Rp ${fmt(rec.system_non_cash_sales)}</span></div>
+            ${rec.system_cash_taken > 0 ? `<div class="row"><span>Setor Tunai ke Rekening</span><span>+Rp ${fmt(rec.system_cash_taken)}</span></div>` : ''}
             <div class="row bold"><span>Non-Tunai Sistem</span><span>Rp ${fmt(rec.system_expected_non_cash)}</span></div>
             <div class="row bold"><span>Non-Tunai Aktual</span><span>Rp ${fmt(rec.actual_non_cash)}</span></div>
             <div class="row"><span>Selisih Non-Tunai</span><span>${diffLabel(rec.non_cash_difference)}</span></div>

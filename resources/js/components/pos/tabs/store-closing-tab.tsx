@@ -181,11 +181,17 @@ export const StoreClosingTab: React.FC<StoreClosingTabProps> = ({
 
                 <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-3.5 shadow-xs dark:border-blue-900/60 dark:bg-stone-900">
                     <span className="text-[11px] font-bold text-blue-700 dark:text-blue-400">
-                        Total Non-Tunai (Sistem)
+                        Total Non-Tunai / Rekening (Sistem)
                     </span>
                     <div className="mt-1 text-lg font-black text-blue-800 sm:text-xl dark:text-blue-300">
                         Rp {formatRp(expectedNonCash)}
                     </div>
+                    {(recap?.system_cash_taken ?? 0) > 0 && (
+                        <p className="mt-0.5 text-[10px] font-medium text-blue-700 dark:text-blue-300">
+                            Termasuk setor tunai laci +Rp{' '}
+                            {formatRp(recap?.system_cash_taken ?? 0)}
+                        </p>
+                    )}
                 </div>
 
                 <div className="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-3.5 shadow-xs dark:border-indigo-900/60 dark:bg-stone-900">
@@ -236,7 +242,7 @@ export const StoreClosingTab: React.FC<StoreClosingTabProps> = ({
                         </div>
                         <div className="flex justify-between">
                             <span className="text-stone-600 dark:text-stone-300">
-                                Pengambilan Tunai Sebagian (-)
+                                Pengambilan Tunai ke Rekening (-)
                             </span>
                             <span className="font-bold text-indigo-600 dark:text-indigo-400">
                                 -Rp {formatRp(recap?.system_cash_taken ?? 0)}
@@ -262,8 +268,18 @@ export const StoreClosingTab: React.FC<StoreClosingTabProps> = ({
                     <div className="space-y-2">
                         <div className="flex items-center gap-1.5 text-xs font-bold text-stone-700 dark:text-stone-200">
                             <CreditCard className="h-3.5 w-3.5 text-blue-600" />
-                            <span>Rincian Metode Pembayaran</span>
+                            <span>Rincian Metode Pembayaran &amp; Kas Rekening</span>
                         </div>
+                        {(recap?.system_cash_taken ?? 0) > 0 && (
+                            <div className="flex items-center justify-between rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs dark:border-indigo-900/60 dark:bg-indigo-950/30">
+                                <span className="font-bold text-indigo-800 dark:text-indigo-300">
+                                    Setor dari Tunai Laci ke Rekening (+)
+                                </span>
+                                <span className="font-bold text-indigo-800 dark:text-indigo-300">
+                                    +Rp {formatRp(recap?.system_cash_taken ?? 0)}
+                                </span>
+                            </div>
+                        )}
                         {(recap?.payment_breakdown ?? []).length === 0 ? (
                             <p className="rounded-xl border border-dashed border-stone-200 py-4 text-center text-xs text-stone-400 dark:border-stone-700">
                                 Belum ada transaksi lunas pada tanggal ini.
