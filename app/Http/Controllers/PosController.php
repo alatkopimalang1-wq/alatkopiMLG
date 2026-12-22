@@ -216,7 +216,6 @@ class PosController extends Controller
 
         $userId = auth()->id();
         $heldOrders = PosHeldOrder::holding()
-            ->when($userId, fn ($q) => $q->where('user_id', $userId))
             ->with('user')
             ->get()
             ->map(fn (PosHeldOrder $h) => [
@@ -1979,9 +1978,7 @@ class PosController extends Controller
      */
     public function getQueue(): JsonResponse
     {
-        $userId = auth()->id();
         $held = PosHeldOrder::holding()
-            ->when($userId, fn ($q) => $q->where('user_id', $userId))
             ->with('user')
             ->get()
             ->map(fn (PosHeldOrder $h) => [
@@ -2078,9 +2075,7 @@ class PosController extends Controller
                 'held_at' => now()->format('H:i'),
                 'cashier_name' => auth()->user()?->name ?? 'Kasir',
             ],
-            'queue_count' => PosHeldOrder::where('status', 'holding')
-                ->when(auth()->id(), fn ($q, $uid) => $q->where('user_id', $uid))
-                ->count(),
+            'queue_count' => PosHeldOrder::where('status', 'holding')->count(),
         ]);
     }
 
@@ -2089,22 +2084,13 @@ class PosController extends Controller
      */
     public function destroyQueue(int $id): JsonResponse
     {
-        $userId = auth()->id();
-        $user = auth()->user();
-
-        $query = PosHeldOrder::where('id', $id);
-        if ($user && ! $user->isAdmin() && ! $user->isOwner()) {
-            $query->where('user_id', $userId);
-        }
-        $held = $query->firstOrFail();
+        $held = PosHeldOrder::where('id', $id)->firstOrFail();
         $held->delete();
 
         return response()->json([
             'success' => true,
             'message' => 'Pesanan di antrian berhasil dihapus.',
-            'queue_count' => PosHeldOrder::where('status', 'holding')
-                ->when($userId, fn ($q, $uid) => $q->where('user_id', $uid))
-                ->count(),
+            'queue_count' => PosHeldOrder::where('status', 'holding')->count(),
         ]);
     }
 

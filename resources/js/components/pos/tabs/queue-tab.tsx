@@ -37,7 +37,8 @@ export const QueueTab: React.FC<QueueTabProps> = ({
                         </span>
                     </div>
                     <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-300">
-                        Daftar pesanan antrian yang ditahan khusus oleh akun kasir Anda ({cashierName})
+                        Daftar pesanan antrian bersama yang dapat diakses semua
+                        akun POS (menampilkan nama pembuat antrian)
                     </p>
                 </div>
 
@@ -62,7 +63,7 @@ export const QueueTab: React.FC<QueueTabProps> = ({
                         </h3>
                         <p className="mx-auto mt-1 max-w-md text-xs text-stone-500 dark:text-stone-300">
                             Saat Anda sedang melayani pelanggan yang ingin melihat produk lain, gunakan tombol{' '}
-                            <strong>"Simpan Antrian"</strong> di kasir agar pesanan tersimpan khusus di akun Anda.
+                            <strong>"Simpan Antrian"</strong> di kasir agar pesanan tersimpan di antrian bersama.
                         </p>
                     </div>
                     <button
@@ -84,12 +85,15 @@ export const QueueTab: React.FC<QueueTabProps> = ({
                                 {/* Header Card */}
                                 <div className="flex items-start justify-between gap-2 border-b border-stone-100 pb-2.5 dark:border-stone-800">
                                     <div>
-                                        <div className="flex items-center gap-2">
+                                        <div className="flex flex-wrap items-center gap-2">
                                             <span className="rounded-md bg-brand-900 px-2 py-0.5 font-mono text-[11px] font-bold text-white">
                                                 {held.queue_number || `Q-${held.id}`}
                                             </span>
+                                            <span className="rounded-md border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10.5px] font-bold text-indigo-700 dark:border-indigo-900/60 dark:bg-indigo-950/50 dark:text-indigo-300">
+                                                Dibuat oleh: {held.cashier_name || cashierName}
+                                            </span>
                                             <span className="text-xs text-stone-400 dark:text-stone-300">
-                                                Disimpan jam {held.held_at}
+                                                Jam {held.held_at}
                                             </span>
                                         </div>
                                         <h3 className="mt-1 flex items-center gap-1.5 text-base font-black text-brand-950 dark:text-white">
