@@ -165,6 +165,7 @@ export interface PaymentSettings {
     enable_debit: boolean;
     enable_bank_transfer: boolean;
     qris_instructions?: string;
+    qris_image_url?: string | null;
     bank_info?: string;
 }
 

@@ -31,6 +31,71 @@ use Inertia\Response;
 class PosController extends Controller
 {
     /**
+     * Resolve POS payment settings from Owner Dashboard (ManageGeneralSettings)
+     * so bank accounts and QRIS always follow what Owner configured.
+     *
+     * @param  array<string, mixed>|null  $settings
+     * @return array<string, mixed>
+     */
+    protected function resolveOwnerPaymentSettings(?array $settings = null): array
+    {
+        $settings ??= Setting::all()->pluck('value', 'key')->toArray();
+
+        $posPayment = is_array($settings['pos_payment_settings'] ?? null)
+            ? $settings['pos_payment_settings']
+            : [];
+
+        $banks = is_array($settings['payment_banks'] ?? null) ? $settings['payment_banks'] : [];
+        $activeBankLabels = [];
+        foreach ($banks as $bank) {
+            if (! is_array($bank)) {
+                continue;
+            }
+            if (array_key_exists('is_active', $bank) && ! $bank['is_active']) {
+                continue;
+            }
+            $bankName = trim((string) ($bank['bank_name'] ?? ''));
+            $accNo = trim((string) ($bank['account_number'] ?? ''));
+            $holder = trim((string) ($bank['account_holder'] ?? ''));
+            if ($bankName !== '' && $accNo !== '') {
+                $label = "{$bankName} {$accNo}";
+                if ($holder !== '') {
+                    $label .= " a/n {$holder}";
+                }
+                $activeBankLabels[] = $label;
+            }
+        }
+
+        $ownerBankInfo = ! empty($activeBankLabels)
+            ? implode(' | ', $activeBankLabels)
+            : (string) ($posPayment['bank_info'] ?? '');
+
+        $qrisMerchant = trim((string) ($settings['payment_qris_merchant_name'] ?? 'ALAT KOPI MALANG'));
+        $qrisNmid = trim((string) ($settings['payment_qris_nmid'] ?? ''));
+        $qrisImage = $settings['payment_qris_image'] ?? null;
+        $qrisImageUrl = ! empty($qrisImage)
+            ? (str_starts_with((string) $qrisImage, 'http')
+                ? (string) $qrisImage
+                : '/storage/'.ltrim((string) $qrisImage, '/'))
+            : null;
+
+        $ownerQrisInstructions = "Scan QRIS {$qrisMerchant}"
+            .($qrisNmid !== '' ? " (NMID: {$qrisNmid})" : '');
+
+        return [
+            'enable_cash' => (bool) ($posPayment['enable_cash'] ?? true),
+            'enable_qris' => (bool) ($settings['payment_qris_enabled'] ?? ($posPayment['enable_qris'] ?? true)),
+            'enable_debit' => (bool) ($posPayment['enable_debit'] ?? true),
+            'enable_bank_transfer' => (bool) ($settings['payment_bank_enabled'] ?? ($posPayment['enable_bank_transfer'] ?? true)),
+            'qris_instructions' => $ownerQrisInstructions,
+            'qris_merchant_name' => $qrisMerchant,
+            'qris_nmid' => $qrisNmid,
+            'qris_image_url' => $qrisImageUrl,
+            'bank_info' => $ownerBankInfo,
+        ];
+    }
+
+    /**
      * Render the POS application interface.
      */
     public function index(): Response
@@ -145,15 +210,8 @@ class PosController extends Controller
             is_array($settings['pos_layout_settings'] ?? null) ? $settings['pos_layout_settings'] : []
         );
 
-        // Payment Settings
-        $paymentSettings = $settings['pos_payment_settings'] ?? [
-            'enable_cash' => true,
-            'enable_qris' => true,
-            'enable_debit' => true,
-            'enable_bank_transfer' => true,
-            'qris_instructions' => 'Tunjukkan kode QRIS Kasir Alat Kopi Malang di meja kasir.',
-            'bank_info' => 'BCA 123-456-7890 a/n Alat Kopi Malang',
-        ];
+        // Payment Settings (synced from Owner Dashboard: payment_banks & payment_qris_*)
+        $paymentSettings = $this->resolveOwnerPaymentSettings($settings);
 
         // Today's Cash Flow Summary
         $todayDate = now()->format('Y-m-d');
@@ -2245,15 +2303,8 @@ class PosController extends Controller
 
         $token = PosHeldOrder::generateInvoiceToken();
 
-        // Get payment settings
-        $paymentSettings = Setting::get('pos_payment_settings', [
-            'enable_cash' => true,
-            'enable_qris' => true,
-            'enable_debit' => true,
-            'enable_bank_transfer' => true,
-            'qris_instructions' => 'Tunjukkan kode QRIS Kasir Alat Kopi Malang di meja kasir.',
-            'bank_info' => 'BCA 123-456-7890 a/n Alat Kopi Malang',
-        ]);
+        // Get payment settings (synced from Owner Dashboard)
+        $paymentSettings = $this->resolveOwnerPaymentSettings();
 
         $heldOrder = PosHeldOrder::create([
             'user_id' => auth()->id(),
@@ -2344,10 +2395,7 @@ class PosController extends Controller
                 'email' => Setting::get('contact_email', 'halo@sanubariroastery.id'),
             ];
 
-            $paymentSettings = Setting::get('pos_payment_settings', [
-                'qris_instructions' => 'Tunjukkan kode QRIS Kasir Alat Kopi Malang di meja kasir.',
-                'bank_info' => 'BCA 123-456-7890 a/n Alat Kopi Malang',
-            ]);
+            $paymentSettings = $this->resolveOwnerPaymentSettings();
 
             $orderData = [
                 'id' => $held->id,
@@ -2366,8 +2414,9 @@ class PosController extends Controller
                 'discount_amount' => (float) $held->discount_amount,
                 'total_amount' => (float) $held->total_amount,
                 'created_at' => $held->created_at->format('d/m/Y H:i'),
-                'bank_info' => $held->payment_info['bank_info'] ?? $paymentSettings['bank_info'] ?? null,
-                'qris_instructions' => $held->payment_info['qris_instructions'] ?? $paymentSettings['qris_instructions'] ?? null,
+                'bank_info' => $paymentSettings['bank_info'] ?? $held->payment_info['bank_info'] ?? null,
+                'qris_instructions' => $paymentSettings['qris_instructions'] ?? $held->payment_info['qris_instructions'] ?? null,
+                'qris_image_url' => $paymentSettings['qris_image_url'] ?? null,
                 'items' => collect($held->items)->map(function ($it, $idx) {
                     $qty = (int) ($it['quantity'] ?? 1);
                     $price = (float) ($it['price'] ?? 0);

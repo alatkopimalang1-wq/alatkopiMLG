@@ -276,6 +276,7 @@ interface PaymentSettings {
     enable_debit: boolean;
     enable_bank_transfer: boolean;
     qris_instructions?: string;
+    qris_image_url?: string | null;
     bank_info?: string;
 }
 
@@ -335,8 +336,9 @@ const defaultPaymentSettings: PaymentSettings = {
     enable_qris: true,
     enable_debit: true,
     enable_bank_transfer: true,
-    qris_instructions: 'Tunjukkan kode QRIS Kasir Alat Kopi Malang di meja kasir.',
-    bank_info: 'BCA 123-456-7890 a/n Alat Kopi Malang',
+    qris_instructions: '',
+    qris_image_url: null,
+    bank_info: '',
 };
 
 interface CashDrawerState {

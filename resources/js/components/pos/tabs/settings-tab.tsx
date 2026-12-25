@@ -1557,6 +1557,9 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                                             }
                                             className="mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-stone-900 outline-none focus:border-brand-600 focus:bg-white dark:border-stone-700 dark:bg-stone-800 dark:text-white dark:focus:bg-stone-700"
                                         />
+                                        <p className="mt-1 text-[10.5px] text-emerald-700 dark:text-emerald-400">
+                                            Otomatis mengikuti rekening &amp; QRIS yang diatur di Dashboard Owner (Pengaturan Umum &amp; Kontak).
+                                        </p>
                                     </div>
                                 </div>
                             </div>

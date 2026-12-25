@@ -262,11 +262,19 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 )}
 
                 {paymentMethod === 'qris' && (
-                    <div className="space-y-1 rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-center dark:border-stone-700 dark:bg-stone-800/70">
-                        <QrCode className="mx-auto h-7 w-7 text-brand-700 dark:text-emerald-400" />
+                    <div className="space-y-1.5 rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-center dark:border-stone-700 dark:bg-stone-800/70">
+                        {paymentForm?.qris_image_url ? (
+                            <img
+                                src={paymentForm.qris_image_url}
+                                alt="QRIS Pembayaran"
+                                className="mx-auto h-32 w-32 rounded-lg border border-stone-200 bg-white object-contain p-1"
+                            />
+                        ) : (
+                            <QrCode className="mx-auto h-7 w-7 text-brand-700 dark:text-emerald-400" />
+                        )}
                         <p className="text-[11px] font-semibold text-stone-900 dark:text-stone-100">
                             {paymentForm?.qris_instructions ||
-                                'Tampilkan QRIS Kasir Alat Kopi Malang kepada Pelanggan'}
+                                'Tampilkan QRIS Alat Kopi Malang kepada Pelanggan'}
                         </p>
                         <p className="text-[10.5px] text-stone-500 dark:text-stone-300">
                             Total bayar:{' '}
@@ -299,8 +307,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                         <Building2 className="mx-auto h-7 w-7 text-brand-700 dark:text-emerald-400" />
                         <p className="text-[11px] font-semibold text-stone-900 dark:text-stone-100">
                             Rekening Transfer:{' '}
-                            {paymentForm?.bank_info ||
-                                'BCA 123-456-7890 a/n Alat Kopi Malang'}
+                            {paymentForm?.bank_info || '-'}
                         </p>
                         <p className="text-[10.5px] text-stone-500 dark:text-stone-300">
                             Nominal pas:{' '}
