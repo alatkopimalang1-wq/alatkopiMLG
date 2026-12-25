@@ -13,6 +13,7 @@ use App\Models\Product;
 use App\Models\Setting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -257,10 +258,11 @@ class ShopController extends Controller
                 ->where('sync_status', 'synced')
                 ->whereNotNull('marketplace_product_id')
                 ->orderByRaw("CASE WHEN marketplace_status = 'ACTIVATE' THEN 0 ELSE 1 END")
-                ->first(['marketplace_product_id']);
+                ->first(['marketplace_product_id', 'marketplace_product_name']);
 
             if ($tiktokMapping) {
-                $product->tokopedia_url = "https://shop-id.tokopedia.com/view/product/{$tiktokMapping->marketplace_product_id}?region=ID&locale=id-ID";
+                $productSlug = Str::slug($tiktokMapping->marketplace_product_name ?: $product->name ?: 'produk');
+                $product->tokopedia_url = "https://www.tokopedia.com/archive-alatkopimalang-1636511522/{$productSlug}-{$tiktokMapping->marketplace_product_id}";
             }
         }
 
