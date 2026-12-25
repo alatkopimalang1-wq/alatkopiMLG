@@ -1797,7 +1797,14 @@ class PosController extends Controller
         if ($type === 'printer') {
             Setting::set('pos_printer_settings', $validated['settings']);
         } elseif ($type === 'payment' || $type === 'payments') {
-            Setting::set('pos_payment_settings', $validated['settings']);
+            $paymentSettings = $validated['settings'];
+            if (! ($request->user()?->isOwner() ?? false)) {
+                $existing = Setting::get('pos_payment_settings', []);
+                $resolved = $this->resolveOwnerPaymentSettings();
+                $paymentSettings['qris_instructions'] = $existing['qris_instructions'] ?? $resolved['qris_instructions'];
+                $paymentSettings['bank_info'] = $existing['bank_info'] ?? $resolved['bank_info'];
+            }
+            Setting::set('pos_payment_settings', $paymentSettings);
         } elseif ($type === 'appearance' || $type === 'layout') {
             Setting::set('pos_layout_settings', $validated['settings']);
         }

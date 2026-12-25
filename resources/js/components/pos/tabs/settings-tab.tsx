@@ -1522,43 +1522,73 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
 
                                 <div className="space-y-3 border-t border-stone-100 pt-3 text-xs dark:border-stone-800">
                                     <div>
-                                        <label className="text-[11px] font-medium text-stone-500 dark:text-stone-300">
-                                            Petunjuk QRIS di Kasir:
-                                        </label>
+                                        <div className="flex items-center justify-between">
+                                            <label className="text-[11px] font-medium text-stone-500 dark:text-stone-300">
+                                                Petunjuk QRIS di Kasir:
+                                            </label>
+                                            {!isOwner && (
+                                                <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                                                    Khusus Owner
+                                                </span>
+                                            )}
+                                        </div>
                                         <input
                                             type="text"
+                                            disabled={!isOwner}
+                                            readOnly={!isOwner}
                                             value={
                                                 paymentForm.qris_instructions ||
                                                 ''
                                             }
-                                            onChange={(e) =>
+                                            onChange={(e) => {
+                                                if (!isOwner) return;
                                                 setPaymentForm((prev) => ({
                                                     ...prev,
                                                     qris_instructions:
                                                         e.target.value,
-                                                }))
-                                            }
-                                            className="mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-stone-900 outline-none focus:border-brand-600 focus:bg-white dark:border-stone-700 dark:bg-stone-800 dark:text-white dark:focus:bg-stone-700"
+                                                }));
+                                            }}
+                                            className={`mt-1 w-full rounded-xl border border-stone-200 p-2.5 text-stone-900 outline-none dark:border-stone-700 dark:text-white ${
+                                                !isOwner
+                                                    ? 'cursor-not-allowed bg-stone-100 text-stone-500 dark:bg-stone-800/50 dark:text-stone-400'
+                                                    : 'bg-stone-50 focus:border-brand-600 focus:bg-white dark:bg-stone-800 dark:focus:bg-stone-700'
+                                            }`}
                                         />
                                     </div>
 
                                     <div>
-                                        <label className="text-[11px] font-medium text-stone-500 dark:text-stone-300">
-                                            Informasi Rekening Bank:
-                                        </label>
+                                        <div className="flex items-center justify-between">
+                                            <label className="text-[11px] font-medium text-stone-500 dark:text-stone-300">
+                                                Informasi Rekening Bank:
+                                            </label>
+                                            {!isOwner && (
+                                                <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                                                    Khusus Owner
+                                                </span>
+                                            )}
+                                        </div>
                                         <input
                                             type="text"
+                                            disabled={!isOwner}
+                                            readOnly={!isOwner}
                                             value={paymentForm.bank_info || ''}
-                                            onChange={(e) =>
+                                            onChange={(e) => {
+                                                if (!isOwner) return;
                                                 setPaymentForm((prev) => ({
                                                     ...prev,
                                                     bank_info: e.target.value,
-                                                }))
-                                            }
-                                            className="mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-stone-900 outline-none focus:border-brand-600 focus:bg-white dark:border-stone-700 dark:bg-stone-800 dark:text-white dark:focus:bg-stone-700"
+                                                }));
+                                            }}
+                                            className={`mt-1 w-full rounded-xl border border-stone-200 p-2.5 text-stone-900 outline-none dark:border-stone-700 dark:text-white ${
+                                                !isOwner
+                                                    ? 'cursor-not-allowed bg-stone-100 text-stone-500 dark:bg-stone-800/50 dark:text-stone-400'
+                                                    : 'bg-stone-50 focus:border-brand-600 focus:bg-white dark:bg-stone-800 dark:focus:bg-stone-700'
+                                            }`}
                                         />
                                         <p className="mt-1 text-[10.5px] text-emerald-700 dark:text-emerald-400">
-                                            Otomatis mengikuti rekening &amp; QRIS yang diatur di Dashboard Owner (Pengaturan Umum &amp; Kontak).
+                                            {isOwner
+                                                ? 'Otomatis mengikuti rekening & QRIS yang diatur di Dashboard Owner (Pengaturan Umum & Kontak).'
+                                                : 'Terkunci: hanya Owner yang dapat mengubah nomor rekening dan QRIS melalui Dashboard Owner.'}
                                         </p>
                                     </div>
                                 </div>
