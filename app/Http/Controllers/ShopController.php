@@ -260,7 +260,7 @@ class ShopController extends Controller
                 ->first(['marketplace_product_id']);
 
             if ($tiktokMapping) {
-                $product->tokopedia_url = "https://shop-id.tokopedia.com/view/product/{$tiktokMapping->marketplace_product_id}";
+                $product->tokopedia_url = "https://shop-id.tokopedia.com/view/product/{$tiktokMapping->marketplace_product_id}?region=ID&locale=id-ID";
             }
         }
 
