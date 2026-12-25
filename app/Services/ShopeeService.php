@@ -812,48 +812,61 @@ class ShopeeService
         $accessToken = (string) $this->account->access_token;
         $baseUrl = $this->getBaseUrl();
         $timeFrom = $minTimestamp;
-        $timeTo = now()->addDays(1)->timestamp;
+        $endTime = now()->timestamp;
+        if ($timeFrom >= $endTime) {
+            $timeFrom = $endTime - 3600;
+        }
 
-        $cursor = '';
         $allOrderSns = [];
         $pageSize = 50;
+        $maxWindowSeconds = 14 * 86400; // Shopee API v2 strict limit: max 15 days per request
 
-        do {
-            $timestamp = time();
-            $sign = $this->generateSignature($path, $timestamp, $accessToken, $shopId);
-            $queryParams = [
-                'partner_id' => $partnerId,
-                'timestamp' => $timestamp,
-                'access_token' => $accessToken,
-                'shop_id' => $shopId,
-                'sign' => $sign,
-                'time_range_field' => 'create_time',
-                'time_from' => $timeFrom,
-                'time_to' => $timeTo,
-                'page_size' => $pageSize,
-                'response_optional_fields' => 'order_status',
-            ];
-            if (! empty($cursor)) {
-                $queryParams['cursor'] = $cursor;
-            }
+        $chunkFrom = $timeFrom;
+        while ($chunkFrom < $endTime && count($allOrderSns) < 200) {
+            $chunkTo = min($endTime, $chunkFrom + $maxWindowSeconds);
+            $cursor = '';
 
-            $response = Http::get("{$baseUrl}{$path}?" . http_build_query($queryParams));
-            $data = $response->json();
-
-            if (! empty($data['error'])) {
-                throw new \Exception('Gagal mengambil pesanan Shopee: ' . ($data['message'] ?? $data['error']));
-            }
-
-            $orderList = $data['response']['order_list'] ?? [];
-            foreach ($orderList as $orderItem) {
-                if (! empty($orderItem['order_sn'])) {
-                    $allOrderSns[] = (string) $orderItem['order_sn'];
+            do {
+                $timestamp = time();
+                $sign = $this->generateSignature($path, $timestamp, $accessToken, $shopId);
+                $queryParams = [
+                    'partner_id' => $partnerId,
+                    'timestamp' => $timestamp,
+                    'access_token' => $accessToken,
+                    'shop_id' => $shopId,
+                    'sign' => $sign,
+                    'time_range_field' => 'create_time',
+                    'time_from' => $chunkFrom,
+                    'time_to' => $chunkTo,
+                    'page_size' => $pageSize,
+                    'response_optional_fields' => 'order_status',
+                ];
+                if (! empty($cursor)) {
+                    $queryParams['cursor'] = $cursor;
                 }
-            }
 
-            $hasMore = (bool) ($data['response']['more'] ?? false);
-            $cursor = (string) ($data['response']['next_cursor'] ?? '');
-        } while ($hasMore && count($allOrderSns) < 200 && ! empty($cursor));
+                $response = Http::get("{$baseUrl}{$path}?" . http_build_query($queryParams));
+                $data = $response->json();
+
+                if (! empty($data['error'])) {
+                    throw new \Exception('Gagal mengambil pesanan Shopee: ' . ($data['message'] ?? $data['error']));
+                }
+
+                $orderList = $data['response']['order_list'] ?? [];
+                foreach ($orderList as $orderItem) {
+                    if (! empty($orderItem['order_sn'])) {
+                        $allOrderSns[] = (string) $orderItem['order_sn'];
+                    }
+                }
+
+                $hasMore = (bool) ($data['response']['more'] ?? false);
+                $cursor = (string) ($data['response']['next_cursor'] ?? '');
+            } while ($hasMore && count($allOrderSns) < 200 && ! empty($cursor));
+
+            $chunkFrom = $chunkTo;
+        }
+
+        $allOrderSns = array_values(array_unique($allOrderSns));
 
         if (empty($allOrderSns)) {
             Cache::put($cacheKey, [], now()->addMinutes(15));
