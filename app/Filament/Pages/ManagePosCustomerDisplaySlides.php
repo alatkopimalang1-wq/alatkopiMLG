@@ -83,19 +83,13 @@ class ManagePosCustomerDisplaySlides extends Page
                             ->cloneable()
                             ->itemLabel(fn (array $state): ?string => ! empty($state['title'])
                                 ? $state['title'].((isset($state['is_active']) && ! $state['is_active']) ? ' (Nonaktif)' : '')
-                                : (! empty($state['badge']) ? $state['badge'] : 'Slide Promo')
+                                : 'Slide Promo'
                             )
                             ->schema([
-                                Grid::make(3)->schema([
-                                    TextInput::make('badge')
-                                        ->label('Label Badge')
-                                        ->placeholder('Promo Spesial')
-                                        ->default('Promo Spesial'),
-                                    TextInput::make('title')
-                                        ->label('Judul Promo')
-                                        ->placeholder('Misal: Diskon Mesin Espresso 10%')
-                                        ->columnSpan(2),
-                                ]),
+                                TextInput::make('title')
+                                    ->label('Judul Promo')
+                                    ->placeholder('Misal: Diskon Mesin Espresso 10%')
+                                    ->columnSpanFull(),
                                 TextInput::make('subtitle')
                                     ->label('Subjudul / Keterangan Promo')
                                     ->placeholder('Misal: Berlaku khusus pembelian di toko hingga akhir bulan.')
@@ -146,7 +140,6 @@ class ManagePosCustomerDisplaySlides extends Page
             }
 
             $cleaned[] = [
-                'badge' => trim((string) ($item['badge'] ?? 'Promo Spesial')),
                 'title' => trim((string) ($item['title'] ?? '')),
                 'subtitle' => trim((string) ($item['subtitle'] ?? '')),
                 'image' => $img ?: null,

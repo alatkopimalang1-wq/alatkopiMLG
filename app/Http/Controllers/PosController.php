@@ -3021,7 +3021,6 @@ class PosController extends Controller
                 return [
                     'title' => (string) (is_array($s['title'] ?? null) ? ($s['title']['id'] ?? '') : ($s['title'] ?? '')),
                     'subtitle' => (string) (is_array($s['subtitle'] ?? null) ? ($s['subtitle']['id'] ?? '') : ($s['subtitle'] ?? '')),
-                    'badge' => (string) (is_array($s['badge'] ?? null) ? ($s['badge']['id'] ?? 'Promo Spesial') : ($s['badge'] ?? 'Promo Spesial')),
                     'image_url' => $img,
                 ];
             })

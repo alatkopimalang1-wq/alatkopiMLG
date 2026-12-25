@@ -8,7 +8,6 @@ import {
     Minimize2,
     QrCode,
     ShoppingBag,
-    Sparkles,
 } from 'lucide-react';
 
 export const POS_DISPLAY_CHANNEL = 'sanubari_pos_display';
@@ -48,7 +47,6 @@ export interface PosDisplayState {
 interface PromoSlide {
     title: string;
     subtitle: string;
-    badge: string;
     image_url: string | null;
 }
 
@@ -116,7 +114,6 @@ export default function PosCustomerDisplay({
                   {
                       title: store.name,
                       subtitle: store.tagline,
-                      badge: 'Selamat Datang',
                       image_url: null,
                   },
               ];
@@ -307,12 +304,6 @@ export default function PosCustomerDisplay({
                         <div className="absolute inset-0 bg-gradient-to-t from-brand-950 via-brand-950/50 to-transparent" />
 
                         <div className="relative z-10 mx-auto max-w-4xl px-8 text-center">
-                            {currentSlide.badge && (
-                                <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-accent-copper/50 bg-accent-copper/20 px-4 py-1.5 text-xs font-bold tracking-wider text-amber-200 uppercase">
-                                    <Sparkles className="h-3.5 w-3.5" />
-                                    {currentSlide.badge}
-                                </span>
-                            )}
                             <h2 className="mb-4 text-4xl leading-tight font-black text-white drop-shadow-lg sm:text-5xl">
                                 {currentSlide.title || store.name}
                             </h2>
@@ -398,11 +389,6 @@ export default function PosCustomerDisplay({
                                     )}
                                     <div className="absolute inset-0 bg-gradient-to-t from-brand-950 via-brand-950/40 to-transparent" />
                                     <div className="relative z-10 p-6">
-                                        {currentSlide.badge && (
-                                            <span className="mb-2 inline-block rounded-full bg-accent-copper px-3 py-1 text-[10px] font-bold tracking-wider text-white uppercase">
-                                                {currentSlide.badge}
-                                            </span>
-                                        )}
                                         <h3 className="text-2xl font-black text-white">
                                             {currentSlide.title || store.name}
                                         </h3>
