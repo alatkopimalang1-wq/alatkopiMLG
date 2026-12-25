@@ -70,8 +70,8 @@ class ManageGeneralSettings extends Page
             'facebook' => $settings['facebook'] ?? 'https://facebook.com/sanubariroastery',
             'x_url' => $settings['x_url'] ?? $settings['twitter'] ?? 'https://x.com/sanubariroastery',
             'tiktok' => $settings['tiktok'] ?? 'https://tiktok.com/@sanubariroastery',
-            'tokopedia' => $settings['tokopedia'] ?? 'https://www.tokopedia.com/sanubariroastery',
-            'shopee' => $settings['shopee'] ?? 'https://shopee.co.id/sanubariroastery',
+            'tokopedia' => $settings['tokopedia'] ?? 'https://tk.tokopedia.com/ZStJWH2Wg/',
+            'shopee' => $settings['shopee'] ?? 'https://shopee.co.id/alatkopimalang',
             'free_shipping_min' => $settings['free_shipping_min'] ?? 250000,
 
             // --- Opsi Ambil di Toko (Self Pick Up) ---

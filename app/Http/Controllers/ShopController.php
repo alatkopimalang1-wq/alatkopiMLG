@@ -7,6 +7,8 @@ use App\Filament\Pages\ManageEquipmentBrands;
 use App\Models\Category;
 use App\Models\EquipmentBundle;
 use App\Models\FixedBundle;
+use App\Models\MarketplaceAccount;
+use App\Models\MarketplaceProductMapping;
 use App\Models\Product;
 use App\Models\Setting;
 use Illuminate\Http\JsonResponse;
@@ -230,12 +232,44 @@ class ShopController extends Controller
             ->take(4)
             ->get();
 
+        if (blank($product->shopee_url)) {
+            $shopeeMapping = MarketplaceProductMapping::query()
+                ->where('product_id', $product->id)
+                ->where('platform', 'shopee')
+                ->where('sync_status', 'synced')
+                ->whereNotNull('marketplace_product_id')
+                ->orderByRaw("CASE WHEN marketplace_status = 'ACTIVATE' THEN 0 ELSE 1 END")
+                ->first(['marketplace_product_id']);
+
+            $shopeeShopId = $shopeeMapping
+                ? MarketplaceAccount::where('platform', 'shopee')->value('shop_id')
+                : null;
+
+            if ($shopeeMapping && $shopeeShopId) {
+                $product->shopee_url = "https://shopee.co.id/product/{$shopeeShopId}/{$shopeeMapping->marketplace_product_id}";
+            }
+        }
+
+        if (blank($product->tokopedia_url)) {
+            $tiktokMapping = MarketplaceProductMapping::query()
+                ->where('product_id', $product->id)
+                ->where('platform', 'tiktok')
+                ->where('sync_status', 'synced')
+                ->whereNotNull('marketplace_product_id')
+                ->orderByRaw("CASE WHEN marketplace_status = 'ACTIVATE' THEN 0 ELSE 1 END")
+                ->first(['marketplace_product_id']);
+
+            if ($tiktokMapping) {
+                $product->tokopedia_url = "https://shop-id.tokopedia.com/view/product/{$tiktokMapping->marketplace_product_id}";
+            }
+        }
+
         return Inertia::render('shop/show', [
             'product' => $product,
             'relatedProducts' => $relatedProducts,
             'marketplaceDefaults' => [
-                'tokopedia' => Setting::get('tokopedia', 'https://www.tokopedia.com/sanubariroastery'),
-                'shopee' => Setting::get('shopee', 'https://shopee.co.id/sanubariroastery'),
+                'tokopedia' => Setting::get('tokopedia') ?: 'https://tk.tokopedia.com/ZStJWH2Wg/',
+                'shopee' => Setting::get('shopee') ?: 'https://shopee.co.id/alatkopimalang',
             ],
         ]);
     }

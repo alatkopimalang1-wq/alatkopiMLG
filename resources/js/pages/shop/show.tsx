@@ -372,11 +372,11 @@ export default function ProductShow({
     const tokopediaUrl =
         product.tokopedia_url ||
         marketplaceDefaults?.tokopedia ||
-        'https://www.tokopedia.com/sanubariroastery';
+        'https://tk.tokopedia.com/ZStJWH2Wg/';
     const shopeeUrl =
         product.shopee_url ||
         marketplaceDefaults?.shopee ||
-        'https://shopee.co.id/sanubariroastery';
+        'https://shopee.co.id/alatkopimalang';
 
     return (
         <PublicLayout title={product.name}>
