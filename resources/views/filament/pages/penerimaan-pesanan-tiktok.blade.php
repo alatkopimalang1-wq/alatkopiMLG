@@ -3,7 +3,13 @@
         $stats = $this->stats;
         $selectedOrder = $this->selectedOrder;
     @endphp
-    <div class="space-y-4 sm:space-y-5 max-w-full overflow-x-hidden" x-data="{ copied: false }">
+    <div class="space-y-4 sm:space-y-5 max-w-full overflow-x-hidden" x-data="{ copied: false }" @if(! $this->readyToLoad) wire:init="loadOrders" @endif>
+        @if (! $this->readyToLoad)
+            <div class="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+                <div class="h-4 w-4 animate-spin rounded-full border-2 border-amber-600 border-t-transparent"></div>
+                <span>Sedang mengambil pesanan terbaru dari TikTok Shop &amp; Shopee...</span>
+            </div>
+        @endif
         {{-- Header Status Bar --}}
         <x-filament::section>
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">

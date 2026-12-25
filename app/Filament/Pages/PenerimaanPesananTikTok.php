@@ -82,13 +82,25 @@ class PenerimaanPesananTikTok extends Page
 
     public ?string $lastSyncTime = null;
 
+    public bool $readyToLoad = false;
+
     public function mount(): void
     {
         $this->lastSyncTime = now()->format('d M Y, H:i');
+        $this->readyToLoad = Cache::has(self::ENRICHED_CACHE_KEY);
+    }
+
+    public function loadOrders(): void
+    {
+        $this->readyToLoad = true;
     }
 
     public function getOrdersProperty(): array
     {
+        if (! $this->readyToLoad) {
+            return [];
+        }
+
         if ($this->memoizedOrders !== null) {
             return $this->memoizedOrders;
         }

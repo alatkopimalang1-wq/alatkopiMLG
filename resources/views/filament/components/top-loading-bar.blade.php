@@ -82,7 +82,7 @@
                 isShowing = true;
                 showTime = Date.now();
                 el.classList.add('is-visible');
-            }, 80);
+            }, 180);
         }
     };
 
@@ -106,12 +106,8 @@
         }
 
         if (isShowing) {
-            const elapsed = Date.now() - showTime;
-            const remaining = Math.max(0, 250 - elapsed);
-            hideTimer = setTimeout(() => {
-                el.classList.remove('is-visible');
-                isShowing = false;
-            }, remaining);
+            el.classList.remove('is-visible');
+            isShowing = false;
         } else {
             el.classList.remove('is-visible');
         }
@@ -119,7 +115,6 @@
 
     // Livewire SPA navigation events
     document.addEventListener('livewire:navigate', start);
-    document.addEventListener('livewire:navigating', start);
     document.addEventListener('livewire:navigated', () => done(true));
 
     // Livewire XHR requests (filters, search, saves, modals, lazy widgets)

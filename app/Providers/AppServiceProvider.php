@@ -31,6 +31,15 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
 
+        try {
+            if (\Illuminate\Support\Facades\DB::connection()->getDriverName() === 'sqlite') {
+                \Illuminate\Support\Facades\DB::statement('PRAGMA cache_size = -20000;');
+                \Illuminate\Support\Facades\DB::statement('PRAGMA temp_store = MEMORY;');
+            }
+        } catch (\Throwable) {
+            // ignore if DB not ready
+        }
+
         if (str_starts_with((string) config('app.url'), 'https://') || app()->isProduction()) {
             URL::forceScheme('https');
         }
