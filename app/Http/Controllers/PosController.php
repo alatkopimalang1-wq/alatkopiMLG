@@ -3401,8 +3401,6 @@ class PosController extends Controller
      */
     protected function buildStoreClosingRecap(string $dateStr, ?User $user): array
     {
-        $isStaffCashier = (bool) ($user && ! $user->isOwner());
-
         $ordersQuery = Order::where(function ($q) {
             $q->where('order_number', 'like', 'POS-%')->orWhere('payment_details->source', 'pos');
         })
@@ -3410,7 +3408,7 @@ class PosController extends Controller
             ->whereDate('created_at', $dateStr)
             ->with('items');
 
-        if ($isStaffCashier && $user) {
+        if ($user) {
             $ordersQuery->where(function ($q) use ($user) {
                 $q->where('user_id', $user->id)
                     ->orWhere('payment_details->cashier_id', $user->id);
@@ -3458,7 +3456,7 @@ class PosController extends Controller
         $cashTakenQuery = PosCashFlow::posOnly()->whereDate('recorded_at', $dateStr)->where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->where('category', PosCashFlow::CATEGORY_CASH_WITHDRAWAL);
         $exchangeQuery = PosMoneyExchange::whereDate('exchanged_at', $dateStr);
 
-        if ($isStaffCashier && $user) {
+        if ($user) {
             $cashInQuery->where('user_id', $user->id);
             $cashOutQuery->where('user_id', $user->id);
             $nonCashOutQuery->where('user_id', $user->id);
@@ -3513,7 +3511,7 @@ class PosController extends Controller
         $recap = $this->buildStoreClosingRecap($dateStr, $user);
 
         $closingsQuery = PosStoreClosing::with('user')->latest('closed_at')->latest('id');
-        if ($user && ! $user->isOwner()) {
+        if ($user) {
             $closingsQuery->where('user_id', $user->id);
         }
 
