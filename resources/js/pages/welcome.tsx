@@ -755,6 +755,17 @@ export default function Welcome({
                 </section>
 
                 {/* ============================================================== */}
+                {/* 1.6 BANNER 4 (Di Bawah Kategori Pilihan)                       */}
+                {/* ============================================================== */}
+                {renderPromoBanner(
+                    settings?.home_baner_4_enable,
+                    settings?.home_baner_4_image,
+                    settings?.home_baner_4_title,
+                    settings?.home_baner_4_href,
+                    'Banner 4',
+                )}
+
+                {/* ============================================================== */}
                 {/* 1.8 FLASH SALE PROMO SECTION (Match Reference Design)          */}
                 {/* ============================================================== */}
                 <FlashSaleSection
