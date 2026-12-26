@@ -91,8 +91,15 @@ class Order extends Model
      */
     public function deductStockIfNeeded(): void
     {
-        \Illuminate\Support\Facades\DB::transaction(function () {
-            $lockedOrder = static::lockForUpdate()->with('items')->find($this->id);
+        $isMarketplaceOrder = (bool) ($this->is_ecommerce || $this->isMarketplaceOrder());
+        $previousSyncing = \App\Services\MarketplaceStockSyncService::$isSyncing;
+        if ($isMarketplaceOrder) {
+            \App\Services\MarketplaceStockSyncService::$isSyncing = true;
+        }
+
+        try {
+            \Illuminate\Support\Facades\DB::transaction(function () {
+                $lockedOrder = static::lockForUpdate()->with('items')->find($this->id);
             $items = ($lockedOrder && $lockedOrder->items->isNotEmpty())
                 ? $lockedOrder->items
                 : ($this->relationLoaded('items') ? $this->items : $this->items()->get());
@@ -139,12 +146,15 @@ class Order extends Model
                 }
             }
 
-            $details['stock_deducted_at'] = now()->toIso8601String();
-            if ($lockedOrder) {
-                $lockedOrder->updateQuietly(['payment_details' => $details]);
-            }
-            $this->payment_details = $details;
-        });
+                $details['stock_deducted_at'] = now()->toIso8601String();
+                if ($lockedOrder) {
+                    $lockedOrder->updateQuietly(['payment_details' => $details]);
+                }
+                $this->payment_details = $details;
+            });
+        } finally {
+            \App\Services\MarketplaceStockSyncService::$isSyncing = $previousSyncing;
+        }
     }
 
     /**
@@ -152,8 +162,15 @@ class Order extends Model
      */
     public function restoreStockIfDeducted(): void
     {
-        \Illuminate\Support\Facades\DB::transaction(function () {
-            $lockedOrder = static::lockForUpdate()->with('items')->find($this->id);
+        $isMarketplaceOrder = (bool) ($this->is_ecommerce || $this->isMarketplaceOrder());
+        $previousSyncing = \App\Services\MarketplaceStockSyncService::$isSyncing;
+        if ($isMarketplaceOrder) {
+            \App\Services\MarketplaceStockSyncService::$isSyncing = true;
+        }
+
+        try {
+            \Illuminate\Support\Facades\DB::transaction(function () {
+                $lockedOrder = static::lockForUpdate()->with('items')->find($this->id);
             $items = ($lockedOrder && $lockedOrder->items->isNotEmpty())
                 ? $lockedOrder->items
                 : ($this->relationLoaded('items') ? $this->items : $this->items()->get());
@@ -205,12 +222,15 @@ class Order extends Model
                 }
             }
 
-            unset($details['stock_deducted_at']);
-            if ($lockedOrder) {
-                $lockedOrder->updateQuietly(['payment_details' => $details]);
-            }
-            $this->payment_details = $details;
-        });
+                unset($details['stock_deducted_at']);
+                if ($lockedOrder) {
+                    $lockedOrder->updateQuietly(['payment_details' => $details]);
+                }
+                $this->payment_details = $details;
+            });
+        } finally {
+            \App\Services\MarketplaceStockSyncService::$isSyncing = $previousSyncing;
+        }
     }
 
     /**

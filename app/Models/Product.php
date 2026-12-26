@@ -386,9 +386,9 @@ class Product extends Model
             if ($product->is_preorder && $product->stock_status !== 'out_of_stock' && ($product->wasChanged('is_preorder') || $product->wasChanged('stock_status'))) {
                 $product->variants()->where('stock_status', 'out_of_stock')->update(['stock_status' => 'pre_order']);
             }
-            if (! \App\Services\MarketplaceStockSyncService::$isSyncing && \App\Services\MarketplaceStockSyncService::isAutoSyncEnabled()) {
+            if (! \App\Services\MarketplaceStockSyncService::$isSyncing && \App\Services\MarketplaceStockSyncService::isWebsiteToMpEnabled()) {
                 if (! $product->variants()->exists() && ($product->wasChanged('stock') || $product->wasRecentlyCreated)) {
-                    \App\Services\MarketplaceStockSyncService::pushStockToMarketplacesForProduct($product);
+                    \App\Services\MarketplaceStockSyncService::queuePushForProduct($product->id);
                 }
             }
         });

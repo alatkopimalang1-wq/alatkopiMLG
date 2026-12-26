@@ -182,9 +182,9 @@ class ProductVariant extends Model
             $variant->product?->syncPricesFromVariants();
             $variant->product?->syncStockFromVariants();
 
-            if (! \App\Services\MarketplaceStockSyncService::$isSyncing && \App\Services\MarketplaceStockSyncService::isAutoSyncEnabled()) {
+            if (! \App\Services\MarketplaceStockSyncService::$isSyncing && \App\Services\MarketplaceStockSyncService::isWebsiteToMpEnabled()) {
                 if ($variant->wasChanged('stock') || $variant->wasRecentlyCreated) {
-                    \App\Services\MarketplaceStockSyncService::pushStockToMarketplacesForVariant($variant);
+                    \App\Services\MarketplaceStockSyncService::queuePushForVariant($variant->id);
                 }
             }
         });

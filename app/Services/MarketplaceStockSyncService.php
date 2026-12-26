@@ -17,6 +17,18 @@ class MarketplaceStockSyncService
      */
     public static bool $isSyncing = false;
 
+    /**
+     * Deduplicate stock push callbacks within a single request.
+     *
+     * @var array<int, bool>
+     */
+    protected static array $queuedVariantIds = [];
+
+    /**
+     * @var array<int, bool>
+     */
+    protected static array $queuedProductIds = [];
+
     public static function isAutoSyncEnabled(): bool
     {
         return (bool) Setting::get('marketplace_auto_sync_stock', false);
@@ -30,6 +42,48 @@ class MarketplaceStockSyncService
     public static function isMpToWebsiteEnabled(): bool
     {
         return static::isAutoSyncEnabled() && (bool) Setting::get('auto_sync_mp_to_website', false);
+    }
+
+    /**
+     * Queue a variant stock push to run after the HTTP response is sent (and transactions commit).
+     */
+    public static function queuePushForVariant(int $variantId): void
+    {
+        if (! static::isWebsiteToMpEnabled() || isset(static::$queuedVariantIds[$variantId])) {
+            return;
+        }
+
+        static::$queuedVariantIds[$variantId] = true;
+
+        dispatch(function () use ($variantId) {
+            unset(static::$queuedVariantIds[$variantId]);
+            $variant = ProductVariant::with('product')->find($variantId);
+            if (! $variant) {
+                return;
+            }
+            static::pushStockToMarketplacesForVariant($variant);
+        })->afterResponse();
+    }
+
+    /**
+     * Queue a product stock push to run after the HTTP response is sent (and transactions commit).
+     */
+    public static function queuePushForProduct(int $productId): void
+    {
+        if (! static::isWebsiteToMpEnabled() || isset(static::$queuedProductIds[$productId])) {
+            return;
+        }
+
+        static::$queuedProductIds[$productId] = true;
+
+        dispatch(function () use ($productId) {
+            unset(static::$queuedProductIds[$productId]);
+            $product = Product::find($productId);
+            if (! $product) {
+                return;
+            }
+            static::pushStockToMarketplacesForProduct($product);
+        })->afterResponse();
     }
 
     /**
