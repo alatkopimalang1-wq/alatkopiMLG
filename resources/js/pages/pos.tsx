@@ -5387,7 +5387,7 @@ function PosContent({
 
     return (
         <div
-            className={`${isDark ? 'dark' : ''} flex w-full max-w-full flex-col overflow-x-clip bg-[#f4f6f6] font-sans text-stone-900 antialiased transition-colors select-none dark:bg-stone-950 dark:text-stone-100 ${
+            className={`${isDark ? 'dark' : ''} flex w-full max-w-full flex-col overflow-x-clip bg-[#f4f6f6] font-sans text-stone-900 antialiased transition-colors select-text dark:bg-stone-950 dark:text-stone-100 ${
                 activeTab === 'cashier'
                     ? 'min-h-[calc(100dvh+8px)] md:fixed md:inset-0 md:h-[100dvh] md:max-h-[100dvh] md:overflow-hidden'
                     : 'min-h-[calc(100dvh+8px)]'
