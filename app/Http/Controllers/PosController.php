@@ -3031,7 +3031,7 @@ class PosController extends Controller
         return Inertia::render('pos/display', [
             'store' => [
                 'name' => $printerSettings['store_name'] ?? 'Alat Kopi Malang',
-                'tagline' => $printerSettings['tagline'] ?? 'Menyentuh Hati, Merangkai Cerita',
+                'tagline' => (string) ($printerSettings['tagline'] ?? ''),
                 'address' => $printerSettings['address'] ?? 'Ruko Tlogomas Square Kav.34 Lowokwaru Kota Malang',
                 'phone' => $printerSettings['phone'] ?? '0821-3209-5241',
                 'instagram' => $printerSettings['instagram'] ?? '@alat_kopi_malang',
@@ -3052,8 +3052,18 @@ class PosController extends Controller
      */
     public function getDisplayState(): JsonResponse
     {
+        $printerSettings = Setting::get('pos_printer_settings', []);
+        if (is_string($printerSettings)) {
+            $printerSettings = json_decode($printerSettings, true) ?: [];
+        }
+
         return response()->json([
             'state' => Cache::get('akm_pos_display_state'),
+            'store' => [
+                'name' => $printerSettings['store_name'] ?? 'Alat Kopi Malang',
+                'tagline' => (string) ($printerSettings['tagline'] ?? ''),
+                'address' => $printerSettings['address'] ?? 'Ruko Tlogomas Square Kav.34 Lowokwaru Kota Malang',
+            ],
         ]);
     }
 

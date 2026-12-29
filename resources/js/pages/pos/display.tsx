@@ -109,6 +109,11 @@ export default function PosCustomerDisplay({
     const [slideIndex, setSlideIndex] = useState(0);
     const [now, setNow] = useState(() => new Date());
     const [isFullscreen, setIsFullscreen] = useState(false);
+    const [storeInfo, setStoreInfo] = useState(() => ({
+        name: store.name,
+        tagline: store.tagline,
+        address: store.address,
+    }));
 
     const slides: PromoSlide[] =
         promo_slides.length > 0
@@ -159,6 +164,28 @@ export default function PosCustomerDisplay({
                 });
                 if (!res.ok || isDisposed) return;
                 const json = await res.json();
+                if (json?.store && typeof json.store === 'object') {
+                    setStoreInfo((prev) => {
+                        const nextName = json.store.name || prev.name;
+                        const nextTagline =
+                            typeof json.store.tagline === 'string'
+                                ? json.store.tagline
+                                : prev.tagline;
+                        const nextAddress = json.store.address || prev.address;
+                        if (
+                            prev.name === nextName &&
+                            prev.tagline === nextTagline &&
+                            prev.address === nextAddress
+                        ) {
+                            return prev;
+                        }
+                        return {
+                            name: nextName,
+                            tagline: nextTagline,
+                            address: nextAddress,
+                        };
+                    });
+                }
                 const remote = json?.state;
                 if (
                     remote &&
@@ -233,16 +260,18 @@ export default function PosCustomerDisplay({
                 <div className="flex min-w-0 items-center gap-3">
                     <img
                         src="/brand/logo-circle.png?v=20261126"
-                        alt={store.name}
+                        alt={storeInfo.name}
                         className="h-10 w-10 shrink-0 rounded-xl border border-slate-200 bg-slate-50 object-contain p-0.5"
                     />
                     <div className="min-w-0">
                         <h1 className="truncate text-base font-extrabold tracking-tight text-slate-900 sm:text-lg">
-                            {store.name}
+                            {storeInfo.name}
                         </h1>
-                        <p className="truncate text-xs font-medium text-amber-600">
-                            {store.tagline || store.address}
-                        </p>
+                        {storeInfo.tagline && (
+                            <p className="truncate text-xs font-medium text-amber-600">
+                                {storeInfo.tagline}
+                            </p>
+                        )}
                     </div>
                 </div>
 
@@ -355,10 +384,10 @@ export default function PosCustomerDisplay({
                             </span>
 
                             <h2 className="mb-3 text-3xl font-black tracking-tight text-slate-900 sm:text-5xl">
-                                {store.name}
+                                {storeInfo.name}
                             </h2>
                             <p className="mb-8 max-w-2xl text-sm leading-relaxed text-slate-500 sm:text-base">
-                                {store.tagline}. Silakan lihat rincian pesanan dan total pembayaran Anda di layar ini saat kasir memproses transaksi.
+                                {storeInfo.tagline ? `${storeInfo.tagline}. ` : ''}Silakan lihat rincian pesanan dan total pembayaran Anda di layar ini saat kasir memproses transaksi.
                             </p>
 
                             <div className="grid w-full grid-cols-1 gap-4 text-left sm:grid-cols-3">
