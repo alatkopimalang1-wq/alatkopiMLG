@@ -164,14 +164,19 @@ export default function PosCustomerDisplay({
                 });
                 if (!res.ok || isDisposed) return;
                 const json = await res.json();
-                if (json?.store && typeof json.store === 'object') {
+                const remote = json?.state;
+                const activeStore =
+                    remote?.store && typeof remote.store === 'object'
+                        ? remote.store
+                        : json?.store;
+                if (activeStore && typeof activeStore === 'object') {
                     setStoreInfo((prev) => {
-                        const nextName = json.store.name || prev.name;
+                        const nextName = activeStore.name || prev.name;
                         const nextTagline =
-                            typeof json.store.tagline === 'string'
-                                ? json.store.tagline
+                            typeof activeStore.tagline === 'string'
+                                ? activeStore.tagline
                                 : prev.tagline;
-                        const nextAddress = json.store.address || prev.address;
+                        const nextAddress = activeStore.address || prev.address;
                         if (
                             prev.name === nextName &&
                             prev.tagline === nextTagline &&
@@ -186,7 +191,6 @@ export default function PosCustomerDisplay({
                         };
                     });
                 }
-                const remote = json?.state;
                 if (
                     remote &&
                     typeof remote === 'object' &&

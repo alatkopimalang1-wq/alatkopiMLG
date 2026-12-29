@@ -2021,6 +2021,11 @@ function PosContent({
             cashTendered: typeof cashTendered === 'number' ? cashTendered : 0,
             cashChange,
             customerName: customerName || undefined,
+            store: {
+                name: printerForm.store_name,
+                tagline: printerForm.tagline,
+                address: printerForm.address,
+            },
             completedReceipt: completedReceipt
                 ? {
                       order_number: completedReceipt.order_number,
@@ -2078,6 +2083,9 @@ function PosContent({
         isCheckoutModalOpen,
         isReceiptModalOpen,
         completedReceipt,
+        printerForm.store_name,
+        printerForm.tagline,
+        printerForm.address,
     ]);
 
     // Quick cash suggestion buttons
@@ -4335,7 +4343,26 @@ function PosContent({
                     JSON.stringify(printerForm),
                 );
             }
-            showToast('Pengaturan printer berhasil disimpan khusus untuk perangkat ini.');
+            // 2. Sinkronkan info toko & slogan struk ke server agar Customer Display ikut terupdate
+            const csrfToken =
+                (
+                    document.querySelector(
+                        'meta[name="csrf-token"]',
+                    ) as HTMLMetaElement
+                )?.content || '';
+            await fetch('/pos/settings', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify({
+                    type: 'printer',
+                    settings: printerForm,
+                }),
+            }).catch(() => {});
+            showToast('Pengaturan printer & struk berhasil disimpan.');
         } catch (err: any) {
             alert('Error menyimpan pengaturan printer: ' + err.message);
         } finally {

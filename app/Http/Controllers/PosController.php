@@ -3083,6 +3083,7 @@ class PosController extends Controller
             'cashTendered',
             'cashChange',
             'customerName',
+            'store',
             'completedReceipt',
             'updatedAt',
         ]);
