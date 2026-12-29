@@ -271,6 +271,15 @@ class OrdersTable
                         ->url(fn (Order $record) => route('orders.shipping-label', ['orderNumber' => $record->order_number]))
                         ->openUrlInNewTab(),
 
+                    // 3b. Cetak Invoice Resmi
+                    Action::make('printInvoice')
+                        ->label('Cetak Invoice')
+                        ->icon(Heroicon::DocumentText)
+                        ->color('gray')
+                        ->tooltip('Buka halaman invoice resmi siap cetak untuk pesanan ini')
+                        ->url(fn (Order $record) => route('orders.invoice', ['orderNumber' => $record->order_number]))
+                        ->openUrlInNewTab(),
+
                     // 4. Lacak Resi Live
                     Action::make('trackWaybill')
                         ->label('Lacak Resi Live')
