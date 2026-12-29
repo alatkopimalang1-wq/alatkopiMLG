@@ -144,7 +144,39 @@ export default function PosCustomerDisplay({
         };
 
         window.addEventListener('storage', onStorage);
+
+        let lastServerUpdatedAt = 0;
+        let isDisposed = false;
+
+        const pollServerState = async () => {
+            try {
+                const res = await fetch('/pos/display-state', {
+                    headers: { Accept: 'application/json' },
+                    cache: 'no-store',
+                });
+                if (!res.ok || isDisposed) return;
+                const json = await res.json();
+                const remote = json?.state;
+                if (
+                    remote &&
+                    typeof remote === 'object' &&
+                    typeof remote.updatedAt === 'number' &&
+                    remote.updatedAt > lastServerUpdatedAt
+                ) {
+                    lastServerUpdatedAt = remote.updatedAt;
+                    setState({ ...defaultDisplayState, ...remote });
+                }
+            } catch {
+                // ignore network polling errors
+            }
+        };
+
+        pollServerState();
+        const pollTimer = window.setInterval(pollServerState, 1500);
+
         return () => {
+            isDisposed = true;
+            window.clearInterval(pollTimer);
             if (channel) channel.close();
             window.removeEventListener('storage', onStorage);
         };

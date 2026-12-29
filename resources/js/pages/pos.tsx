@@ -2045,6 +2045,20 @@ function PosContent({
         } catch {
             // ignore storage/channel errors
         }
+
+        const timer = window.setTimeout(() => {
+            fetch('/pos/display-state', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify(payload),
+            }).catch(() => {});
+        }, 150);
+
+        return () => window.clearTimeout(timer);
     }, [
         cart,
         subtotal,

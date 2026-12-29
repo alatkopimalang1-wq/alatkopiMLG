@@ -182,6 +182,8 @@ Route::get('/downloads/Sanubari-POS.apk', [PosAuthController::class, 'downloadAp
 Route::get('/pos/download-pc', [PosAuthController::class, 'downloadPc'])->name('pos.download-pc');
 Route::get('/downloads/POS-AKM-Setup.exe', [PosAuthController::class, 'downloadPc'])->name('pos.download-pc.akm');
 Route::get('/downloads/Sanubari-POS-Setup.exe', [PosAuthController::class, 'downloadPc'])->name('pos.download-pc.direct');
+Route::get('/pos/display', [PosController::class, 'customerDisplay'])->name('pos.display');
+Route::get('/pos/display-state', [PosController::class, 'getDisplayState'])->name('pos.display-state');
 
 // Customer Account Portal (Akun Saya, Riwayat Pesanan, Alamat, Profil)
 Route::middleware(['auth'])->group(function () {
@@ -194,7 +196,7 @@ Route::middleware(['auth'])->group(function () {
     // POS (Point of Sale / Kasir) Routes — Hanya untuk peran Admin, Owner, dan Kasir
     Route::middleware([EnsurePosRole::class])->group(function () {
         Route::get('/pos', [PosController::class, 'index'])->name('pos.index');
-        Route::get('/pos/display', [PosController::class, 'customerDisplay'])->name('pos.display');
+        Route::post('/pos/display-state', [PosController::class, 'updateDisplayState'])->name('pos.display-state.update');
         Route::post('/pos/checkout', [PosController::class, 'checkout'])->name('pos.checkout');
         Route::get('/pos/orders', [PosController::class, 'orders'])->name('pos.orders');
         Route::post('/pos/orders/{id}/refund', [PosController::class, 'refundOrder'])->name('pos.orders.refund');

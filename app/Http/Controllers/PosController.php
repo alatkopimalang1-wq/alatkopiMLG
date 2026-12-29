@@ -3048,6 +3048,41 @@ class PosController extends Controller
     }
 
     /**
+     * Get latest POS Customer Facing Display state (allows cross-window / Electron wrapper sync).
+     */
+    public function getDisplayState(): JsonResponse
+    {
+        return response()->json([
+            'state' => Cache::get('akm_pos_display_state'),
+        ]);
+    }
+
+    /**
+     * Update POS Customer Facing Display state from authenticated POS cashier.
+     */
+    public function updateDisplayState(Request $request): JsonResponse
+    {
+        $payload = $request->only([
+            'mode',
+            'cart',
+            'subtotal',
+            'discountAmount',
+            'shippingCost',
+            'totalAmount',
+            'paymentMethod',
+            'cashTendered',
+            'cashChange',
+            'customerName',
+            'completedReceipt',
+            'updatedAt',
+        ]);
+
+        Cache::put('akm_pos_display_state', $payload, now()->addMinutes(15));
+
+        return response()->json(['success' => true]);
+    }
+
+    /**
      * List & search product serials with warranty status and claims for POS.
      */
     public function warranties(Request $request): JsonResponse
