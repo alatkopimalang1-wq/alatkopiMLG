@@ -49,7 +49,6 @@ class StaffAccess
             Pages\HalamanAwal\ManagePartnerCafes::class,                              // Kedai Pilihan
 
             // Pengaturan
-            Pages\ManagePosCustomerDisplaySlides::class,                              // Promo Slide Customer Display
             Pages\ManageGeneralSettings::class,                                       // Pengaturan Umum & Kontak
             Pages\ManageShippingSettings::class,                                      // Pengaturan Pengiriman
             Pages\ManageTikTokShopSettings::class,                                    // Integrasi TikTok Shop
