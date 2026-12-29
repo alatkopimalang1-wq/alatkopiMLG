@@ -7,6 +7,7 @@ import {
     Minus,
     Package,
     Plus,
+    Search,
     ShoppingBag,
     Sparkles,
     X,
@@ -173,6 +174,7 @@ export default function BundlingShow({
         product_name: string;
         variants: BundleSlotItemData[];
     } | null>(null);
+    const [pickerSearch, setPickerSearch] = useState('');
     const [errorMsg, setErrorMsg] = useState('');
     const [addedSuccess, setAddedSuccess] = useState(false);
 
@@ -263,6 +265,7 @@ export default function BundlingShow({
     const closePickerModal = () => {
         setActiveModalSlot(null);
         setActiveProductGroup(null);
+        setPickerSearch('');
     };
 
     const groupedModalProducts = useMemo(() => {
@@ -294,8 +297,18 @@ export default function BundlingShow({
             }
         });
 
-        return Array.from(map.values());
-    }, [activeModalSlot]);
+        const q = pickerSearch.trim().toLowerCase();
+        const groups = Array.from(map.values());
+        if (!q) return groups;
+
+        return groups.filter(
+            (group) =>
+                group.product_name.toLowerCase().includes(q) ||
+                group.variants.some((v) =>
+                    (v.variant_label || '').toLowerCase().includes(q),
+                ),
+        );
+    }, [activeModalSlot, pickerSearch]);
 
     const handleSelectOption = (
         slot: BundleSlotData,
@@ -1229,6 +1242,45 @@ export default function BundlingShow({
                                 </div>
                             </div>
                         ) : (
+                            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                                <div className="shrink-0 border-b border-gray-100 bg-gray-50/70 px-4 py-3">
+                                    <div className="relative">
+                                        <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                                        <input
+                                            type="text"
+                                            value={pickerSearch}
+                                            onChange={(e) =>
+                                                setPickerSearch(e.target.value)
+                                            }
+                                            placeholder={`Cari produk di ${activeModalSlot.title}...`}
+                                            autoFocus
+                                            className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pr-9 pl-10 text-sm text-gray-900 placeholder-gray-400 outline-none transition focus:border-brand-700 focus:ring-2 focus:ring-brand-700/15"
+                                        />
+                                        {pickerSearch && (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setPickerSearch('')
+                                                }
+                                                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                                                title="Hapus pencarian"
+                                            >
+                                                <X className="h-3.5 w-3.5" />
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                                {groupedModalProducts.length === 0 ? (
+                                    <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
+                                        <Search className="mb-2 h-8 w-8 text-gray-300" />
+                                        <p className="text-sm font-semibold text-gray-700">
+                                            Produk &ldquo;{pickerSearch}&rdquo; tidak ditemukan
+                                        </p>
+                                        <p className="mt-1 text-xs text-gray-500">
+                                            Coba kata kunci lain atau hapus pencarian.
+                                        </p>
+                                    </div>
+                                ) : (
                             <div className="grid grid-cols-3 gap-2.5 overflow-y-auto p-3.5 sm:gap-3 sm:p-4">
                                 {groupedModalProducts.map((group) => {
                                     const hasMultipleVariants =
@@ -1340,6 +1392,8 @@ export default function BundlingShow({
                                         </div>
                                     );
                                 })}
+                            </div>
+                                )}
                             </div>
                         )}
                     </div>
