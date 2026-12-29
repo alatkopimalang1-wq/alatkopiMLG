@@ -348,13 +348,20 @@ export default function PosDigitalInvoicePage({
                                                 Petunjuk Pembayaran Transfer:
                                             </span>
                                         </span>
-                                        <div className="text-stone-800">
+                                        <div className="space-y-0.5 text-stone-800">
                                             <span className="block text-[10px] text-stone-500">
                                                 Rekening Bank:
                                             </span>
-                                            <b className="font-mono text-xs text-stone-900">
-                                                {order.bank_info}
-                                            </b>
+                                            {order.bank_info
+                                                .split(' | ')
+                                                .map((line, i) => (
+                                                    <div
+                                                        key={i}
+                                                        className="font-mono text-xs font-bold text-stone-900"
+                                                    >
+                                                        {line}
+                                                    </div>
+                                                ))}
                                         </div>
                                     </div>
                                 )}
