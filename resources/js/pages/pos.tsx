@@ -2047,6 +2047,12 @@ function PosContent({
         }
 
         const timer = window.setTimeout(() => {
+            const csrfToken =
+                (
+                    document.querySelector(
+                        'meta[name="csrf-token"]',
+                    ) as HTMLMetaElement
+                )?.content || '';
             fetch('/pos/display-state', {
                 method: 'POST',
                 headers: {
