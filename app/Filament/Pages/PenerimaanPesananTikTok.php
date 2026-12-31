@@ -140,18 +140,16 @@ class PenerimaanPesananTikTok extends Page
         }
 
         // Filter: TikTok dimulai dari orderan 31/12/2026 19:16:42 (ID 588139931584726348),
-        // Shopee mulai 31/12/2026 00:00:00, dan hanya yang berstatus Menunggu Pengiriman
+        // Shopee mulai 31/12/2026 00:00:00, untuk semua status orderan marketplace
         $tiktokMinTimestamp = Carbon::parse('2026-12-31 19:16:42')->timestamp;
-        $awaitingShipmentStatuses = ['AWAITING_SHIPMENT', 'AWAITING_COLLECTION', 'READY_TO_SHIP', 'PROCESSED'];
         $orders = array_values(array_filter(
             $orders,
-            function ($o) use ($minTimestamp, $tiktokMinTimestamp, $awaitingShipmentStatuses) {
+            function ($o) use ($minTimestamp, $tiktokMinTimestamp) {
                 $platform = $o['platform'] ?? 'tiktok';
                 $cutoff = $platform === 'tiktok' ? $tiktokMinTimestamp : $minTimestamp;
 
                 return ! empty($o['create_time'])
-                    && $o['create_time'] >= $cutoff
-                    && in_array($o['status'] ?? '', $awaitingShipmentStatuses, true);
+                    && $o['create_time'] >= $cutoff;
             }
         ));
 
