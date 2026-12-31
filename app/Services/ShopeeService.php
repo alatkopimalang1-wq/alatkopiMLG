@@ -964,6 +964,7 @@ class ShopeeService
                     'READY_TO_SHIP', 'PROCESSED' => 'Siap dikirim',
                     'SHIPPED' => 'Dikirim',
                     'COMPLETED' => 'Selesai',
+                    'TO_RETURN' => 'Pengembalian',
                     'IN_CANCEL', 'CANCELLED' => 'Dibatalkan',
                     default => ucfirst(strtolower(str_replace('_', ' ', $shopeeStatus))),
                 },
@@ -971,6 +972,7 @@ class ShopeeService
                     'READY_TO_SHIP', 'PROCESSED' => 'warning',
                     'SHIPPED' => 'info',
                     'COMPLETED' => 'success',
+                    'TO_RETURN' => 'warning',
                     'IN_CANCEL', 'CANCELLED' => 'danger',
                     default => 'gray',
                 },
@@ -1122,17 +1124,28 @@ class ShopeeService
             throw new \Exception("Aksi simpan tidak dapat dijalankan karena masih ada produk di pesanan Shopee #{$orderSn} yang belum terhubung ke katalog website: {$preview}.");
         }
 
+        $existingOrder = Order::where('order_number', $orderNumber)->first();
+        $existingDetails = is_array($existingOrder?->payment_details) ? $existingOrder->payment_details : [];
+        $prevStockDeductedAt = $existingDetails['stock_deducted_at'] ?? null;
+        $prevReturnConfirmedAt = $existingDetails['return_confirmed_at'] ?? null;
+        $prevReturnConfirmedBy = $existingDetails['return_confirmed_by'] ?? null;
+
         $shopeeStatus = $shopeeOrder['order_status'] ?? 'UNPAID';
         $mappedStatus = match ($shopeeStatus) {
             'UNPAID' => 'pending',
             'READY_TO_SHIP', 'PROCESSED' => 'processing',
             'SHIPPED' => 'shipped',
             'COMPLETED' => 'completed',
+            'TO_RETURN' => $prevReturnConfirmedAt ? 'cancelled' : 'return_pending',
             'IN_CANCEL', 'CANCELLED' => 'cancelled',
             default => 'processing',
         };
 
-        $paymentStatus = in_array($shopeeStatus, ['UNPAID', 'CANCELLED']) ? 'unpaid' : 'paid';
+        $paymentStatus = match (true) {
+            $shopeeStatus === 'TO_RETURN' && $prevReturnConfirmedAt !== null => 'refunded',
+            in_array($shopeeStatus, ['UNPAID', 'CANCELLED'], true) => 'unpaid',
+            default => 'paid',
+        };
 
         $recipient = $shopeeOrder['recipient_address'] ?? [];
         $customerName = $recipient['name'] ?? $shopeeOrder['buyer_username'] ?? 'Pelanggan Shopee';
@@ -1152,8 +1165,21 @@ class ShopeeService
             ? \Carbon\Carbon::createFromTimestamp($shopeeOrder['create_time'])
             : now();
 
-        // Pertahankan penanda pemotongan stok agar sinkronisasi ulang tidak memotong stok dua kali
-        $prevStockDeductedAt = (Order::where('order_number', $orderNumber)->first()?->payment_details ?? [])['stock_deducted_at'] ?? null;
+        $paymentDetails = [
+            'source' => 'shopee',
+            'platform' => 'Shopee Open Platform',
+            'order_sn' => $orderSn,
+            'shopee_status' => $shopeeStatus,
+        ];
+        if ($prevStockDeductedAt) {
+            $paymentDetails['stock_deducted_at'] = $prevStockDeductedAt;
+        }
+        if ($prevReturnConfirmedAt) {
+            $paymentDetails['return_confirmed_at'] = $prevReturnConfirmedAt;
+        }
+        if ($prevReturnConfirmedBy) {
+            $paymentDetails['return_confirmed_by'] = $prevReturnConfirmedBy;
+        }
 
         $order = Order::updateOrCreate(
             ['order_number' => $orderNumber],
@@ -1173,18 +1199,9 @@ class ShopeeService
                 'shipping_courier' => $shopeeOrder['shipping_carrier'] ?? 'Shopee Express',
                 'tracking_number' => $shopeeOrder['tracking_number'] ?? null,
                 'created_at' => $createdAt,
-                'payment_details' => [
-                    'source' => 'shopee',
-                    'platform' => 'Shopee Open Platform',
-                    'order_sn' => $orderSn,
-                    'shopee_status' => $shopeeStatus,
-                ],
+                'payment_details' => $paymentDetails,
             ]
         );
-
-        if ($prevStockDeductedAt) {
-            $order->updateQuietly(['payment_details' => array_merge($order->payment_details ?? [], ['stock_deducted_at' => $prevStockDeductedAt])]);
-        }
 
         foreach ($itemList as $item) {
             $itemId = (string) ($item['item_id'] ?? '');

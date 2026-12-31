@@ -24,7 +24,7 @@
                         <div class="text-xs text-gray-500 dark:text-gray-400 flex flex-wrap items-center gap-x-2 gap-y-1 mt-1">
                             <span class="inline-flex items-center gap-1.5">
                                 <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
-                                <span>Mulai: <strong class="text-gray-700 dark:text-gray-300">25 Nov 2026</strong></span>
+                                <span>Mulai: <strong class="text-gray-700 dark:text-gray-300">31 Des 2026</strong></span>
                             </span>
                             <span class="hidden sm:inline text-gray-300 dark:text-gray-600">•</span>
                             <span>Sync: <strong class="text-gray-700 dark:text-gray-300">{{ $lastSyncTime ?? now()->format('H:i') }}</strong></span>
@@ -146,6 +146,7 @@
                 'in_transit' => ['label' => 'Dikirim', 'count' => $stats['in_transit']],
                 'completed' => ['label' => 'Selesai', 'count' => $stats['completed']],
                 'unpaid' => ['label' => 'Belum Bayar', 'count' => $stats['unpaid']],
+                'return' => ['label' => 'Pengembalian', 'count' => $stats['return'] ?? 0],
                 'cancelled' => ['label' => 'Dibatalkan', 'count' => $stats['cancelled']],
             ];
         @endphp

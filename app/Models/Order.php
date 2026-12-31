@@ -87,6 +87,37 @@ class Order extends Model
     }
 
     /**
+     * Konfirmasi pengembalian produk marketplace oleh admin:
+     * stok baru ditambahkan kembali ke website/POS setelah admin mengonfirmasi barang kembali.
+     */
+    public function confirmMarketplaceReturnStock(?int $confirmedByUserId = null): bool
+    {
+        $details = is_array($this->payment_details) ? $this->payment_details : [];
+        if (! empty($details['return_confirmed_at'])) {
+            return false;
+        }
+
+        if (! empty($details['stock_deducted_at'])) {
+            $this->restoreStockIfDeducted();
+            $this->refresh();
+            $details = is_array($this->payment_details) ? $this->payment_details : [];
+        }
+
+        $details['return_confirmed_at'] = now()->toIso8601String();
+        if ($confirmedByUserId) {
+            $details['return_confirmed_by'] = $confirmedByUserId;
+        }
+
+        $this->updateQuietly([
+            'status' => 'cancelled',
+            'payment_status' => 'refunded',
+            'payment_details' => $details,
+        ]);
+
+        return true;
+    }
+
+    /**
      * Deduct variant & product stock once when an order's payment is confirmed.
      */
     public function deductStockIfNeeded(): void

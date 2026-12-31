@@ -244,6 +244,7 @@ class PenerimaanPesananTikTok extends Page
             'in_transit' => 0,
             'completed' => 0,
             'unpaid' => 0,
+            'return' => 0,
             'cancelled' => 0,
             'count_all_platform' => count($allOrders),
             'count_tiktok' => count(array_filter($allOrders, fn ($o) => ($o['platform'] ?? 'tiktok') === 'tiktok')),
@@ -263,6 +264,8 @@ class PenerimaanPesananTikTok extends Page
                 $stats['completed']++;
             } elseif ($st === 'UNPAID') {
                 $stats['unpaid']++;
+            } elseif (in_array($st, ['TO_RETURN', 'RETURNED', 'RETURN_OR_REFUND'])) {
+                $stats['return']++;
             } elseif (in_array($st, ['CANCELLED', 'IN_CANCEL'])) {
                 $stats['cancelled']++;
             }
@@ -299,6 +302,9 @@ class PenerimaanPesananTikTok extends Page
                 return false;
             }
             if ($this->activeTab === 'unpaid' && $o['status'] !== 'UNPAID') {
+                return false;
+            }
+            if ($this->activeTab === 'return' && ! in_array($o['status'], ['TO_RETURN', 'RETURNED', 'RETURN_OR_REFUND'])) {
                 return false;
             }
             if ($this->activeTab === 'cancelled' && ! in_array($o['status'], ['CANCELLED', 'IN_CANCEL'])) {

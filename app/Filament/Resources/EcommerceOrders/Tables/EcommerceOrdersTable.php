@@ -87,6 +87,7 @@ class EcommerceOrdersTable
                         'processing' => 'warning',
                         'shipped' => 'info',
                         'completed' => 'success',
+                        'return_pending' => 'warning',
                         'cancelled' => 'danger',
                         default => 'gray',
                     })
@@ -95,6 +96,7 @@ class EcommerceOrdersTable
                         'processing' => 'Diproses',
                         'shipped' => 'Dikirim',
                         'completed' => 'Selesai',
+                        'return_pending' => 'Pengembalian (Menunggu Konfirmasi)',
                         'cancelled' => 'Dibatalkan',
                         default => ucfirst($state),
                     }),
@@ -169,6 +171,7 @@ class EcommerceOrdersTable
                         'processing' => 'Sedang Diproses',
                         'shipped' => 'Sedang Dikirim',
                         'completed' => 'Selesai',
+                        'return_pending' => 'Pengembalian (Menunggu Konfirmasi)',
                         'cancelled' => 'Dibatalkan',
                     ]),
 
@@ -306,6 +309,34 @@ class EcommerceOrdersTable
                                 ->body($msg)
                                 ->success()
                                 ->send();
+                        }),
+
+                    Action::make('confirmReturn')
+                        ->label('Konfirmasi Pengembalian Barang')
+                        ->icon(Heroicon::ArrowUturnLeft)
+                        ->color('success')
+                        ->requiresConfirmation()
+                        ->modalHeading('Konfirmasi Pengembalian Barang')
+                        ->modalDescription(fn (Order $record) => "Pastikan barang retur dari pesanan {$record->order_number} sudah diterima secara fisik. Stok produk akan otomatis ditambahkan kembali ke inventori website & POS.")
+                        ->visible(fn (Order $record) => (
+                            $record->status === 'return_pending'
+                            || ($record->payment_details['shopee_status'] ?? '') === 'TO_RETURN'
+                        ) && empty($record->payment_details['return_confirmed_at']))
+                        ->action(function (Order $record) {
+                            $confirmed = $record->confirmMarketplaceReturnStock(auth()->id());
+                            if ($confirmed) {
+                                Notification::make()
+                                    ->title('Pengembalian Dikonfirmasi')
+                                    ->body("Stok barang dari pesanan {$record->order_number} berhasil ditambahkan kembali ke inventori.")
+                                    ->success()
+                                    ->send();
+                            } else {
+                                Notification::make()
+                                    ->title('Sudah Dikonfirmasi')
+                                    ->body('Pengembalian untuk pesanan ini sudah pernah dikonfirmasi sebelumnya.')
+                                    ->warning()
+                                    ->send();
+                            }
                         }),
 
                     Action::make('printInvoice')
