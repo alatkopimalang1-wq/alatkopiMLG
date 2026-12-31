@@ -41,6 +41,32 @@ class PenerimaanPesananTikTok extends Page
 
         return max(0, min($days, 14));
     }
+
+    public static function shouldIncludeInboxOrder(array $order): bool
+    {
+        if (empty($order['create_time'])) {
+            return false;
+        }
+
+        $platform = $order['platform'] ?? 'tiktok';
+        $cutoff = $platform === 'tiktok'
+            ? Carbon::parse('2026-12-31 19:16:42')->timestamp
+            : self::getInboxStartTimestamp();
+        $createTime = (int) $order['create_time'];
+
+        if ($createTime < $cutoff) {
+            return false;
+        }
+
+        $nextDayTimestamp = Carbon::parse('2027-01-01 00:00:00')->timestamp;
+        if ($createTime < $nextDayTimestamp) {
+            $awaitingShipmentStatuses = ['AWAITING_SHIPMENT', 'AWAITING_COLLECTION', 'READY_TO_SHIP', 'PROCESSED'];
+
+            return in_array($order['status'] ?? '', $awaitingShipmentStatuses, true);
+        }
+
+        return true;
+    }
     protected static string|BackedEnum|null $navigationIcon = Heroicon::InboxArrowDown;
 
     protected static string|\UnitEnum|null $navigationGroup = 'Katalog & Toko';
@@ -142,31 +168,7 @@ class PenerimaanPesananTikTok extends Page
         // Filter:
         // - Hari kemarin (31 Des 2026): TikTok mulai 19:16:42, Shopee mulai 00:00:00, hanya status Menunggu Pengiriman.
         // - Mulai hari berikutnya (1 Jan 2027 00:00:00 ke depan): semua status orderan ditarik.
-        $tiktokMinTimestamp = Carbon::parse('2026-12-31 19:16:42')->timestamp;
-        $nextDayTimestamp = Carbon::parse('2027-01-01 00:00:00')->timestamp;
-        $awaitingShipmentStatuses = ['AWAITING_SHIPMENT', 'AWAITING_COLLECTION', 'READY_TO_SHIP', 'PROCESSED'];
-        $orders = array_values(array_filter(
-            $orders,
-            function ($o) use ($minTimestamp, $tiktokMinTimestamp, $nextDayTimestamp, $awaitingShipmentStatuses) {
-                if (empty($o['create_time'])) {
-                    return false;
-                }
-
-                $platform = $o['platform'] ?? 'tiktok';
-                $cutoff = $platform === 'tiktok' ? $tiktokMinTimestamp : $minTimestamp;
-                $createTime = (int) $o['create_time'];
-
-                if ($createTime < $cutoff) {
-                    return false;
-                }
-
-                if ($createTime < $nextDayTimestamp) {
-                    return in_array($o['status'] ?? '', $awaitingShipmentStatuses, true);
-                }
-
-                return true;
-            }
-        ));
+        $orders = array_values(array_filter($orders, fn ($o) => is_array($o) && self::shouldIncludeInboxOrder($o)));
 
         // Sort by create_time DESC
         usort($orders, fn ($a, $b) => ($b['create_time'] ?? 0) <=> ($a['create_time'] ?? 0));
@@ -580,17 +582,23 @@ class PenerimaanPesananTikTok extends Page
     public static function getNavigationBadge(): ?string
     {
         try {
-            $minTimestamp = self::getInboxStartTimestamp();
+            $enriched = Cache::get(self::ENRICHED_CACHE_KEY);
+            if (is_array($enriched)) {
+                $unsavedTotal = count(array_filter($enriched, fn ($o) => is_array($o) && empty($o['is_saved']) && self::shouldIncludeInboxOrder($o)));
+
+                return $unsavedTotal > 0 ? (string) $unsavedTotal : null;
+            }
+
             $unsavedTotal = 0;
 
             $ttsCached = Cache::get('tts_inbox_orders_list');
             if (is_array($ttsCached)) {
-                $unsavedTotal += count(array_filter($ttsCached, fn ($o) => empty($o['is_saved']) && (! empty($o['create_time']) && $o['create_time'] >= $minTimestamp)));
+                $unsavedTotal += count(array_filter($ttsCached, fn ($o) => is_array($o) && empty($o['is_saved']) && self::shouldIncludeInboxOrder($o)));
             }
 
             $shopeeCached = Cache::get('shopee_inbox_orders_list');
             if (is_array($shopeeCached)) {
-                $unsavedTotal += count(array_filter($shopeeCached, fn ($o) => empty($o['is_saved']) && (! empty($o['create_time']) && $o['create_time'] >= $minTimestamp)));
+                $unsavedTotal += count(array_filter($shopeeCached, fn ($o) => is_array($o) && empty($o['is_saved']) && self::shouldIncludeInboxOrder($o)));
             }
 
             return $unsavedTotal > 0 ? (string) $unsavedTotal : null;
