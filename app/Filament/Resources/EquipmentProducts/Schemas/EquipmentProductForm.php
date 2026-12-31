@@ -240,10 +240,10 @@ class EquipmentProductForm
                                         ->numeric()
                                         ->default(0)
                                         ->visible(fn (callable $get): bool => ! (bool) $get('is_preorder'))
-                                        ->disabled(fn ($livewire): bool => $livewire instanceof \App\Filament\Resources\EquipmentProducts\Pages\EditEquipmentProduct)
-                                        ->dehydrated(fn ($livewire, callable $get): bool => ! (bool) $get('is_preorder') && ! ($livewire instanceof \App\Filament\Resources\EquipmentProducts\Pages\EditEquipmentProduct))
-                                        ->helperText(fn ($livewire): ?string => $livewire instanceof \App\Filament\Resources\EquipmentProducts\Pages\EditEquipmentProduct ? 'Penambahan qty/stok hanya dapat dilakukan melalui menu Pembelian Produk.' : null)
-                                        ->required(fn ($livewire, callable $get): bool => ! (bool) $get('is_preorder') && ! ($livewire instanceof \App\Filament\Resources\EquipmentProducts\Pages\EditEquipmentProduct) && ! $get('has_variants')),
+                                        ->disabled(fn ($livewire): bool => $livewire instanceof \App\Filament\Resources\EquipmentProducts\Pages\EditEquipmentProduct && ! (auth()->user()?->isOwner() ?? false))
+                                        ->dehydrated(fn ($livewire, callable $get): bool => ! (bool) $get('is_preorder') && (! ($livewire instanceof \App\Filament\Resources\EquipmentProducts\Pages\EditEquipmentProduct) || (auth()->user()?->isOwner() ?? false)))
+                                        ->helperText(fn ($livewire): ?string => ($livewire instanceof \App\Filament\Resources\EquipmentProducts\Pages\EditEquipmentProduct && ! (auth()->user()?->isOwner() ?? false)) ? 'Penambahan qty/stok hanya dapat dilakukan melalui menu Pembelian Produk.' : null)
+                                        ->required(fn ($livewire, callable $get): bool => ! (bool) $get('is_preorder') && (! ($livewire instanceof \App\Filament\Resources\EquipmentProducts\Pages\EditEquipmentProduct) || (auth()->user()?->isOwner() ?? false)) && ! $get('has_variants')),
                                     Select::make('stock_status')
                                         ->label('Status Stok Pre-Order')
                                         ->options([
@@ -342,10 +342,10 @@ class EquipmentProductForm
                                             ->numeric()
                                             ->default(0)
                                             ->visible(fn (callable $get): bool => ! (bool) $get('../../is_preorder'))
-                                            ->disabled(fn ($livewire): bool => $livewire instanceof \App\Filament\Resources\EquipmentProducts\Pages\EditEquipmentProduct)
-                                            ->dehydrated(fn ($livewire, callable $get): bool => ! (bool) $get('../../is_preorder') && ! ($livewire instanceof \App\Filament\Resources\EquipmentProducts\Pages\EditEquipmentProduct))
-                                            ->helperText(fn ($livewire): ?string => $livewire instanceof \App\Filament\Resources\EquipmentProducts\Pages\EditEquipmentProduct ? 'Penambahan qty/stok hanya dapat dilakukan melalui menu Pembelian Produk.' : null)
-                                            ->required(fn ($livewire, callable $get): bool => ! (bool) $get('../../is_preorder') && ! ($livewire instanceof \App\Filament\Resources\EquipmentProducts\Pages\EditEquipmentProduct)),
+                                            ->disabled(fn ($livewire): bool => $livewire instanceof \App\Filament\Resources\EquipmentProducts\Pages\EditEquipmentProduct && ! (auth()->user()?->isOwner() ?? false))
+                                            ->dehydrated(fn ($livewire, callable $get): bool => ! (bool) $get('../../is_preorder') && (! ($livewire instanceof \App\Filament\Resources\EquipmentProducts\Pages\EditEquipmentProduct) || (auth()->user()?->isOwner() ?? false)))
+                                            ->helperText(fn ($livewire): ?string => ($livewire instanceof \App\Filament\Resources\EquipmentProducts\Pages\EditEquipmentProduct && ! (auth()->user()?->isOwner() ?? false)) ? 'Penambahan qty/stok hanya dapat dilakukan melalui menu Pembelian Produk.' : null)
+                                            ->required(fn ($livewire, callable $get): bool => ! (bool) $get('../../is_preorder') && (! ($livewire instanceof \App\Filament\Resources\EquipmentProducts\Pages\EditEquipmentProduct) || (auth()->user()?->isOwner() ?? false))),
                                         Select::make('stock_status')
                                             ->label('Status Stok Pre-Order')
                                             ->options([

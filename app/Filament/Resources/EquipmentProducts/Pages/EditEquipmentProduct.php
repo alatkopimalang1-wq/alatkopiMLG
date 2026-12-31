@@ -69,16 +69,18 @@ class EditEquipmentProduct extends EditRecord
         unset($data['gallery_photos'], $data['primary_gallery_photo']);
         $record = $this->getRecord();
         $existingStock = $record instanceof Product ? (int) ($record->stock ?? 0) : 0;
+        $canEditStock = (bool) (auth()->user()?->isOwner() ?? false);
 
         $data['series'] = 'alat-kopi';
         $isPreorder = (bool) ($data['is_preorder'] ?? false);
+        $resolvedStock = $canEditStock ? max(0, (int) ($data['stock'] ?? $existingStock)) : $existingStock;
         if (! $isPreorder) {
             $data['preorder_dp_percent'] = 100;
-            $data['stock_status'] = $existingStock > 0 ? 'in_stock' : 'out_of_stock';
+            $data['stock_status'] = $resolvedStock > 0 ? 'in_stock' : 'out_of_stock';
         } else {
             $data['stock_status'] = ($data['stock_status'] ?? 'pre_order') === 'out_of_stock' ? 'out_of_stock' : 'pre_order';
         }
-        $data['stock'] = $existingStock;
+        $data['stock'] = $resolvedStock;
 
         $raw = $this->form->getRawState();
         $hasVariants = (bool) ($raw['has_variants'] ?? false);
@@ -86,8 +88,14 @@ class EditEquipmentProduct extends EditRecord
         if ($hasVariants && ! empty($data['variants']) && is_array($data['variants'])) {
             $prices = [];
             foreach ($data['variants'] as $key => $v) {
-                // Prevent direct stock modification during product edit; preserve DB stock
-                unset($data['variants'][$key]['stock']);
+                if (! $canEditStock) {
+                    // Prevent direct stock modification by non-owner during product edit; preserve DB stock
+                    unset($data['variants'][$key]['stock']);
+                } elseif (! $isPreorder) {
+                    $vStock = max(0, (int) ($v['stock'] ?? 0));
+                    $data['variants'][$key]['stock'] = $vStock;
+                    $data['variants'][$key]['stock_status'] = $vStock > 0 ? 'in_stock' : 'out_of_stock';
+                }
                 if (isset($v['price']) && (float) $v['price'] > 0) {
                     $prices[] = (float) $v['price'];
                 }
