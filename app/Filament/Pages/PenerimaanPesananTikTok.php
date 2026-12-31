@@ -14,8 +14,8 @@ use Illuminate\Support\Facades\Cache;
 
 class PenerimaanPesananTikTok extends Page
 {
-    public const INBOX_START_DATE = '2026-11-25 00:00:00';
-    public const ENRICHED_CACHE_KEY = 'tts_inbox_enriched_orders_v2';
+    public const INBOX_START_DATE = '2026-12-31 00:00:00';
+    public const ENRICHED_CACHE_KEY = 'tts_inbox_enriched_orders_v3';
     public const ENRICHED_CACHE_TTL = 300; // 5 menit
 
     protected ?array $memoizedOrders = null;
@@ -139,8 +139,14 @@ class PenerimaanPesananTikTok extends Page
             $this->errorMessage = null;
         }
 
-        // Filter: Hanya pesanan masuk mulai 25 Nov 2026 (00:00:00) dan seterusnya
-        $orders = array_values(array_filter($orders, fn ($o) => ! empty($o['create_time']) && $o['create_time'] >= $minTimestamp));
+        // Filter: Hanya pesanan masuk mulai 31 Des 2026 (00:00:00) ke depan dan berstatus Menunggu Pengiriman
+        $awaitingShipmentStatuses = ['AWAITING_SHIPMENT', 'AWAITING_COLLECTION', 'READY_TO_SHIP', 'PROCESSED'];
+        $orders = array_values(array_filter(
+            $orders,
+            fn ($o) => ! empty($o['create_time'])
+                && $o['create_time'] >= $minTimestamp
+                && in_array($o['status'] ?? '', $awaitingShipmentStatuses, true)
+        ));
 
         // Sort by create_time DESC
         usort($orders, fn ($a, $b) => ($b['create_time'] ?? 0) <=> ($a['create_time'] ?? 0));
