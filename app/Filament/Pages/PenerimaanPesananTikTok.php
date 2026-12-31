@@ -139,17 +139,32 @@ class PenerimaanPesananTikTok extends Page
             $this->errorMessage = null;
         }
 
-        // Filter: TikTok dimulai dari orderan 31/12/2026 19:16:42 (ID 588139931584726348),
-        // Shopee mulai 31/12/2026 00:00:00, untuk semua status orderan marketplace
+        // Filter:
+        // - Hari kemarin (31 Des 2026): TikTok mulai 19:16:42, Shopee mulai 00:00:00, hanya status Menunggu Pengiriman.
+        // - Mulai hari berikutnya (1 Jan 2027 00:00:00 ke depan): semua status orderan ditarik.
         $tiktokMinTimestamp = Carbon::parse('2026-12-31 19:16:42')->timestamp;
+        $nextDayTimestamp = Carbon::parse('2027-01-01 00:00:00')->timestamp;
+        $awaitingShipmentStatuses = ['AWAITING_SHIPMENT', 'AWAITING_COLLECTION', 'READY_TO_SHIP', 'PROCESSED'];
         $orders = array_values(array_filter(
             $orders,
-            function ($o) use ($minTimestamp, $tiktokMinTimestamp) {
+            function ($o) use ($minTimestamp, $tiktokMinTimestamp, $nextDayTimestamp, $awaitingShipmentStatuses) {
+                if (empty($o['create_time'])) {
+                    return false;
+                }
+
                 $platform = $o['platform'] ?? 'tiktok';
                 $cutoff = $platform === 'tiktok' ? $tiktokMinTimestamp : $minTimestamp;
+                $createTime = (int) $o['create_time'];
 
-                return ! empty($o['create_time'])
-                    && $o['create_time'] >= $cutoff;
+                if ($createTime < $cutoff) {
+                    return false;
+                }
+
+                if ($createTime < $nextDayTimestamp) {
+                    return in_array($o['status'] ?? '', $awaitingShipmentStatuses, true);
+                }
+
+                return true;
             }
         ));
 
