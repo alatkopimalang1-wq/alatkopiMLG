@@ -346,6 +346,20 @@ class Order extends Model
 
     public function getPaymentMethodLabelAttribute(): string
     {
+        if ($this->payment_method === 'split') {
+            $split = is_array($this->payment_details['split_payment'] ?? null)
+                ? $this->payment_details['split_payment']
+                : [];
+            $nonCashLabel = match ($split['non_cash_method'] ?? null) {
+                'qris' => 'QRIS',
+                'debit' => 'Debit / EDC',
+                'bank_transfer' => 'Transfer Bank',
+                default => 'Non-Tunai',
+            };
+
+            return "Split (Tunai + {$nonCashLabel})";
+        }
+
         return match ($this->payment_method) {
             'qris' => 'QRIS Toko Resmi (Instan)',
             'bank_transfer' => 'Transfer Bank ('.strtoupper((string) ($this->payment_channel ?? 'BCA')).')',
@@ -354,6 +368,46 @@ class Order extends Model
             'debit' => 'Kartu Debit / EDC',
             default => ucfirst((string) $this->payment_method),
         };
+    }
+
+    /**
+     * Return the cash and non-cash portions for this order (supports split payment).
+     *
+     * @return array{cash: float, non_cash: float, non_cash_method: ?string}
+     */
+    public function getCashAndNonCashAmounts(): array
+    {
+        $total = max(0.0, (float) ($this->total_amount ?? 0));
+        $method = strtolower(trim((string) ($this->payment_method ?? '')));
+
+        if ($method === 'split') {
+            $split = is_array($this->payment_details['split_payment'] ?? null)
+                ? $this->payment_details['split_payment']
+                : [];
+            $cash = max(0.0, min($total, (float) ($split['cash_amount'] ?? 0)));
+            $nonCash = max(0.0, (float) ($split['non_cash_amount'] ?? ($total - $cash)));
+            $nonCashMethod = isset($split['non_cash_method']) ? (string) $split['non_cash_method'] : 'qris';
+
+            return [
+                'cash' => $cash,
+                'non_cash' => $nonCash,
+                'non_cash_method' => $nonCashMethod,
+            ];
+        }
+
+        if (in_array($method, ['cash', 'tunai'], true)) {
+            return [
+                'cash' => $total,
+                'non_cash' => 0.0,
+                'non_cash_method' => null,
+            ];
+        }
+
+        return [
+            'cash' => 0.0,
+            'non_cash' => $total,
+            'non_cash_method' => $method ?: 'qris',
+        ];
     }
 
     public function getPaymentStatusLabelAttribute(): string

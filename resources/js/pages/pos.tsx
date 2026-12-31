@@ -709,9 +709,11 @@ export interface OfflineOrder {
     shipping_cost?: number;
     shipping_courier?: string | null;
     items: OfflineOrderItem[];
-    payment_method: 'cash' | 'qris' | 'debit' | 'bank_transfer';
+    payment_method: 'cash' | 'qris' | 'debit' | 'bank_transfer' | 'split';
     cash_tendered: number | null;
     cash_change?: number;
+    split_cash_amount?: number;
+    split_non_cash_method?: 'qris' | 'debit' | 'bank_transfer';
     discount_amount: number;
     cart_discount_type?: 'fixed' | 'percent';
     cart_discount_value?: number;
@@ -1392,7 +1394,7 @@ function PosContent({
     // --- CHECKOUT & PAYMENT MODAL STATE ---
     const [isCheckoutModalOpen, setIsCheckoutModalOpen] = useState(false);
     const [paymentMethod, setPaymentMethod] = useState<
-        'cash' | 'qris' | 'debit' | 'bank_transfer'
+        'cash' | 'qris' | 'debit' | 'bank_transfer' | 'split'
     >(() => {
         if (resolvedPayment.enable_cash) return 'cash';
         if (resolvedPayment.enable_qris) return 'qris';
@@ -1400,6 +1402,10 @@ function PosContent({
         return 'cash';
     });
     const [cashTendered, setCashTendered] = useState<number | ''>('');
+    const [splitCashAmount, setSplitCashAmount] = useState<number | ''>('');
+    const [splitNonCashMethod, setSplitNonCashMethod] = useState<
+        'qris' | 'debit' | 'bank_transfer'
+    >('qris');
     const [customerName, setCustomerName] = useState<string>(() => {
         if (typeof window === 'undefined') return '';
         try {
@@ -3226,6 +3232,7 @@ function PosContent({
     const openCheckout = () => {
         if (cart.length === 0) return;
         setCashTendered(totalAmount);
+        setSplitCashAmount('');
         if (paymentMethod === 'cash' && !paymentForm?.enable_cash) {
             if (paymentForm?.enable_qris) setPaymentMethod('qris');
             else if (paymentForm?.enable_debit) setPaymentMethod('debit');
@@ -3239,6 +3246,15 @@ function PosContent({
     const saveOfflineTransaction = (payload: any) => {
         const offlineId = `POS-OFF-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
         const nowIso = new Date().toISOString();
+        const splitCashNum =
+            typeof splitCashAmount === 'number' ? Math.max(0, splitCashAmount) : 0;
+        const splitNonCashNum = Math.max(0, totalAmount - splitCashNum);
+        const splitNonCashLabel =
+            splitNonCashMethod === 'qris'
+                ? 'QRIS'
+                : splitNonCashMethod === 'debit'
+                  ? 'Debit EDC'
+                  : 'Transfer';
         const paymentLabel =
             paymentMethod === 'cash'
                 ? 'Tunai (Offline)'
@@ -3246,7 +3262,9 @@ function PosContent({
                   ? 'QRIS (Offline)'
                   : paymentMethod === 'debit'
                     ? 'Debit EDC (Offline)'
-                    : 'Transfer Bank (Offline)';
+                    : paymentMethod === 'split'
+                      ? `Split Tunai + ${splitNonCashLabel} (Offline)`
+                      : 'Transfer Bank (Offline)';
 
         const newOfflineOrder: OfflineOrder = {
             offline_id: offlineId,
@@ -3276,6 +3294,10 @@ function PosContent({
             cash_tendered:
                 paymentMethod === 'cash' ? Number(cashTendered) : null,
             cash_change: paymentMethod === 'cash' ? cashChange : undefined,
+            split_cash_amount:
+                paymentMethod === 'split' ? splitCashNum : undefined,
+            split_non_cash_method:
+                paymentMethod === 'split' ? splitNonCashMethod : undefined,
             discount_amount: discountAmount,
             cart_discount_type: cartDiscountType,
             cart_discount_value: cartDiscountValue,
@@ -3329,6 +3351,14 @@ function PosContent({
             cash_tendered:
                 paymentMethod === 'cash' ? Number(cashTendered) : undefined,
             cash_change: paymentMethod === 'cash' ? cashChange : undefined,
+            split_payment:
+                paymentMethod === 'split'
+                    ? {
+                          cash_amount: splitCashNum,
+                          non_cash_method: splitNonCashMethod,
+                          non_cash_amount: splitNonCashNum,
+                      }
+                    : undefined,
             footer_note:
                 (printerForm.receipt_footer || '') +
                 '\n* [MODE OFFLINE - TERSIMPAN DI KASIR] *',
@@ -3364,6 +3394,12 @@ function PosContent({
                 cash_sales: prev.cash_sales + totalAmount,
                 net_cash: prev.net_cash + totalAmount,
             }));
+        } else if (paymentMethod === 'split') {
+            setCashDrawer((prev) => ({
+                ...prev,
+                cash_sales: prev.cash_sales + splitCashNum,
+                net_cash: prev.net_cash + splitCashNum,
+            }));
         }
 
         setCart([]);
@@ -3398,6 +3434,15 @@ function PosContent({
                 alert('Uang tunai yang diterima kurang dari total tagihan!');
                 return;
             }
+        } else if (paymentMethod === 'split') {
+            const splitCashNum =
+                typeof splitCashAmount === 'number' ? splitCashAmount : 0;
+            if (splitCashNum <= 0 || splitCashNum >= totalAmount) {
+                alert(
+                    'Untuk pembayaran split, nominal tunai harus lebih dari Rp 0 dan kurang dari total tagihan!',
+                );
+                return;
+            }
         }
 
         setIsSubmitting(true);
@@ -3420,6 +3465,12 @@ function PosContent({
                 })),
                 payment_method: paymentMethod,
                 cash_tendered: paymentMethod === 'cash' ? cashTendered : null,
+                split_cash_amount:
+                    paymentMethod === 'split'
+                        ? Number(splitCashAmount || 0)
+                        : null,
+                split_non_cash_method:
+                    paymentMethod === 'split' ? splitNonCashMethod : null,
                 discount_amount: cartDiscountAmount,
                 cart_discount_type: cartDiscountType,
                 cart_discount_value: cartDiscountValue,
@@ -3512,6 +3563,7 @@ function PosContent({
                             : undefined,
                     cash_change:
                         paymentMethod === 'cash' ? cashChange : undefined,
+                    split_payment: data.order.split_payment ?? undefined,
                     footer_note: printerForm.receipt_footer,
                 };
 
@@ -3540,12 +3592,20 @@ function PosContent({
                     ...prev,
                 ]);
 
-                // Update cash drawer state if cash
+                // Update cash drawer state if cash or split
                 if (paymentMethod === 'cash') {
                     setCashDrawer((prev) => ({
                         ...prev,
                         cash_sales: prev.cash_sales + totalAmount,
                         net_cash: prev.net_cash + totalAmount,
+                    }));
+                } else if (paymentMethod === 'split') {
+                    const splitCashPortion =
+                        Number(data.order?.split_payment?.cash_amount ?? splitCashAmount) || 0;
+                    setCashDrawer((prev) => ({
+                        ...prev,
+                        cash_sales: prev.cash_sales + splitCashPortion,
+                        net_cash: prev.net_cash + splitCashPortion,
                     }));
                 }
 
@@ -7400,6 +7460,10 @@ function PosContent({
                 setPaymentMethod={setPaymentMethod}
                 cashTendered={cashTendered}
                 setCashTendered={setCashTendered}
+                splitCashAmount={splitCashAmount}
+                setSplitCashAmount={setSplitCashAmount}
+                splitNonCashMethod={splitNonCashMethod}
+                setSplitNonCashMethod={setSplitNonCashMethod}
                 quickCashOptions={quickCashOptions}
                 cashChange={cashChange}
                 customerName={customerName}

@@ -10,6 +10,7 @@ import {
     CheckCircle2,
     ShieldCheck,
     Sparkles,
+    Split,
 } from 'lucide-react';
 import { PaymentSettings } from '@/types/pos';
 import { CustomerSearchSelect } from '@/components/pos/customer-search-select';
@@ -32,9 +33,13 @@ interface CheckoutModalProps {
     numericShippingCost: number;
     paymentForm: PaymentSettings;
     paymentMethod: string;
-    setPaymentMethod: (val: 'cash' | 'qris' | 'debit' | 'bank_transfer') => void;
+    setPaymentMethod: (val: 'cash' | 'qris' | 'debit' | 'bank_transfer' | 'split') => void;
     cashTendered: number | '';
     setCashTendered: (val: number | '') => void;
+    splitCashAmount: number | '';
+    setSplitCashAmount: (val: number | '') => void;
+    splitNonCashMethod: 'qris' | 'debit' | 'bank_transfer';
+    setSplitNonCashMethod: (val: 'qris' | 'debit' | 'bank_transfer') => void;
     quickCashOptions: number[];
     cashChange: number;
     customerName: string;
@@ -67,6 +72,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     setPaymentMethod,
     cashTendered,
     setCashTendered,
+    splitCashAmount,
+    setSplitCashAmount,
+    splitNonCashMethod,
+    setSplitNonCashMethod,
     quickCashOptions,
     cashChange,
     customerName,
@@ -125,9 +134,41 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             icon: Building2,
             enabled: paymentForm?.enable_bank_transfer ?? true,
         },
+        {
+            id: 'split' as const,
+            label: 'Split Bayar',
+            icon: Split,
+            enabled: true,
+        },
     ];
     const available = allMethods.filter((m) => m.enabled);
     const toDisplay = available.length > 0 ? available : allMethods;
+
+    const splitCashNum =
+        typeof splitCashAmount === 'number' && !Number.isNaN(splitCashAmount)
+            ? Math.max(0, splitCashAmount)
+            : 0;
+    const splitNonCashAmount = Math.max(0, totalAmount - splitCashNum);
+    const splitNonCashOptions = [
+        {
+            id: 'qris' as const,
+            label: 'QRIS',
+            icon: QrCode,
+            enabled: paymentForm?.enable_qris ?? true,
+        },
+        {
+            id: 'debit' as const,
+            label: 'Debit / EDC',
+            icon: CreditCard,
+            enabled: paymentForm?.enable_debit ?? true,
+        },
+        {
+            id: 'bank_transfer' as const,
+            label: 'Transfer Bank',
+            icon: Building2,
+            enabled: paymentForm?.enable_bank_transfer ?? true,
+        },
+    ];
 
     return (
         <div className="pos-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3">
@@ -177,7 +218,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     <label className="text-[11px] font-semibold text-stone-700 dark:text-stone-200">
                         Metode Pembayaran:
                     </label>
-                    <div className="grid grid-cols-4 gap-1.5">
+                    <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
                         {toDisplay.map((m) => {
                             const Icon = m.icon;
                             const isSelected = paymentMethod === m.id;
@@ -316,6 +357,121 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                             </b>
                             .
                         </p>
+                    </div>
+                )}
+
+                {paymentMethod === 'split' && (
+                    <div className="space-y-2.5 rounded-xl border border-brand-200 bg-brand-50/40 p-2.5 dark:border-emerald-800/60 dark:bg-stone-800/80">
+                        <div className="flex items-center justify-between">
+                            <span className="text-[11px] font-bold text-brand-900 dark:text-emerald-300">
+                                Pembayaran Split (Tunai + Non-Tunai)
+                            </span>
+                            <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold text-stone-600 shadow-2xs dark:bg-stone-900 dark:text-stone-300">
+                                Total: Rp {formatRp(totalAmount)}
+                            </span>
+                        </div>
+
+                        <div>
+                            <label className="text-[11px] font-semibold text-stone-700 dark:text-stone-200">
+                                Nominal Tunai (Cash):
+                            </label>
+                            <div className="relative mt-1">
+                                <span className="absolute top-1/2 left-3 -translate-y-1/2 text-xs font-bold text-stone-400">
+                                    Rp
+                                </span>
+                                <input
+                                    type="number"
+                                    min="0"
+                                    max={totalAmount}
+                                    value={splitCashAmount === '' ? '' : splitCashAmount}
+                                    onChange={(e) => {
+                                        const val =
+                                            e.target.value === ''
+                                                ? ''
+                                                : Math.max(0, parseFloat(e.target.value) || 0);
+                                        setSplitCashAmount(val);
+                                    }}
+                                    placeholder="Masukkan nominal tunai..."
+                                    className="w-full rounded-lg border border-stone-300 bg-white py-1.5 pr-3 pl-9 text-sm font-bold text-stone-900 focus:border-brand-600 focus:ring-1 focus:ring-brand-600 focus:outline-none dark:border-stone-700 dark:bg-stone-900 dark:text-white dark:focus:border-emerald-500"
+                                />
+                            </div>
+                            <div className="mt-1.5 flex flex-wrap gap-1">
+                                {[
+                                    Math.round(totalAmount / 2 / 1000) * 1000,
+                                    50000,
+                                    100000,
+                                    200000,
+                                ]
+                                    .filter((v, idx, arr) => v > 0 && v < totalAmount && arr.indexOf(v) === idx)
+                                    .map((preset) => (
+                                        <button
+                                            key={preset}
+                                            type="button"
+                                            onClick={() => setSplitCashAmount(preset)}
+                                            className="cursor-pointer rounded-md border border-stone-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-stone-700 transition hover:border-brand-300 hover:bg-brand-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-700"
+                                        >
+                                            Rp {formatRp(preset)}
+                                        </button>
+                                    ))}
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="text-[11px] font-semibold text-stone-700 dark:text-stone-200">
+                                Metode Non-Tunai (Sisa Tagihan):
+                            </label>
+                            <div className="mt-1 grid grid-cols-3 gap-1.5">
+                                {splitNonCashOptions.map((opt) => {
+                                    const Icon = opt.icon;
+                                    const active = splitNonCashMethod === opt.id;
+                                    return (
+                                        <button
+                                            key={opt.id}
+                                            type="button"
+                                            onClick={() => setSplitNonCashMethod(opt.id)}
+                                            className={`flex cursor-pointer items-center justify-center gap-1 rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition ${
+                                                active
+                                                    ? 'border-brand-700 bg-brand-700 text-white shadow-xs dark:border-emerald-600 dark:bg-emerald-600'
+                                                    : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-700'
+                                            }`}
+                                        >
+                                            <Icon className="h-3.5 w-3.5" />
+                                            <span>{opt.label}</span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        <div className="flex items-center justify-between border-t border-brand-200/70 pt-2 text-xs dark:border-stone-700">
+                            <span className="font-semibold text-stone-600 dark:text-stone-300">
+                                Sisa Non-Tunai (
+                                {splitNonCashMethod === 'qris'
+                                    ? 'QRIS'
+                                    : splitNonCashMethod === 'debit'
+                                      ? 'Debit/EDC'
+                                      : 'Transfer'}
+                                ):
+                            </span>
+                            <span className="text-sm font-black text-brand-900 dark:text-emerald-400">
+                                Rp {formatRp(splitNonCashAmount)}
+                            </span>
+                        </div>
+
+                        {splitNonCashMethod === 'qris' && paymentForm?.qris_image_url && (
+                            <div className="border-t border-brand-200/70 pt-2 text-center dark:border-stone-700">
+                                <img
+                                    src={paymentForm.qris_image_url}
+                                    alt="QRIS Split Pembayaran"
+                                    className="mx-auto h-28 w-28 rounded-lg border border-stone-200 bg-white object-contain p-1"
+                                />
+                            </div>
+                        )}
+                        {splitNonCashMethod === 'bank_transfer' && paymentForm?.bank_info && (
+                            <p className="border-t border-brand-200/70 pt-1.5 text-center text-[10.5px] font-medium text-stone-600 dark:border-stone-700 dark:text-stone-300">
+                                Rekening: <b>{paymentForm.bank_info}</b>
+                            </p>
+                        )}
                     </div>
                 )}
 

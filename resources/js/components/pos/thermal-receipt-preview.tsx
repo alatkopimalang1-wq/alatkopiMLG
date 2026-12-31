@@ -447,21 +447,45 @@ export const ThermalReceiptPreview: React.FC<ThermalReceiptPreviewProps> = ({
                         </span>
                     </div>
 
-                    {Boolean(receipt.cash_tendered && receipt.cash_tendered > 0) && (
+                    {receipt.split_payment ? (
                         <>
                             <div className="flex justify-between text-[10px] text-stone-700">
                                 <span>Bayar Tunai</span>
                                 <span>
-                                    Rp {formatRp(receipt.cash_tendered)}
+                                    Rp {formatRp(receipt.split_payment.cash_amount)}
                                 </span>
                             </div>
-                            <div className="flex justify-between text-[10px] font-bold text-stone-900">
-                                <span>Kembalian</span>
+                            <div className="flex justify-between text-[10px] text-stone-700">
                                 <span>
-                                    Rp {formatRp(receipt.cash_change || 0)}
+                                    Bayar{' '}
+                                    {receipt.split_payment.non_cash_method === 'qris'
+                                        ? 'QRIS'
+                                        : receipt.split_payment.non_cash_method === 'debit'
+                                          ? 'Debit/EDC'
+                                          : 'Transfer'}
+                                </span>
+                                <span>
+                                    Rp {formatRp(receipt.split_payment.non_cash_amount)}
                                 </span>
                             </div>
                         </>
+                    ) : (
+                        Boolean(receipt.cash_tendered && receipt.cash_tendered > 0) && (
+                            <>
+                                <div className="flex justify-between text-[10px] text-stone-700">
+                                    <span>Bayar Tunai</span>
+                                    <span>
+                                        Rp {formatRp(receipt.cash_tendered)}
+                                    </span>
+                                </div>
+                                <div className="flex justify-between text-[10px] font-bold text-stone-900">
+                                    <span>Kembalian</span>
+                                    <span>
+                                        Rp {formatRp(receipt.cash_change || 0)}
+                                    </span>
+                                </div>
+                            </>
+                        )
                     )}
                         </div>
                     );

@@ -200,8 +200,10 @@ class LaporanKeuangan extends Page
 
         foreach ($orders as $order) {
             $method = strtolower(trim((string) ($order->payment_method ?? '')));
-            $isCash = in_array($method, ['cash', 'tunai'], true);
-            $cashType = $isCash ? 'tunai' : 'rekening';
+            $isSplit = $method === 'split';
+            $amounts = $order->getCashAndNonCashAmounts();
+            $isCash = ! $isSplit && $amounts['cash'] > 0 && $amounts['non_cash'] <= 0;
+            $cashType = $isSplit ? 'split' : ($isCash ? 'tunai' : 'rekening');
             $amount = max(0.0, (float) ($order->total_amount ?? 0));
 
             if ($order->is_pos) {
@@ -221,7 +223,18 @@ class LaporanKeuangan extends Page
                 $channelLabel = 'Website';
             }
 
-            if ($isCash) {
+            if ($isSplit) {
+                if ($amounts['cash'] > 0) {
+                    $tunaiSales += $amounts['cash'];
+                    $tunaiCount++;
+                    $tunaiByChannel[$channelKey] += $amounts['cash'];
+                }
+                if ($amounts['non_cash'] > 0) {
+                    $rekeningSales += $amounts['non_cash'];
+                    $rekeningCount++;
+                    $rekeningByChannel[$channelKey] += $amounts['non_cash'];
+                }
+            } elseif ($isCash) {
                 $tunaiSales += $amount;
                 $tunaiCount++;
                 $tunaiByChannel[$channelKey] += $amount;
@@ -231,8 +244,14 @@ class LaporanKeuangan extends Page
                 $rekeningByChannel[$channelKey] += $amount;
             }
 
-            if ($this->cashTypeFilter !== 'all' && $this->cashTypeFilter !== $cashType) {
-                continue;
+            if ($this->cashTypeFilter === 'tunai') {
+                if ($amounts['cash'] <= 0) {
+                    continue;
+                }
+            } elseif ($this->cashTypeFilter === 'rekening') {
+                if ($amounts['non_cash'] <= 0) {
+                    continue;
+                }
             }
             if ($this->channelFilter !== 'all' && $this->channelFilter !== $channelKey) {
                 continue;
@@ -249,6 +268,17 @@ class LaporanKeuangan extends Page
                 }
             }
 
+            $displayAmount = match ($this->cashTypeFilter) {
+                'tunai' => $amounts['cash'],
+                'rekening' => $amounts['non_cash'],
+                default => $amount,
+            };
+            $displayCashTypeLabel = match ($this->cashTypeFilter) {
+                'tunai' => 'Tunai',
+                'rekening' => 'Rekening',
+                default => $isSplit ? 'Split (Tunai + Rekening)' : ($isCash ? 'Tunai' : 'Rekening'),
+            };
+
             $rows[] = [
                 'id' => $order->id,
                 'order_number' => $order->order_number,
@@ -258,8 +288,8 @@ class LaporanKeuangan extends Page
                 'customer_name' => $order->customer_name ?: 'Pelanggan',
                 'payment_method_label' => $order->payment_method_label,
                 'cash_type' => $cashType,
-                'cash_type_label' => $isCash ? 'Tunai' : 'Rekening',
-                'amount' => $amount,
+                'cash_type_label' => $displayCashTypeLabel,
+                'amount' => $displayAmount,
             ];
         }
 

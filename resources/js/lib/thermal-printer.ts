@@ -24,6 +24,14 @@ export interface ReceiptItem {
     serial_numbers?: string[];
 }
 
+export interface SplitPaymentInfo {
+    cash_amount: number;
+    cash_tendered?: number;
+    cash_change?: number;
+    non_cash_method: 'qris' | 'debit' | 'bank_transfer';
+    non_cash_amount: number;
+}
+
 export interface ReceiptData {
     store_name: string;
     tagline?: string;
@@ -45,6 +53,7 @@ export interface ReceiptData {
     payment_method_label: string;
     cash_tendered?: number;
     cash_change?: number;
+    split_payment?: SplitPaymentInfo;
     footer_note?: string;
     is_refund?: boolean;
     refund_reason?: string;
@@ -564,8 +573,25 @@ export function generateHtmlReceiptBody(
                 </td>
             </tr>
             ${
-                receipt.cash_tendered && receipt.cash_tendered > 0
+                receipt.split_payment
                     ? `
+            <tr>
+                <td style="text-align: left; padding: 2px 0;">Bayar Tunai</td>
+                <td style="text-align: right; white-space: nowrap;">Rp ${formatRp(receipt.split_payment.cash_amount)}</td>
+            </tr>
+            <tr>
+                <td style="text-align: left; padding: 2px 0;">Bayar ${
+                    receipt.split_payment.non_cash_method === 'qris'
+                        ? 'QRIS'
+                        : receipt.split_payment.non_cash_method === 'debit'
+                          ? 'Debit/EDC'
+                          : 'Transfer'
+                }</td>
+                <td style="text-align: right; white-space: nowrap;">Rp ${formatRp(receipt.split_payment.non_cash_amount)}</td>
+            </tr>
+            `
+                    : receipt.cash_tendered && receipt.cash_tendered > 0
+                      ? `
             <tr>
                 <td style="text-align: left; padding: 2px 0;">Tunai Diterima</td>
                 <td style="text-align: right; white-space: nowrap;">Rp ${formatRp(receipt.cash_tendered)}</td>
@@ -575,7 +601,7 @@ export function generateHtmlReceiptBody(
                 <td style="text-align: right; font-weight: 700; white-space: nowrap;">Rp ${formatRp(receipt.cash_change || 0)}</td>
             </tr>
             `
-                    : ''
+                      : ''
             }
         </table>
 
@@ -789,7 +815,28 @@ export function generatePlainTextReceipt(
 
     // Payment Info
     lines.push(padLine('Metode Bayar', receipt.payment_method_label, cols));
-    if (receipt.cash_tendered && receipt.cash_tendered > 0) {
+    if (receipt.split_payment) {
+        const ncLabel =
+            receipt.split_payment.non_cash_method === 'qris'
+                ? 'Bayar QRIS'
+                : receipt.split_payment.non_cash_method === 'debit'
+                  ? 'Bayar Debit'
+                  : 'Bayar Transfer';
+        lines.push(
+            padLine(
+                'Bayar Tunai',
+                `Rp ${formatRp(receipt.split_payment.cash_amount)}`,
+                cols,
+            ),
+        );
+        lines.push(
+            padLine(
+                ncLabel,
+                `Rp ${formatRp(receipt.split_payment.non_cash_amount)}`,
+                cols,
+            ),
+        );
+    } else if (receipt.cash_tendered && receipt.cash_tendered > 0) {
         lines.push(
             padLine(
                 'Bayar Tunai',
@@ -2279,7 +2326,16 @@ export function generateWhatsAppReceiptUrl(
     }
     text += `*TOTAL    : Rp ${formatRp(receipt.total_amount)}*\n`;
     text += `Metode    : ${receipt.payment_method_label}\n`;
-    if (receipt.cash_tendered && receipt.cash_tendered > 0) {
+    if (receipt.split_payment) {
+        const ncLabel =
+            receipt.split_payment.non_cash_method === 'qris'
+                ? 'QRIS'
+                : receipt.split_payment.non_cash_method === 'debit'
+                  ? 'Debit/EDC'
+                  : 'Transfer';
+        text += `Tunai     : Rp ${formatRp(receipt.split_payment.cash_amount)}\n`;
+        text += `${ncLabel.padEnd(10, ' ')}: Rp ${formatRp(receipt.split_payment.non_cash_amount)}\n`;
+    } else if (receipt.cash_tendered && receipt.cash_tendered > 0) {
         text += `Tunai     : Rp ${formatRp(receipt.cash_tendered)}\n`;
         text += `Kembalian : Rp ${formatRp(receipt.cash_change || 0)}\n`;
     }

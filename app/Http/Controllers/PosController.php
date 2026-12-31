@@ -218,7 +218,7 @@ class PosController extends Controller
         $cashSalesQuery = Order::where(function ($q) {
             $q->where('order_number', 'like', 'POS-%')->orWhere('payment_details->source', 'pos');
         })
-            ->where('payment_method', 'cash')
+            ->whereIn('payment_method', ['cash', 'split'])
             ->where('payment_status', 'paid')
             ->whereDate('created_at', $todayDate);
 
@@ -252,7 +252,8 @@ class PosController extends Controller
             $exchangeQuery->where('user_id', $user->id);
         }
 
-        $todayCashSales = (float) $cashSalesQuery->sum('total_amount');
+        $todayCashSales = (float) $cashSalesQuery->get(['id', 'payment_method', 'total_amount', 'payment_details'])
+            ->sum(fn (Order $o) => $o->getCashAndNonCashAmounts()['cash']);
         $todayRefunds = (float) $refundsQuery->sum('total_amount');
         $todayRefundCount = $refundsQuery->count();
         $todayCashIn = (float) $cashInQuery->sum('amount');
@@ -356,8 +357,10 @@ class PosController extends Controller
             'items.*.discount_amount' => 'nullable|numeric|min:0',
             'items.*.discount_type' => 'nullable|string|in:fixed,percent',
             'items.*.discount_value' => 'nullable|numeric|min:0',
-            'payment_method' => 'required|string|in:cash,qris,debit,bank_transfer',
+            'payment_method' => 'required|string|in:cash,qris,debit,bank_transfer,split',
             'cash_tendered' => 'nullable|numeric|min:0',
+            'split_cash_amount' => 'nullable|numeric|min:0',
+            'split_non_cash_method' => 'nullable|string|in:qris,debit,bank_transfer',
             'discount_amount' => 'nullable|numeric|min:0',
             'customer_name' => 'nullable|string|max:100',
             'customer_phone' => 'nullable|string|max:30',
@@ -495,9 +498,49 @@ class PosController extends Controller
             $totalAmount = max(0, ($subtotal - $totalDiscount) + $shippingCost);
 
             $cashTendered = (float) ($validated['cash_tendered'] ?? 0);
-            $cashChange = ($validated['payment_method'] === 'cash')
-                ? max(0, $cashTendered - $totalAmount)
-                : 0;
+            $splitPaymentDetails = null;
+            $paymentChannel = match ($validated['payment_method']) {
+                'qris' => 'QRIS Toko Resmi',
+                'debit' => 'Mesin EDC',
+                'bank_transfer' => 'Transfer Bank',
+                default => 'Kasir Tunai',
+            };
+
+            if ($validated['payment_method'] === 'split') {
+                $splitCashAmount = max(0, (float) ($validated['split_cash_amount'] ?? 0));
+                $splitNonCashMethod = (string) ($validated['split_non_cash_method'] ?? '');
+                if ($splitCashAmount <= 0 || $splitCashAmount >= $totalAmount) {
+                    throw new \Illuminate\Http\Exceptions\HttpResponseException(response()->json([
+                        'message' => 'Untuk pembayaran split, nominal tunai harus lebih dari Rp 0 dan kurang dari total tagihan.',
+                    ], 422));
+                }
+                if (! in_array($splitNonCashMethod, ['qris', 'debit', 'bank_transfer'], true)) {
+                    throw new \Illuminate\Http\Exceptions\HttpResponseException(response()->json([
+                        'message' => 'Pilih metode non-tunai (QRIS, Debit/EDC, atau Transfer Bank) untuk pembayaran split.',
+                    ], 422));
+                }
+                $splitNonCashAmount = max(0, $totalAmount - $splitCashAmount);
+                $effectiveCashTendered = $cashTendered >= $splitCashAmount ? $cashTendered : $splitCashAmount;
+                $cashChange = max(0, $effectiveCashTendered - $splitCashAmount);
+                $cashTendered = $effectiveCashTendered;
+                $nonCashChannelLabel = match ($splitNonCashMethod) {
+                    'qris' => 'QRIS',
+                    'debit' => 'Debit EDC',
+                    'bank_transfer' => 'Transfer Bank',
+                };
+                $paymentChannel = "Tunai + {$nonCashChannelLabel}";
+                $splitPaymentDetails = [
+                    'cash_amount' => $splitCashAmount,
+                    'cash_tendered' => $effectiveCashTendered,
+                    'cash_change' => $cashChange,
+                    'non_cash_method' => $splitNonCashMethod,
+                    'non_cash_amount' => $splitNonCashAmount,
+                ];
+            } else {
+                $cashChange = ($validated['payment_method'] === 'cash')
+                    ? max(0, $cashTendered - $totalAmount)
+                    : 0;
+            }
 
             $isShipping = $shippingCost > 0 || ! empty($validated['customer_address']) || ! empty($validated['shipping_courier']);
             $customerAddress = ! empty($validated['customer_address'])
@@ -527,12 +570,7 @@ class PosController extends Controller
                 'shipping_cost' => $shippingCost,
                 'total_weight_grams' => 0,
                 'payment_method' => $validated['payment_method'],
-                'payment_channel' => match ($validated['payment_method']) {
-                    'qris' => 'QRIS Toko Resmi',
-                    'debit' => 'Mesin EDC',
-                    'bank_transfer' => 'Transfer Bank',
-                    default => 'Kasir Tunai',
-                },
+                'payment_channel' => $paymentChannel,
                 'payment_status' => 'paid',
                 'status' => 'completed',
                 'subtotal' => $subtotal,
@@ -546,6 +584,7 @@ class PosController extends Controller
                     'cashier_name' => auth()->user()?->name ?? 'Kasir',
                     'cash_tendered' => $cashTendered,
                     'cash_change' => $cashChange,
+                    'split_payment' => $splitPaymentDetails,
                     'item_discounts' => $totalItemDiscounts,
                     'cart_discount' => $cartDiscount,
                     'discount_amount' => $totalDiscount,
@@ -663,6 +702,7 @@ class PosController extends Controller
                     'total_amount' => (float) $order->total_amount,
                     'cash_tendered' => $cashTendered,
                     'cash_change' => $cashChange,
+                    'split_payment' => $splitPaymentDetails,
                     'created_at' => $order->created_at->format('d/m/Y H:i'),
                     'items_count' => count($orderLines),
                     'items' => $order->items->map(fn (OrderItem $i) => [
@@ -793,7 +833,7 @@ class PosController extends Controller
         $qrisExchangeNet = $tunaiToQrisTotal - $qrisToTunaiTotal;
 
         // Cash Drawer Breakdown
-        $cashSales = (float) $orders->where('payment_method', 'cash')->sum('total_amount');
+        $cashSales = (float) $orders->sum(fn (Order $o) => $o->getCashAndNonCashAmounts()['cash']);
         $cashIn = (float) $cashFlowInQuery->sum('amount');
         $cashOut = (float) $cashFlowOutQuery->sum('amount');
         $cashTaken = (float) $cashTakenQuery->sum('amount');
@@ -807,9 +847,31 @@ class PosController extends Controller
             'bank_transfer' => 'Transfer Bank',
         ];
 
+        $methodStats = [];
+        foreach ($methods as $mKey => $mLabel) {
+            $methodStats[$mKey] = ['count' => 0, 'sales_total' => 0.0];
+        }
+
+        foreach ($orders as $order) {
+            $split = $order->getCashAndNonCashAmounts();
+            if ($split['cash'] > 0) {
+                $methodStats['cash']['count']++;
+                $methodStats['cash']['sales_total'] += $split['cash'];
+            }
+            if ($split['non_cash'] > 0) {
+                $ncKey = $split['non_cash_method'] ?? 'qris';
+                if (! isset($methodStats[$ncKey])) {
+                    $ncKey = 'qris';
+                }
+                $methodStats[$ncKey]['count']++;
+                $methodStats[$ncKey]['sales_total'] += $split['non_cash'];
+            }
+        }
+
         $paymentBreakdown = [];
         foreach ($methods as $mKey => $mLabel) {
-            $matching = $orders->where('payment_method', $mKey);
+            $salesTotal = (float) ($methodStats[$mKey]['sales_total'] ?? 0.0);
+            $count = (int) ($methodStats[$mKey]['count'] ?? 0);
             $exchangeNet = match ($mKey) {
                 'cash' => $cashExchangeNet,
                 'qris' => $qrisExchangeNet,
@@ -819,11 +881,11 @@ class PosController extends Controller
             $paymentBreakdown[] = [
                 'method' => $mKey,
                 'label' => $mLabel,
-                'count' => $matching->count(),
-                'sales_total' => (float) $matching->sum('total_amount'),
+                'count' => $count,
+                'sales_total' => $salesTotal,
                 'exchange_net' => $exchangeNet,
                 'cash_transfer_in' => $cashTransferIn,
-                'total' => (float) $matching->sum('total_amount') + $exchangeNet + $cashTransferIn,
+                'total' => $salesTotal + $exchangeNet + $cashTransferIn,
             ];
         }
 
@@ -887,7 +949,7 @@ class PosController extends Controller
                 $stafExchanges = $allPeriodExchanges->get($numericStaffId, collect());
                 $stafCashExchangeNet = (float) $stafExchanges->where('direction', PosMoneyExchange::DIRECTION_QRIS_TO_TUNAI)->sum('amount')
                     - (float) $stafExchanges->where('direction', PosMoneyExchange::DIRECTION_TUNAI_TO_QRIS)->sum('amount');
-                $stafCash = (float) $staffOrders->where('payment_method', 'cash')->sum('total_amount') + $stafCashExchangeNet;
+                $stafCash = (float) $staffOrders->sum(fn (Order $o) => $o->getCashAndNonCashAmounts()['cash']) + $stafCashExchangeNet;
                 $stafNonCash = $stafRev - $stafCash;
                 $stafTrx = $staffOrders->count();
 
@@ -1424,7 +1486,8 @@ class PosController extends Controller
         $totalIn = (float) $cashInQuery->sum('amount');
         $totalOut = (float) $cashOutQuery->sum('amount');
         $cashTaken = (float) $cashTakenQuery->sum('amount');
-        $todayCashSales = (float) $cashSalesQuery->sum('total_amount');
+        $todayCashSales = (float) $cashSalesQuery->get(['id', 'payment_method', 'total_amount', 'payment_details'])
+            ->sum(fn (Order $o) => $o->getCashAndNonCashAmounts()['cash']);
         $exchangeNet = (float) (clone $exchangeQuery)->where('direction', PosMoneyExchange::DIRECTION_QRIS_TO_TUNAI)->sum('amount')
             - (float) (clone $exchangeQuery)->where('direction', PosMoneyExchange::DIRECTION_TUNAI_TO_QRIS)->sum('amount');
 
@@ -2503,6 +2566,8 @@ class PosController extends Controller
             'orders.*.items' => 'required|array|min:1',
             'orders.*.payment_method' => 'required|string',
             'orders.*.cash_tendered' => 'nullable|numeric|min:0',
+            'orders.*.split_cash_amount' => 'nullable|numeric|min:0',
+            'orders.*.split_non_cash_method' => 'nullable|string|in:qris,debit,bank_transfer',
             'orders.*.discount_amount' => 'nullable|numeric|min:0',
             'orders.*.customer_name' => 'nullable|string|max:100',
             'orders.*.customer_phone' => 'nullable|string|max:30',
@@ -2601,9 +2666,42 @@ class PosController extends Controller
                 $totalAmount = max(0, ($subtotal - $totalDiscount) + $shippingCost);
 
                 $cashTendered = (float) ($orderData['cash_tendered'] ?? 0);
-                $cashChange = ($orderData['payment_method'] === 'cash')
-                    ? max(0, $cashTendered - $totalAmount)
-                    : 0;
+                $offlineSplitDetails = null;
+                $offlinePaymentChannel = match ($orderData['payment_method']) {
+                    'qris' => 'QRIS Toko Resmi (Offline)',
+                    'debit' => 'Mesin EDC (Offline)',
+                    'bank_transfer' => 'Transfer Bank (Offline)',
+                    default => 'Kasir Tunai (Offline)',
+                };
+
+                if ($orderData['payment_method'] === 'split') {
+                    $splitCashAmount = max(0, min($totalAmount, (float) ($orderData['split_cash_amount'] ?? 0)));
+                    $splitNonCashMethod = (string) ($orderData['split_non_cash_method'] ?? 'qris');
+                    if (! in_array($splitNonCashMethod, ['qris', 'debit', 'bank_transfer'], true)) {
+                        $splitNonCashMethod = 'qris';
+                    }
+                    $splitNonCashAmount = max(0, $totalAmount - $splitCashAmount);
+                    $effectiveCashTendered = $cashTendered >= $splitCashAmount ? $cashTendered : $splitCashAmount;
+                    $cashChange = max(0, $effectiveCashTendered - $splitCashAmount);
+                    $cashTendered = $effectiveCashTendered;
+                    $ncLabel = match ($splitNonCashMethod) {
+                        'qris' => 'QRIS',
+                        'debit' => 'Debit EDC',
+                        'bank_transfer' => 'Transfer Bank',
+                    };
+                    $offlinePaymentChannel = "Tunai + {$ncLabel} (Offline)";
+                    $offlineSplitDetails = [
+                        'cash_amount' => $splitCashAmount,
+                        'cash_tendered' => $effectiveCashTendered,
+                        'cash_change' => $cashChange,
+                        'non_cash_method' => $splitNonCashMethod,
+                        'non_cash_amount' => $splitNonCashAmount,
+                    ];
+                } else {
+                    $cashChange = ($orderData['payment_method'] === 'cash')
+                        ? max(0, $cashTendered - $totalAmount)
+                        : 0;
+                }
 
                 $orderNumber = Order::generatePosOrderNumber();
                 $createdAt = ! empty($orderData['created_at'])
@@ -2633,12 +2731,7 @@ class PosController extends Controller
                     'shipping_cost' => $shippingCost,
                     'total_weight_grams' => 0,
                     'payment_method' => $orderData['payment_method'],
-                    'payment_channel' => match ($orderData['payment_method']) {
-                        'qris' => 'QRIS Toko Resmi (Offline)',
-                        'debit' => 'Mesin EDC (Offline)',
-                        'bank_transfer' => 'Transfer Bank (Offline)',
-                        default => 'Kasir Tunai (Offline)',
-                    },
+                    'payment_channel' => $offlinePaymentChannel,
                     'payment_status' => 'paid',
                     'status' => 'completed',
                     'subtotal' => $subtotal,
@@ -2653,6 +2746,7 @@ class PosController extends Controller
                         'cashier_id' => auth()->id(),
                         'cashier_name' => auth()->user()?->name ?? 'Kasir',
                         'cash_tendered' => $cashTendered,
+                        'split_payment' => $offlineSplitDetails,
                         'cash_change' => $cashChange,
                         'item_discounts' => $totalItemDiscounts,
                         'cart_discount' => $cartDiscount,
@@ -3475,26 +3569,42 @@ class PosController extends Controller
             'debit' => 'Kartu Debit/EDC',
         ];
 
-        $paymentBreakdown = [];
+        $paymentBreakdownMap = [];
         $cashSales = 0.0;
         $nonCashSales = 0.0;
 
-        foreach ($orders->groupBy('payment_method') as $method => $group) {
-            $amt = (float) $group->sum('total_amount');
-            $cnt = $group->count();
-            $methodKey = (string) ($method ?: 'cash');
-            if ($methodKey === 'cash') {
-                $cashSales += $amt;
-            } else {
-                $nonCashSales += $amt;
+        foreach ($orders as $order) {
+            $split = $order->getCashAndNonCashAmounts();
+            if ($split['cash'] > 0) {
+                $cashSales += $split['cash'];
+                if (! isset($paymentBreakdownMap['cash'])) {
+                    $paymentBreakdownMap['cash'] = [
+                        'method' => 'cash',
+                        'label' => $paymentLabels['cash'],
+                        'count' => 0,
+                        'total' => 0.0,
+                    ];
+                }
+                $paymentBreakdownMap['cash']['count']++;
+                $paymentBreakdownMap['cash']['total'] += $split['cash'];
             }
-            $paymentBreakdown[] = [
-                'method' => $methodKey,
-                'label' => $paymentLabels[$methodKey] ?? ucfirst(str_replace('_', ' ', $methodKey)),
-                'count' => $cnt,
-                'total' => $amt,
-            ];
+            if ($split['non_cash'] > 0) {
+                $ncKey = (string) ($split['non_cash_method'] ?: 'qris');
+                $nonCashSales += $split['non_cash'];
+                if (! isset($paymentBreakdownMap[$ncKey])) {
+                    $paymentBreakdownMap[$ncKey] = [
+                        'method' => $ncKey,
+                        'label' => $paymentLabels[$ncKey] ?? ucfirst(str_replace('_', ' ', $ncKey)),
+                        'count' => 0,
+                        'total' => 0.0,
+                    ];
+                }
+                $paymentBreakdownMap[$ncKey]['count']++;
+                $paymentBreakdownMap[$ncKey]['total'] += $split['non_cash'];
+            }
         }
+
+        $paymentBreakdown = array_values($paymentBreakdownMap);
 
         $cashInQuery = PosCashFlow::posOnly()->whereDate('recorded_at', $dateStr)->where('type', 'in')->where('payment_method', PosCashFlow::PAYMENT_TUNAI);
         $cashOutQuery = PosCashFlow::posOnly()->whereDate('recorded_at', $dateStr)->where('type', 'out')->where('payment_method', PosCashFlow::PAYMENT_TUNAI)->where('category', '!=', PosCashFlow::CATEGORY_CASH_WITHDRAWAL);
