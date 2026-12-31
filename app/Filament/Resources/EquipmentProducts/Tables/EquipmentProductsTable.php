@@ -149,6 +149,9 @@ class EquipmentProductsTable
                     ->label('Qty Stok')
                     ->html()
                     ->sortable()
+                    ->tooltip(fn (): ?string => (auth()->user()?->isOwner() ?? false) ? 'Klik untuk ubah stok (Khusus Owner)' : null)
+                    ->extraCellAttributes(fn (): array => (auth()->user()?->isOwner() ?? false) ? ['class' => 'cursor-pointer'] : [])
+                    ->action(static::makeStockEditAction())
                     ->state(function (Product $record): HtmlString {
                         $variants = $record->variants;
 
@@ -576,6 +579,107 @@ class EquipmentProductsTable
 
                 Notification::make()
                     ->title($successMessage ?? ($syncProductMinMax ? 'Harga jual berhasil diperbarui' : 'Harga beli berhasil diperbarui'))
+                    ->success()
+                    ->send();
+            });
+    }
+
+    private static function makeStockEditAction(): Action
+    {
+        return Action::make('editStock')
+            ->disabled(fn (): bool => ! (auth()->user()?->isOwner() ?? false))
+            ->modalHeading(fn (Product $record): string => "Ubah Stok — {$record->name}")
+            ->modalSubmitActionLabel('Simpan')
+            ->modalWidth('md')
+            ->schema(function (Product $record): array {
+                if ($record->is_preorder) {
+                    return [
+                        Select::make('stock_status')
+                            ->label('Status Stok (Pre-Order)')
+                            ->options([
+                                'pre_order' => 'Tersedia (Pre-Order)',
+                                'out_of_stock' => 'Kosong / Habis',
+                            ])
+                            ->default($record->stock_status === 'out_of_stock' ? 'out_of_stock' : 'pre_order')
+                            ->required(),
+                    ];
+                }
+
+                $variants = $record->variants;
+                if ($variants->isEmpty()) {
+                    return [
+                        TextInput::make('stock')
+                            ->label('Qty Stok (Pcs)')
+                            ->numeric()
+                            ->integer()
+                            ->minValue(0)
+                            ->suffix('Pcs')
+                            ->default((int) ($record->stock ?? 0))
+                            ->required(),
+                    ];
+                }
+
+                $singleStandard = $variants->count() === 1 && ($variants->first()->label === 'Standard' || empty($variants->first()->label));
+
+                return $variants->map(function ($variant) use ($singleStandard): TextInput {
+                    $label = $singleStandard
+                        ? 'Qty Stok'
+                        : $variant->label.(! empty($variant->sku) ? " ({$variant->sku})" : '');
+
+                    return TextInput::make("variant_{$variant->id}")
+                        ->label($label)
+                        ->numeric()
+                        ->integer()
+                        ->minValue(0)
+                        ->suffix('Pcs')
+                        ->default((int) ($variant->stock ?? 0))
+                        ->required();
+                })->all();
+            })
+            ->action(function (Product $record, array $data): void {
+                if (! (auth()->user()?->isOwner() ?? false)) {
+                    Notification::make()
+                        ->title('Akses ditolak')
+                        ->body('Hanya Owner yang dapat mengubah stok.')
+                        ->danger()
+                        ->send();
+
+                    return;
+                }
+
+                if ($record->is_preorder) {
+                    $status = ($data['stock_status'] ?? 'pre_order') === 'out_of_stock' ? 'out_of_stock' : 'pre_order';
+                    $record->stock_status = $status;
+                    $record->save();
+
+                    foreach ($record->variants as $variant) {
+                        $variant->stock_status = $status;
+                        $variant->save();
+                    }
+                } else {
+                    $variants = $record->variants;
+                    if ($variants->isEmpty()) {
+                        $qty = max(0, (int) ($data['stock'] ?? 0));
+                        $record->stock = $qty;
+                        $record->stock_status = $qty > 0 ? 'in_stock' : 'out_of_stock';
+                        $record->save();
+                    } else {
+                        foreach ($variants as $variant) {
+                            $key = "variant_{$variant->id}";
+                            if (array_key_exists($key, $data)) {
+                                $variant->stock = max(0, (int) $data[$key]);
+                                $variant->save();
+                            }
+                        }
+                    }
+                }
+
+                Cache::forget('pos_products_catalog_v1');
+                Cache::forget('facebook_catalog_feed_xml');
+                Cache::forget('facebook_catalog_feed_csv');
+
+                Notification::make()
+                    ->title('Stok berhasil diperbarui')
                     ->success()
                     ->send();
             });
