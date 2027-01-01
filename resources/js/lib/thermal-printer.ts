@@ -351,19 +351,19 @@ export function generateHtmlReceiptBody(
     receipt: ReceiptData,
     opts: ReceiptFormatOptions = {},
 ): string {
-    const is80 = (opts.paper_width || '80mm') === '80mm' || opts.custom_paper_width_mm && opts.custom_paper_width_mm >= 75;
-    const baseFontSize = is80 ? '11px' : '9.5px';
-    const titleFontSize = is80 ? '14px' : '12px';
-    const totalFontSize = is80 ? '14px' : '12px';
+    const is80 = (opts.paper_width || '80mm') === '80mm' || (opts.custom_paper_width_mm && opts.custom_paper_width_mm >= 75);
+    const baseFontSize = is80 ? '13px' : '12px';
+    const titleFontSize = is80 ? '16px' : '14px';
+    const totalFontSize = is80 ? '15px' : '13px';
 
     const fontFamily = opts.font_family || 'sans-serif';
-    let fontFamilyCss = "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Plus Jakarta Sans', Helvetica, Arial, sans-serif";
+    let fontFamilyCss = "'Segoe UI', Arial, Helvetica, sans-serif";
     if (fontFamily === 'consolas' || fontFamily === 'monospace') {
         fontFamilyCss = "'Consolas', 'Courier New', monospace";
     } else if (fontFamily === 'courier') {
         fontFamilyCss = "'Courier New', Courier, monospace";
     } else if (fontFamily === 'roboto-mono') {
-        fontFamilyCss = "'Roboto Mono', monospace";
+        fontFamilyCss = "'Consolas', 'Courier New', monospace";
     }
 
     const itemsHtml = groupReceiptItemsForDisplay(receipt.items)
@@ -375,12 +375,12 @@ export function generateHtmlReceiptBody(
                         const showVar = Boolean(cleanVar);
                         return `
                             <tr>
-                                <td colspan="2" style="padding-left: 6px; padding-top: 2px; font-size: 9.5px; color: #555; font-weight: 700;">
+                                <td colspan="2" style="padding-left: 6px; padding-top: 2px; font-size: 11px; color: #000; font-weight: 700;">
                                     ITEM ${bIdx + 1}
                                 </td>
                             </tr>
                             <tr>
-                                <td style="padding-left: 6px; font-size: ${baseFontSize}; color: #111;">
+                                <td style="padding-left: 6px; font-size: ${baseFontSize}; font-weight: 600; color: #000;">
                                     ${escapeHtml(bi.product_name)}${showVar ? ` (${escapeHtml(cleanVar)})` : ''}
                                 </td>
                                 <td style="text-align: right; white-space: nowrap; font-weight: 700; font-size: ${baseFontSize}; color: #000;">
@@ -398,10 +398,10 @@ export function generateHtmlReceiptBody(
                     </tr>
                     ${subRows}
                     <tr>
-                        <td style="font-weight: 700; padding-top: 3px; padding-bottom: 5px; font-size: ${baseFontSize}; color: #000; border-bottom: 1px dashed #ccc;">
+                        <td style="font-weight: 700; padding-top: 3px; padding-bottom: 5px; font-size: ${baseFontSize}; color: #000; border-bottom: 1px dashed #000;">
                             Total Harga Paket (${entry.bundleQty}x)
                         </td>
-                        <td style="text-align: right; font-weight: 800; padding-top: 3px; padding-bottom: 5px; white-space: nowrap; font-size: ${baseFontSize}; color: #000; border-bottom: 1px dashed #ccc;">
+                        <td style="text-align: right; font-weight: 800; padding-top: 3px; padding-bottom: 5px; white-space: nowrap; font-size: ${baseFontSize}; color: #000; border-bottom: 1px dashed #000;">
                             Rp ${formatRp(entry.totalDiscounted)}
                         </td>
                     </tr>
@@ -412,12 +412,12 @@ export function generateHtmlReceiptBody(
             const variantText = cleanVar ? ` (${escapeHtml(cleanVar)})` : '';
             return `
             <tr>
-                <td colspan="2" style="font-weight: 700; padding-top: 7px; font-size: ${baseFontSize}; color: #000; line-height: 1.45; letter-spacing: 0.015em;">
+                <td colspan="2" style="font-weight: 700; padding-top: 7px; font-size: ${baseFontSize}; color: #000; line-height: 1.45;">
                     ${escapeHtml(item.product_name)}${variantText}
                 </td>
             </tr>
             <tr>
-                <td style="text-align: left; padding-left: 4px; padding-bottom: 7px; font-size: ${baseFontSize}; color: #222; line-height: 1.45;">
+                <td style="text-align: left; padding-left: 4px; padding-bottom: 7px; font-size: ${baseFontSize}; font-weight: 600; color: #000; line-height: 1.45;">
                     ${item.quantity} x Rp ${formatRp(item.price)}
                 </td>
                 <td style="text-align: right; font-weight: 700; padding-bottom: 7px; white-space: nowrap; font-size: ${baseFontSize}; color: #000; font-variant-numeric: tabular-nums; line-height: 1.45;">
@@ -428,7 +428,7 @@ export function generateHtmlReceiptBody(
                 item.custom_notes && !/^Bundling:/i.test(item.custom_notes)
                     ? `
             <tr>
-                <td colspan="2" style="padding-left: 6px; padding-bottom: 6px; font-size: 10px; color: #333; line-height: 1.45;">
+                <td colspan="2" style="padding-left: 6px; padding-bottom: 6px; font-size: 11px; font-weight: 600; color: #000; line-height: 1.45;">
                     ${escapeHtml(item.custom_notes)}
                 </td>
             </tr>
@@ -439,7 +439,7 @@ export function generateHtmlReceiptBody(
                 Array.isArray(item.serial_numbers) && item.serial_numbers.length > 0
                     ? `
             <tr>
-                <td colspan="2" style="padding-left: 6px; padding-bottom: 6px; font-size: 10px; font-weight: 600; color: #111; line-height: 1.45;">
+                <td colspan="2" style="padding-left: 6px; padding-bottom: 6px; font-size: 11px; font-weight: 700; color: #000; line-height: 1.45;">
                     S/N: ${escapeHtml(item.serial_numbers.join(', '))}
                 </td>
             </tr>
@@ -451,20 +451,20 @@ export function generateHtmlReceiptBody(
         .join('');
 
     return `
-    <div class="sanubari-receipt-body" style="width: 100%; box-sizing: border-box; color: #000000; font-family: ${fontFamilyCss}; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;">
+    <div class="sanubari-receipt-body" style="width: 100%; box-sizing: border-box; color: #000000; font-family: ${fontFamilyCss}; font-weight: 600; font-variant-numeric: tabular-nums; -webkit-font-smoothing: none; font-smooth: never;">
         <!-- Header -->
         <div style="text-align: center; margin-bottom: 12px; padding-top: 4px;">
             ${
                 opts.show_logo !== false
-                    ? `<div style="font-weight: 900; font-size: ${titleFontSize}; letter-spacing: 1.2px; text-transform: uppercase; margin-bottom: 2px;">ALAT KOPI MALANG</div>`
+                    ? `<div style="font-weight: 900; font-size: ${titleFontSize}; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 2px;">ALAT KOPI MALANG</div>`
                     : ''
             }
-            <div style="font-size: ${titleFontSize}; font-weight: 900; text-transform: uppercase; letter-spacing: 0.6px; line-height: 1.4;">
+            <div style="font-size: ${titleFontSize}; font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px; line-height: 1.4;">
                 ${escapeHtml(receipt.store_name || 'Alat Kopi Malang')}
             </div>
-            ${receipt.tagline ? `<div style="font-size: 10.5px; font-style: italic; color: #333; margin-top: 3px; line-height: 1.4;">${escapeHtml(receipt.tagline)}</div>` : ''}
-            ${receipt.address ? `<div style="font-size: 10px; line-height: 1.45; color: #333; margin-top: 4px;">${escapeHtml(receipt.address)}</div>` : ''}
-            ${receipt.phone ? `<div style="font-size: 10px; color: #333; margin-top: 3px; line-height: 1.4;">WA: ${escapeHtml(receipt.phone)}</div>` : ''}
+            ${receipt.tagline ? `<div style="font-size: 11px; font-weight: 600; color: #000; margin-top: 3px; line-height: 1.4;">${escapeHtml(receipt.tagline)}</div>` : ''}
+            ${receipt.address ? `<div style="font-size: 11px; font-weight: 600; line-height: 1.45; color: #000; margin-top: 4px;">${escapeHtml(receipt.address)}</div>` : ''}
+            ${receipt.phone ? `<div style="font-size: 11px; font-weight: 600; color: #000; margin-top: 3px; line-height: 1.4;">WA: ${escapeHtml(receipt.phone)}</div>` : ''}
         </div>
 
         <div style="border-bottom: 1.5px dashed #000000; margin: 10px 0;"></div>
@@ -483,7 +483,7 @@ export function generateHtmlReceiptBody(
         }
 
         <!-- Order Meta -->
-        <table style="width: 100%; font-size: 10px; border-collapse: collapse; margin-bottom: 4px; color: #000; font-variant-numeric: tabular-nums;">
+        <table style="width: 100%; font-size: 11px; font-weight: 600; border-collapse: collapse; margin-bottom: 4px; color: #000; font-variant-numeric: tabular-nums;">
             <tr>
                 <td style="text-align: left; font-weight: 800;">No: #${escapeHtml(receipt.order_number)}</td>
                 <td style="text-align: right; white-space: nowrap; font-weight: 500;">${escapeHtml(receipt.date)}</td>
@@ -608,7 +608,7 @@ export function generateHtmlReceiptBody(
         <div style="border-bottom: 1.5px dashed #000000; margin: 10px 0;"></div>
 
         <!-- Footer -->
-        <div style="text-align: center; font-size: 10px; margin-top: 12px; padding-bottom: 24px; line-height: 1.55; letter-spacing: 0.015em; color: #000;">
+        <div style="text-align: center; font-size: 11px; font-weight: 600; margin-top: 12px; padding-bottom: 24px; line-height: 1.55; color: #000;">
             ${
                 receipt.footer_note
                     ? receipt.footer_note
@@ -1005,14 +1005,13 @@ export function printHtmlSilentlyViaHiddenIframe(
                         font-family: ${printFontCss} !important;
                         font-variant-numeric: tabular-nums !important;
                         font-size: ${fontSize} !important;
+                        font-weight: 600 !important;
                         line-height: 1.55 !important;
-                        letter-spacing: 0.015em !important;
                         color: #000000 !important;
                         background: #ffffff !important;
                         visibility: visible !important;
-                        -webkit-font-smoothing: antialiased !important;
-                        -moz-osx-font-smoothing: grayscale !important;
-                        text-rendering: geometricPrecision !important;
+                        -webkit-font-smoothing: none !important;
+                        font-smooth: never !important;
                     }
                     #${rootId} pre {
                         margin: 0 !important;
@@ -1242,29 +1241,29 @@ export function printThermalWeb(
           : '58mm auto';
 
     const fontFamily = opts.font_family || 'sans-serif';
-    let fontFamilyCss = "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Plus Jakarta Sans', Helvetica, Arial, sans-serif";
+    let fontFamilyCss = "'Segoe UI', Arial, Helvetica, sans-serif";
     if (fontFamily === 'courier') {
         fontFamilyCss = "'Courier New', Courier, monospace";
     } else if (fontFamily === 'consolas' || fontFamily === 'monospace') {
         fontFamilyCss = "'Consolas', 'Lucida Console', 'Courier New', monospace";
     } else if (fontFamily === 'roboto-mono') {
-        fontFamilyCss = "'Roboto Mono', monospace, 'Courier New'";
+        fontFamilyCss = "'Consolas', 'Courier New', monospace";
     }
 
     const fontSize = opts.font_size === 'large' ? 'large' : 'normal';
     let fontSizeCss =
         paperWidth === '80mm' || (isCustom && customWidthMm >= 75)
             ? '13px'
-            : '11.5px';
+            : '12px';
     if (fontSize === 'large') {
         fontSizeCss =
             paperWidth === '80mm' || (isCustom && customWidthMm >= 75)
-                ? '14.5px'
-                : '12.5px';
+                ? '15px'
+                : '13px';
     }
 
     const fontWeight = opts.font_weight || 'normal';
-    const fontWeightCss = fontWeight === 'bold' ? 'bold' : 'normal';
+    const fontWeightCss = fontWeight === 'bold' ? '700' : '600';
 
     const isFormatted = opts.formatting !== 'plain';
     const bodyContent = isFormatted
@@ -1310,13 +1309,11 @@ export function printThermalWeb(
             font-size: ${fontSizeCss};
             font-weight: ${fontWeightCss};
             line-height: 1.55;
-            letter-spacing: 0.015em;
             color: #000000;
             background: #ffffff;
-            -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
+            -webkit-font-smoothing: none;
+            font-smooth: never;
             font-variant-numeric: tabular-nums;
-            text-rendering: geometricPrecision;
         }
         pre {
             margin: 0;
