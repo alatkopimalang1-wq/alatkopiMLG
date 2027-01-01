@@ -1,6 +1,7 @@
 // Service Worker for Sanubari POS — Offline & Resilient Cache
-const CACHE_NAME = 'sanubari-pos-v24';
-const STATIC_CACHE_NAME = 'sanubari-pos-static-v24';
+const CACHE_NAME = 'sanubari-pos-v25';
+const STATIC_CACHE_NAME = 'sanubari-pos-static-v25';
+const IMAGE_CACHE_NAME = 'sanubari-pos-images-v1';
 
 const PRECACHE_URLS = [
     '/favicon.svg',
@@ -23,8 +24,12 @@ self.addEventListener('activate', (event) => {
         caches.keys().then((cacheNames) => {
             return Promise.all(
                 cacheNames.map((cacheName) => {
-                    // Aggressively flush any legacy caches (v1, v2, v3, v4, etc.)
-                    if (cacheName !== CACHE_NAME && cacheName !== STATIC_CACHE_NAME) {
+                    // Aggressively flush any legacy caches while preserving persistent product images
+                    if (
+                        cacheName !== CACHE_NAME &&
+                        cacheName !== STATIC_CACHE_NAME &&
+                        cacheName !== IMAGE_CACHE_NAME
+                    ) {
                         return caches.delete(cacheName);
                     }
                 })
@@ -93,12 +98,30 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // 4. Static Assets (hashed build assets, fonts, brand images, storage media): Cache-First
+    // 4. Product & Brand Images: Persistent Cache-First (never flushed on app version bumps)
+    if (url.pathname.startsWith('/storage/') || url.pathname.startsWith('/brand/')) {
+        event.respondWith(
+            caches.open(IMAGE_CACHE_NAME).then((cache) => {
+                return cache.match(event.request).then((cachedResponse) => {
+                    if (cachedResponse) {
+                        return cachedResponse;
+                    }
+                    return fetch(event.request).then((networkResponse) => {
+                        if (networkResponse && networkResponse.status === 200) {
+                            cache.put(event.request, networkResponse.clone());
+                        }
+                        return networkResponse;
+                    });
+                });
+            })
+        );
+        return;
+    }
+
+    // 5. Static Assets (hashed build assets, fonts): Cache-First
     if (
         url.pathname.startsWith('/build/') ||
         url.pathname.startsWith('/fonts/') ||
-        url.pathname.startsWith('/brand/') ||
-        url.pathname.startsWith('/storage/') ||
         url.pathname.endsWith('.woff2')
     ) {
         event.respondWith(

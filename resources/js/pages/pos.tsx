@@ -635,7 +635,18 @@ export const precacheProductImages = async (productList: Product[]) => {
 
     const run = async () => {
         try {
-            const cache = await caches.open('sanubari-pos-static-v7');
+            const cache = await caches.open('sanubari-pos-images-v1');
+            const cachedKeys = await cache.keys();
+            const cachedPathSet = new Set(
+                cachedKeys.map((req) => {
+                    try {
+                        return new URL(req.url).pathname;
+                    } catch {
+                        return req.url;
+                    }
+                }),
+            );
+
             const urls: string[] = [];
             for (const p of productList) {
                 if (
@@ -645,8 +656,14 @@ export const precacheProductImages = async (productList: Product[]) => {
                     !precachedImageUrls.has(p.image)
                 ) {
                     precachedImageUrls.add(p.image);
-                    urls.push(p.image);
+                    if (!cachedPathSet.has(p.image)) {
+                        urls.push(p.image);
+                    }
                 }
+            }
+
+            if (urls.length === 0) {
+                return;
             }
 
             // Batch in small chunks of 4 so we never starve UI rendering or network
@@ -656,12 +673,9 @@ export const precacheProductImages = async (productList: Product[]) => {
                 await Promise.all(
                     batch.map(async (url) => {
                         try {
-                            const match = await cache.match(url);
-                            if (!match) {
-                                const res = await fetch(url);
-                                if (res && res.status === 200) {
-                                    await cache.put(url, res);
-                                }
+                            const res = await fetch(url);
+                            if (res && res.status === 200) {
+                                await cache.put(url, res);
                             }
                         } catch {
                             // Ignore individual image fetch failure
@@ -1003,11 +1017,12 @@ function PosContent({
             }
         };
 
-        const timer = setTimeout(revalidateCatalog, 2000);
-        const interval = setInterval(revalidateCatalog, 30000);
+        const hasInitial = Array.isArray(initialProducts) && initialProducts.length > 0;
+        const timer = !hasInitial ? setTimeout(revalidateCatalog, 1500) : null;
+        const interval = setInterval(revalidateCatalog, 60000);
         return () => {
             isMounted = false;
-            clearTimeout(timer);
+            if (timer !== null) clearTimeout(timer);
             clearInterval(interval);
         };
     }, []);
