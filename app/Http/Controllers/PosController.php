@@ -436,7 +436,6 @@ class PosController extends Controller
                     $variant->stock = max(0, $availableStock - $quantity);
                     $variant->stock_status = $variant->stock > 0 ? 'in_stock' : 'out_of_stock';
                     $variant->save();
-                    $product?->syncStockFromVariants();
                 }
 
                 $lineGross = $price * $quantity;

@@ -3663,16 +3663,18 @@ function PosContent({
                         };
                     });
 
-                    try {
-                        localStorage.setItem(
-                            POS_CACHED_CATALOG_STORAGE_KEY,
-                            JSON.stringify({
-                                products: updated,
-                                categories,
-                                updated_at: new Date().toISOString(),
-                            }),
-                        );
-                    } catch (e) {}
+                    window.setTimeout(() => {
+                        try {
+                            localStorage.setItem(
+                                POS_CACHED_CATALOG_STORAGE_KEY,
+                                JSON.stringify({
+                                    products: updated,
+                                    categories,
+                                    updated_at: new Date().toISOString(),
+                                }),
+                            );
+                        } catch (e) {}
+                    }, 500);
 
                     return updated;
                 });

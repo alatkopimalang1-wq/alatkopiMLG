@@ -56,6 +56,14 @@ class MarketplaceStockSyncService
         static::$queuedVariantIds[$variantId] = true;
 
         dispatch(function () use ($variantId) {
+            if (function_exists('ignore_user_abort')) {
+                @ignore_user_abort(true);
+            }
+            if (function_exists('litespeed_finish_request')) {
+                @litespeed_finish_request();
+            } elseif (function_exists('fastcgi_finish_request')) {
+                @fastcgi_finish_request();
+            }
             unset(static::$queuedVariantIds[$variantId]);
             $variant = ProductVariant::with('product')->find($variantId);
             if (! $variant) {
@@ -77,6 +85,14 @@ class MarketplaceStockSyncService
         static::$queuedProductIds[$productId] = true;
 
         dispatch(function () use ($productId) {
+            if (function_exists('ignore_user_abort')) {
+                @ignore_user_abort(true);
+            }
+            if (function_exists('litespeed_finish_request')) {
+                @litespeed_finish_request();
+            } elseif (function_exists('fastcgi_finish_request')) {
+                @fastcgi_finish_request();
+            }
             unset(static::$queuedProductIds[$productId]);
             $product = Product::find($productId);
             if (! $product) {

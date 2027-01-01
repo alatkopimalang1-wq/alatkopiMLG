@@ -2213,19 +2213,26 @@ export async function printThermalBluetooth(
 
         const buffer = buildEscPosBuffer(receipt, opts);
 
+        const canWriteWithoutResponse = Boolean(writeChar.properties.writeWithoutResponse);
+        const chunkSize = canWriteWithoutResponse ? 180 : 120;
+        const chunkDelayMs = canWriteWithoutResponse ? 6 : 10;
+
         for (let c = 0; c < copies; c++) {
-            const chunkSize = 100;
             for (let i = 0; i < buffer.length; i += chunkSize) {
                 const chunk = buffer.slice(i, i + chunkSize);
-                if (writeChar.properties.write) {
+                if (canWriteWithoutResponse) {
+                    await writeChar.writeValueWithoutResponse(chunk);
+                } else if (writeChar.properties.write) {
                     await writeChar.writeValueWithResponse(chunk);
                 } else {
                     await writeChar.writeValueWithoutResponse(chunk);
                 }
-                await new Promise((r) => setTimeout(r, 20));
+                if (i + chunkSize < buffer.length) {
+                    await new Promise((r) => setTimeout(r, chunkDelayMs));
+                }
             }
             if (c < copies - 1) {
-                await new Promise((r) => setTimeout(r, 600));
+                await new Promise((r) => setTimeout(r, 350));
             }
         }
 
