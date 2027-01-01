@@ -3413,11 +3413,13 @@ function PosContent({
         clearCartStorage();
 
         if (printerForm.auto_print) {
-            if (connectedBtPrinter || getSavedBluetoothPrinter()) {
-                handleBluetoothPrint(receipt);
-            } else {
-                printThermalWeb(receipt, printerForm);
-            }
+            requestAnimationFrame(() => {
+                if (connectedBtPrinter || getSavedBluetoothPrinter()) {
+                    handleBluetoothPrint(receipt);
+                } else {
+                    printThermalWeb(receipt, printerForm);
+                }
+            });
         }
 
         showToast('Transaksi disimpan di memori kasir (Mode Offline).');
@@ -3679,13 +3681,15 @@ function PosContent({
                     return updated;
                 });
 
-                // Auto-print if enabled
+                // Auto-print if enabled (run on next animation frame so modal transition doesn't contend)
                 if (printerForm.auto_print) {
-                    if (connectedBtPrinter || getSavedBluetoothPrinter()) {
-                        handleBluetoothPrint(receipt);
-                    } else {
-                        printThermalWeb(receipt, printerForm);
-                    }
+                    requestAnimationFrame(() => {
+                        if (connectedBtPrinter || getSavedBluetoothPrinter()) {
+                            handleBluetoothPrint(receipt);
+                        } else {
+                            printThermalWeb(receipt, printerForm);
+                        }
+                    });
                 }
             } catch (netErr: any) {
                 // If offline / network error, fallback automatically to offline mode

@@ -1013,9 +1013,6 @@ export function printHtmlSilentlyViaHiddenIframe(
                         -moz-osx-font-smoothing: grayscale !important;
                         text-rendering: geometricPrecision !important;
                     }
-                        -moz-osx-font-smoothing: grayscale !important;
-                        text-rendering: geometricPrecision !important;
-                    }
                     #${rootId} pre {
                         margin: 0 !important;
                         white-space: pre !important;
@@ -1047,7 +1044,22 @@ export function printHtmlSilentlyViaHiddenIframe(
                 let targetPrinterName = opts?.printer_name || opts?.usb_printer_name || '';
                 if (typeof electronAPI.getPrinters === 'function') {
                     try {
-                        const printers: any[] = await electronAPI.getPrinters();
+                        const win = window as any;
+                        const nowMs = Date.now();
+                        let printers: any[] = [];
+                        if (
+                            Array.isArray(win.__sanubariCachedElectronPrinters) &&
+                            typeof win.__sanubariCachedElectronPrintersAt === 'number' &&
+                            nowMs - win.__sanubariCachedElectronPrintersAt < 60000
+                        ) {
+                            printers = win.__sanubariCachedElectronPrinters;
+                        } else {
+                            printers = await electronAPI.getPrinters();
+                            if (Array.isArray(printers) && printers.length > 0) {
+                                win.__sanubariCachedElectronPrinters = printers;
+                                win.__sanubariCachedElectronPrintersAt = nowMs;
+                            }
+                        }
                         if (Array.isArray(printers) && printers.length > 0) {
                             if (targetPrinterName) {
                                 const match = printers.find(
@@ -1089,7 +1101,7 @@ export function printHtmlSilentlyViaHiddenIframe(
                 }
 
                 // Wait one animation frame for DOM layout of #sanubari-pos-direct-print-root
-                await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 30)));
+                await new Promise<void>((r) => requestAnimationFrame(() => r()));
 
                 const widthMicrons = isCustom
                     ? customWidthMm * 1000
@@ -1190,7 +1202,7 @@ export function printHtmlSilentlyViaHiddenIframe(
     frameDoc.open();
     frameDoc.write(html);
     frameDoc.close();
-    window.setTimeout(triggerPrint, 80);
+    window.setTimeout(triggerPrint, 30);
 }
 
 /**
