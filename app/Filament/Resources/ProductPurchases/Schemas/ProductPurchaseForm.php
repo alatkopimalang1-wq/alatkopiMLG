@@ -5,6 +5,7 @@ namespace App\Filament\Resources\ProductPurchases\Schemas;
 use App\Models\Product;
 use App\Models\ProductPurchase;
 use App\Models\ProductVariant;
+use App\Models\Supplier;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
@@ -100,6 +101,35 @@ class ProductPurchaseForm
                     ->collapsible()
                     ->columnSpanFull()
                     ->schema([
+                        Select::make('supplier_lookup')
+                            ->label('Cari dari Daftar Supplier')
+                            ->placeholder('Ketik nama / kontak / kota supplier...')
+                            ->searchable()
+                            ->dehydrated(false)
+                            ->options(fn (): array => Supplier::query()
+                                ->where('is_active', true)
+                                ->orderBy('name')
+                                ->get()
+                                ->mapWithKeys(function (Supplier $s): array {
+                                    $extra = array_filter([$s->phone, $s->city]);
+                                    $label = $s->name.(! empty($extra) ? ' ('.implode(' · ', $extra).')' : '');
+
+                                    return [$s->id => $label];
+                                })
+                                ->all())
+                            ->live()
+                            ->afterStateUpdated(function ($state, callable $set): void {
+                                if (! $state) {
+                                    return;
+                                }
+                                $supplier = Supplier::find($state);
+                                if (! $supplier) {
+                                    return;
+                                }
+                                $set('supplier_name', $supplier->name);
+                                $set('supplier_phone', $supplier->phone ?? '');
+                                $set('supplier_address', implode(', ', array_filter([$supplier->address, $supplier->city])));
+                            }),
                         Grid::make(3)->schema([
                             TextInput::make('supplier_name')
                                 ->label('Nama Supplier')
