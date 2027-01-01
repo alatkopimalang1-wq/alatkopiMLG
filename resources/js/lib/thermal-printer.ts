@@ -412,15 +412,15 @@ export function generateHtmlReceiptBody(
             const variantText = cleanVar ? ` (${escapeHtml(cleanVar)})` : '';
             return `
             <tr>
-                <td colspan="2" style="font-weight: 700; padding-top: 4px; font-size: ${baseFontSize}; color: #000; line-height: 1.3;">
+                <td colspan="2" style="font-weight: 700; padding-top: 7px; font-size: ${baseFontSize}; color: #000; line-height: 1.45; letter-spacing: 0.015em;">
                     ${escapeHtml(item.product_name)}${variantText}
                 </td>
             </tr>
             <tr>
-                <td style="text-align: left; padding-left: 4px; padding-bottom: 4px; font-size: ${baseFontSize}; color: #222;">
+                <td style="text-align: left; padding-left: 4px; padding-bottom: 7px; font-size: ${baseFontSize}; color: #222; line-height: 1.45;">
                     ${item.quantity} x Rp ${formatRp(item.price)}
                 </td>
-                <td style="text-align: right; font-weight: 700; padding-bottom: 4px; white-space: nowrap; font-size: ${baseFontSize}; color: #000; font-variant-numeric: tabular-nums;">
+                <td style="text-align: right; font-weight: 700; padding-bottom: 7px; white-space: nowrap; font-size: ${baseFontSize}; color: #000; font-variant-numeric: tabular-nums; line-height: 1.45;">
                     Rp ${formatRp(item.subtotal)}
                 </td>
             </tr>
@@ -428,7 +428,7 @@ export function generateHtmlReceiptBody(
                 item.custom_notes && !/^Bundling:/i.test(item.custom_notes)
                     ? `
             <tr>
-                <td colspan="2" style="padding-left: 6px; padding-bottom: 4px; font-size: 9.5px; color: #333; line-height: 1.3;">
+                <td colspan="2" style="padding-left: 6px; padding-bottom: 6px; font-size: 10px; color: #333; line-height: 1.45;">
                     ${escapeHtml(item.custom_notes)}
                 </td>
             </tr>
@@ -439,7 +439,7 @@ export function generateHtmlReceiptBody(
                 Array.isArray(item.serial_numbers) && item.serial_numbers.length > 0
                     ? `
             <tr>
-                <td colspan="2" style="padding-left: 6px; padding-bottom: 4px; font-size: 9.5px; font-weight: 600; color: #111; line-height: 1.3;">
+                <td colspan="2" style="padding-left: 6px; padding-bottom: 6px; font-size: 10px; font-weight: 600; color: #111; line-height: 1.45;">
                     S/N: ${escapeHtml(item.serial_numbers.join(', '))}
                 </td>
             </tr>
@@ -453,21 +453,21 @@ export function generateHtmlReceiptBody(
     return `
     <div class="sanubari-receipt-body" style="width: 100%; box-sizing: border-box; color: #000000; font-family: ${fontFamilyCss}; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;">
         <!-- Header -->
-        <div style="text-align: center; margin-bottom: 8px;">
+        <div style="text-align: center; margin-bottom: 12px; padding-top: 4px;">
             ${
                 opts.show_logo !== false
-                    ? `<div style="font-weight: 900; font-size: ${titleFontSize}; letter-spacing: 1px; text-transform: uppercase;">ALAT KOPI MALANG</div>`
+                    ? `<div style="font-weight: 900; font-size: ${titleFontSize}; letter-spacing: 1.2px; text-transform: uppercase; margin-bottom: 2px;">ALAT KOPI MALANG</div>`
                     : ''
             }
-            <div style="font-size: ${titleFontSize}; font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px;">
+            <div style="font-size: ${titleFontSize}; font-weight: 900; text-transform: uppercase; letter-spacing: 0.6px; line-height: 1.4;">
                 ${escapeHtml(receipt.store_name || 'Alat Kopi Malang')}
             </div>
-            ${receipt.tagline ? `<div style="font-size: 10px; font-style: italic; color: #333; margin-top: 1px;">${escapeHtml(receipt.tagline)}</div>` : ''}
-            ${receipt.address ? `<div style="font-size: 9.5px; line-height: 1.3; color: #333; margin-top: 2px;">${escapeHtml(receipt.address)}</div>` : ''}
-            ${receipt.phone ? `<div style="font-size: 9.5px; color: #333;">WA: ${escapeHtml(receipt.phone)}</div>` : ''}
+            ${receipt.tagline ? `<div style="font-size: 10.5px; font-style: italic; color: #333; margin-top: 3px; line-height: 1.4;">${escapeHtml(receipt.tagline)}</div>` : ''}
+            ${receipt.address ? `<div style="font-size: 10px; line-height: 1.45; color: #333; margin-top: 4px;">${escapeHtml(receipt.address)}</div>` : ''}
+            ${receipt.phone ? `<div style="font-size: 10px; color: #333; margin-top: 3px; line-height: 1.4;">WA: ${escapeHtml(receipt.phone)}</div>` : ''}
         </div>
 
-        <div style="border-bottom: 1.5px dashed #000000; margin: 6px 0;"></div>
+        <div style="border-bottom: 1.5px dashed #000000; margin: 10px 0;"></div>
 
         <!-- Refund Notice -->
         ${
@@ -561,14 +561,14 @@ export function generateHtmlReceiptBody(
                     : ''
             }
             <tr style="border-top: 1.5px dashed #000000;">
-                <td style="text-align: left; font-weight: 900; font-size: ${totalFontSize}; padding: 5px 0;">TOTAL</td>
-                <td style="text-align: right; font-weight: 900; font-size: ${totalFontSize}; padding: 5px 0; white-space: nowrap;">
+                <td style="text-align: left; font-weight: 900; font-size: ${totalFontSize}; padding: 8px 0;">TOTAL</td>
+                <td style="text-align: right; font-weight: 900; font-size: ${totalFontSize}; padding: 8px 0; white-space: nowrap;">
                     Rp ${formatRp(receipt.total_amount)}
                 </td>
             </tr>
             <tr>
-                <td style="text-align: left; padding: 2px 0;">Metode Bayar</td>
-                <td style="text-align: right; font-weight: 700; text-transform: uppercase;">
+                <td style="text-align: left; padding: 3.5px 0;">Metode Bayar</td>
+                <td style="text-align: right; font-weight: 700; text-transform: uppercase; padding: 3.5px 0;">
                     ${escapeHtml(receipt.payment_method_label)}
                 </td>
             </tr>
@@ -576,39 +576,39 @@ export function generateHtmlReceiptBody(
                 receipt.split_payment
                     ? `
             <tr>
-                <td style="text-align: left; padding: 2px 0;">Bayar Tunai</td>
-                <td style="text-align: right; white-space: nowrap;">Rp ${formatRp(receipt.split_payment.cash_amount)}</td>
+                <td style="text-align: left; padding: 3.5px 0;">Bayar Tunai</td>
+                <td style="text-align: right; white-space: nowrap; padding: 3.5px 0;">Rp ${formatRp(receipt.split_payment.cash_amount)}</td>
             </tr>
             <tr>
-                <td style="text-align: left; padding: 2px 0;">Bayar ${
+                <td style="text-align: left; padding: 3.5px 0;">Bayar ${
                     receipt.split_payment.non_cash_method === 'qris'
                         ? 'QRIS'
                         : receipt.split_payment.non_cash_method === 'debit'
                           ? 'Debit/EDC'
                           : 'Transfer'
                 }</td>
-                <td style="text-align: right; white-space: nowrap;">Rp ${formatRp(receipt.split_payment.non_cash_amount)}</td>
+                <td style="text-align: right; white-space: nowrap; padding: 3.5px 0;">Rp ${formatRp(receipt.split_payment.non_cash_amount)}</td>
             </tr>
             `
                     : receipt.cash_tendered && receipt.cash_tendered > 0
                       ? `
             <tr>
-                <td style="text-align: left; padding: 2px 0;">Tunai Diterima</td>
-                <td style="text-align: right; white-space: nowrap;">Rp ${formatRp(receipt.cash_tendered)}</td>
+                <td style="text-align: left; padding: 3.5px 0;">Tunai Diterima</td>
+                <td style="text-align: right; white-space: nowrap; padding: 3.5px 0;">Rp ${formatRp(receipt.cash_tendered)}</td>
             </tr>
             <tr>
-                <td style="text-align: left; padding: 2px 0; font-weight: 700;">Kembalian</td>
-                <td style="text-align: right; font-weight: 700; white-space: nowrap;">Rp ${formatRp(receipt.cash_change || 0)}</td>
+                <td style="text-align: left; padding: 3.5px 0; font-weight: 700;">Kembalian</td>
+                <td style="text-align: right; font-weight: 700; white-space: nowrap; padding: 3.5px 0;">Rp ${formatRp(receipt.cash_change || 0)}</td>
             </tr>
             `
                       : ''
             }
         </table>
 
-        <div style="border-bottom: 1.5px dashed #000000; margin: 6px 0;"></div>
+        <div style="border-bottom: 1.5px dashed #000000; margin: 10px 0;"></div>
 
         <!-- Footer -->
-        <div style="text-align: center; font-size: 9.5px; margin-top: 8px; line-height: 1.4; color: #000;">
+        <div style="text-align: center; font-size: 10px; margin-top: 12px; padding-bottom: 24px; line-height: 1.55; letter-spacing: 0.015em; color: #000;">
             ${
                 receipt.footer_note
                     ? receipt.footer_note
@@ -1005,7 +1005,8 @@ export function printHtmlSilentlyViaHiddenIframe(
                         font-family: ${printFontCss} !important;
                         font-variant-numeric: tabular-nums !important;
                         font-size: ${fontSize} !important;
-                        line-height: 1.25 !important;
+                        line-height: 1.55 !important;
+                        letter-spacing: 0.015em !important;
                         color: #000000 !important;
                         background: #ffffff !important;
                         visibility: visible !important;
@@ -1250,21 +1251,16 @@ export function printThermalWeb(
         fontFamilyCss = "'Roboto Mono', monospace, 'Courier New'";
     }
 
-    const fontSize = opts.font_size || 'normal';
+    const fontSize = opts.font_size === 'large' ? 'large' : 'normal';
     let fontSizeCss =
         paperWidth === '80mm' || (isCustom && customWidthMm >= 75)
-            ? '12px'
-            : '10.5px';
-    if (fontSize === 'compact') {
+            ? '13px'
+            : '11.5px';
+    if (fontSize === 'large') {
         fontSizeCss =
             paperWidth === '80mm' || (isCustom && customWidthMm >= 75)
-                ? '10.5px'
-                : '9.5px';
-    } else if (fontSize === 'large') {
-        fontSizeCss =
-            paperWidth === '80mm' || (isCustom && customWidthMm >= 75)
-                ? '14px'
-                : '12px';
+                ? '14.5px'
+                : '12.5px';
     }
 
     const fontWeight = opts.font_weight || 'normal';
@@ -1313,7 +1309,8 @@ export function printThermalWeb(
             font-family: ${fontFamilyCss};
             font-size: ${fontSizeCss};
             font-weight: ${fontWeightCss};
-            line-height: 1.25;
+            line-height: 1.55;
+            letter-spacing: 0.015em;
             color: #000000;
             background: #ffffff;
             -webkit-font-smoothing: antialiased;
@@ -1375,16 +1372,13 @@ export function buildEscPosBuffer(
 
     const text = generatePlainTextReceipt(receipt, opts);
     const encoder = new TextEncoder();
-    const encodedText = encoder.encode(text + '\n\n\n');
+    const encodedText = encoder.encode(text + '\n\n\n\n\n');
 
     // ESC/POS Commands
     const initCmd = new Uint8Array([0x1b, 0x40]); // ESC @ (Initialize)
 
-    // Font selection (ESC M n: 0 = Font A, 1 = Font B)
-    const fontCmd =
-        opts.font_size === 'compact'
-            ? new Uint8Array([0x1b, 0x4d, 0x01])
-            : new Uint8Array([0x1b, 0x4d, 0x00]);
+    // Paper-saving / compact Font B disabled: always use crisp Font A + spacious line spacing (ESC 3 38)
+    const fontCmd = new Uint8Array([0x1b, 0x4d, 0x00, 0x1b, 0x33, 38]);
 
     // Bold selection (ESC E n: 1 = bold, 0 = normal)
     const boldCmd =

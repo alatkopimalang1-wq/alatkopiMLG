@@ -72,17 +72,13 @@ export const ThermalReceiptPreview: React.FC<ThermalReceiptPreviewProps> = ({
             : "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Plus Jakarta Sans', sans-serif";
 
     const resolvedFontSizeClass =
-        fontSize === 'compact'
+        fontSize === 'large'
             ? isWide
-                ? 'text-[11px] leading-tight'
-                : 'text-[9.5px] leading-tight'
-            : fontSize === 'large'
-            ? isWide
-                ? 'text-sm leading-normal'
-                : 'text-xs leading-normal'
+                ? 'text-sm leading-relaxed tracking-[0.015em]'
+                : 'text-xs leading-relaxed tracking-[0.015em]'
             : isWide
-            ? 'text-xs leading-normal'
-            : 'text-[11px] leading-tight';
+            ? 'text-[13px] leading-relaxed tracking-[0.015em]'
+            : 'text-[11.5px] leading-relaxed tracking-[0.015em]';
 
     const resolvedFontWeightClass = fontWeight === 'bold' ? 'font-bold' : 'font-normal';
 
