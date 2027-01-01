@@ -191,7 +191,11 @@ export function FlashSaleSection({
                     </div>
 
                     {/* Cards Carousel: ~2 cards visible + 3rd peeking on mobile, 4 columns on desktop */}
-                    <div className="no-scrollbar flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1 sm:gap-3.5 lg:grid lg:grid-cols-4">
+                    <div
+                        className={`no-scrollbar flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1 sm:gap-3.5 lg:grid ${
+                            products.length > 4 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'
+                        }`}
+                    >
                         {products.map((item) => {
                             const linkHref = item.slug
                                 ? `/shop/${item.slug}`

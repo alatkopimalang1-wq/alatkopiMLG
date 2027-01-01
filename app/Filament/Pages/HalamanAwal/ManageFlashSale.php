@@ -174,10 +174,11 @@ class ManageFlashSale extends Page
                     ]),
 
                 Section::make('Pengaturan Produk Flash Sale (Berdasarkan Kategori)')
-                    ->description('Pilih kategori produk untuk memfilter daftar produk, lalu pilih produk yang akan diikutsertakan dalam promo flash sale beserta harga khusus dan stoknya.')
+                    ->description('Pilih kategori produk untuk memfilter daftar produk, lalu pilih hingga maksimal 10 produk yang akan diikutsertakan dalam promo flash sale beserta harga khusus dan stoknya.')
                     ->schema([
                         Repeater::make('home_flash_sale_items')
-                            ->label('Daftar Produk Flash Sale')
+                            ->label('Daftar Produk Flash Sale (Maks. 10 Produk)')
+                            ->maxItems(10)
                             ->itemLabel(fn (array $state): ?string => ! empty($state['name']) ? ($state['name'].' (Rp '.number_format((int) ($state['price'] ?? 0), 0, ',', '.').')') : 'Produk Flash Sale')
                             ->schema([
                                 Grid::make(2)->schema([
