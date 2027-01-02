@@ -97,11 +97,13 @@ class LaporanOmsetKeseluruhan extends Page
         $orders = Order::query()
             ->where('payment_status', 'paid')
             ->whereBetween('created_at', [$start, $end])
+            ->with('items:id,order_id,product_id,subtotal')
             ->latest('created_at')
             ->get(['id', 'order_number', 'total_amount', 'payment_details', 'created_at']);
 
         $websiteTotal = 0.0;
         $websiteCount = 0;
+        $marketplaceGrossTotal = 0.0;
         $marketplaceTotal = 0.0;
         $marketplaceCount = 0;
         $posTotal = 0.0;
@@ -110,8 +112,36 @@ class LaporanOmsetKeseluruhan extends Page
         $dailyMap = [];
 
         foreach ($orders as $order) {
-            $amount = max(0.0, (float) ($order->total_amount ?? 0));
             $dateKey = $order->created_at?->format('Y-m-d') ?? now()->format('Y-m-d');
+
+            if ($order->is_ecommerce) {
+                $syncedItems = $order->items->filter(fn ($it) => ! empty($it->product_id));
+                if ($syncedItems->isEmpty()) {
+                    continue;
+                }
+
+                $allSynced = $syncedItems->count() === $order->items->count();
+                $grossSynced = ($allSynced && (float) ($order->total_amount ?? 0) > 0)
+                    ? (float) $order->total_amount
+                    : (float) $syncedItems->sum('subtotal');
+                $grossSynced = max(0.0, $grossSynced);
+                $amount = round($grossSynced * 0.90, 2);
+
+                $marketplaceGrossTotal += $grossSynced;
+                $marketplaceTotal += $amount;
+                $marketplaceCount++;
+                $channelKey = 'marketplace';
+            } elseif ($order->is_pos) {
+                $amount = max(0.0, (float) ($order->total_amount ?? 0));
+                $posTotal += $amount;
+                $posCount++;
+                $channelKey = 'pos';
+            } else {
+                $amount = max(0.0, (float) ($order->total_amount ?? 0));
+                $websiteTotal += $amount;
+                $websiteCount++;
+                $channelKey = 'website';
+            }
 
             if (! isset($dailyMap[$dateKey])) {
                 $dailyMap[$dateKey] = [
@@ -125,20 +155,7 @@ class LaporanOmsetKeseluruhan extends Page
                 ];
             }
 
-            if ($order->is_pos) {
-                $posTotal += $amount;
-                $posCount++;
-                $dailyMap[$dateKey]['pos'] += $amount;
-            } elseif ($order->is_ecommerce) {
-                $marketplaceTotal += $amount;
-                $marketplaceCount++;
-                $dailyMap[$dateKey]['marketplace'] += $amount;
-            } else {
-                $websiteTotal += $amount;
-                $websiteCount++;
-                $dailyMap[$dateKey]['website'] += $amount;
-            }
-
+            $dailyMap[$dateKey][$channelKey] += $amount;
             $dailyMap[$dateKey]['transactions']++;
             $dailyMap[$dateKey]['total'] += $amount;
         }
@@ -153,6 +170,8 @@ class LaporanOmsetKeseluruhan extends Page
             'total_count' => $totalCount,
             'website_total' => $websiteTotal,
             'website_count' => $websiteCount,
+            'marketplace_gross_total' => $marketplaceGrossTotal,
+            'marketplace_admin_fee' => max(0.0, $marketplaceGrossTotal - $marketplaceTotal),
             'marketplace_total' => $marketplaceTotal,
             'marketplace_count' => $marketplaceCount,
             'pos_total' => $posTotal,

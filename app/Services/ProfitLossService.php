@@ -69,12 +69,32 @@ class ProfitLossService
 
         foreach ($orders as $order) {
             $isPos = $order->is_pos;
-            $orderNet = (float) $order->total_amount;
+            $isEcommerce = $order->is_ecommerce;
+
+            $orderItemsCollection = $order->items;
+            if ($isEcommerce) {
+                $orderItemsCollection = $order->items->filter(fn ($it) => ! empty($it->product_id));
+                if ($orderItemsCollection->isEmpty()) {
+                    $totalTransactions = max(0, $totalTransactions - 1);
+                    continue;
+                }
+            }
+
+            $allSynced = $orderItemsCollection->count() === $order->items->count();
+            $orderNet = $isEcommerce
+                ? round(
+                    max(0.0, ($allSynced && (float) $order->total_amount > 0)
+                        ? (float) $order->total_amount
+                        : (float) $orderItemsCollection->sum('subtotal')) * 0.90,
+                    2,
+                )
+                : (float) $order->total_amount;
+
             $orderGross = 0.0;
             $orderCogs = 0.0;
             $orderItems = [];
 
-            foreach ($order->items as $item) {
+            foreach ($orderItemsCollection as $item) {
                 $qty = (int) $item->quantity;
                 $itemsSold += $qty;
                 $itemSubtotal = (float) $item->subtotal;
@@ -163,7 +183,7 @@ class ProfitLossService
             }
             $dailySummaryMap[$dateKey]['total_transactions']++;
             $dailySummaryMap[$dateKey][$isPos ? 'pos_transactions' : 'web_transactions']++;
-            $dailySummaryMap[$dateKey]['items_sold'] += $order->items->sum('quantity');
+            $dailySummaryMap[$dateKey]['items_sold'] += $orderItemsCollection->sum('quantity');
             $dailySummaryMap[$dateKey]['net_sales'] += $orderNet;
             $dailySummaryMap[$dateKey][$isPos ? 'pos_sales' : 'web_sales'] += $orderNet;
             $dailySummaryMap[$dateKey]['total_cogs'] += $orderCogs;

@@ -111,7 +111,7 @@
                     {{ $fmt($report['marketplace_total']) }}
                 </div>
                 <div class="mt-1 text-xs text-amber-700/80 dark:text-amber-400/80">
-                    {{ number_format($report['marketplace_count'], 0, ',', '.') }} transaksi
+                    {{ number_format($report['marketplace_count'], 0, ',', '.') }} transaksi · Potongan admin 10% ({{ $fmt($report['marketplace_admin_fee'] ?? 0) }}) · Hanya produk tersinkronisasi
                 </div>
             </div>
 
