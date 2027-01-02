@@ -459,6 +459,15 @@ class PenerimaanPesananTikTok extends Page
                 return;
             }
 
+            if (self::isUnpaidStatus($order)) {
+                Notification::make()
+                    ->title('Pesanan Belum Dibayar')
+                    ->body('Pesanan marketplace yang berstatus Belum Bayar tidak dapat disimpan ke website.')
+                    ->warning()
+                    ->send();
+                return;
+            }
+
             $unconnected = self::getUnconnectedRequiredNames($order);
             if (empty($order['has_connected_products']) || ! empty($unconnected)) {
                 $msg = ! empty($unconnected)
@@ -513,7 +522,7 @@ class PenerimaanPesananTikTok extends Page
             return;
         }
 
-        $eligibleList = array_filter($unsavedList, fn ($o) => ! self::isCancelledStatus($o) && ! empty($o['has_connected_products']) && empty(self::getUnconnectedRequiredNames($o)));
+        $eligibleList = array_filter($unsavedList, fn ($o) => ! self::isCancelledStatus($o) && ! self::isUnpaidStatus($o) && ! empty($o['has_connected_products']) && empty(self::getUnconnectedRequiredNames($o)));
         $skippedCount = count($unsavedList) - count($eligibleList);
 
         if (empty($eligibleList)) {
@@ -559,6 +568,11 @@ class PenerimaanPesananTikTok extends Page
     public static function isCancelledStatus(array $order): bool
     {
         return in_array(strtoupper((string) ($order['status'] ?? '')), ['CANCELLED', 'IN_CANCEL'], true);
+    }
+
+    public static function isUnpaidStatus(array $order): bool
+    {
+        return strtoupper((string) ($order['status'] ?? '')) === 'UNPAID';
     }
 
     /**

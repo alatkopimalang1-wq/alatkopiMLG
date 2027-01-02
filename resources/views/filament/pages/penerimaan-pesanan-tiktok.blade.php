@@ -342,6 +342,16 @@
                                             <x-filament::icon icon="heroicon-m-x-circle" class="w-3.5 h-3.5" />
                                             <span>Dibatalkan</span>
                                         </button>
+                                    @elseif (\App\Filament\Pages\PenerimaanPesananTikTok::isUnpaidStatus($order))
+                                        <button
+                                            type="button"
+                                            disabled
+                                            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 cursor-not-allowed border border-gray-200 dark:border-gray-700"
+                                            title="Tidak dapat disimpan: pesanan belum dibayar di marketplace"
+                                        >
+                                            <x-filament::icon icon="heroicon-m-lock-closed" class="w-3.5 h-3.5" />
+                                            <span>Belum Bayar</span>
+                                        </button>
                                     @elseif (! empty($order['has_connected_products']))
                                         <x-filament::button
                                             size="xs"
@@ -553,7 +563,27 @@
                                 <td class="py-3.5 px-4 whitespace-nowrap align-top text-center">
                                     <div class="flex items-center justify-center gap-1.5">
                                         @if (empty($order['is_saved']))
-                                            @if (! empty($order['has_connected_products']))
+                                            @if (\App\Filament\Pages\PenerimaanPesananTikTok::isCancelledStatus($order))
+                                                <button
+                                                    type="button"
+                                                    disabled
+                                                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-50 dark:bg-red-950/40 text-red-400 dark:text-red-400 cursor-not-allowed border border-red-200 dark:border-red-800/60"
+                                                    title="Tidak dapat disimpan: pesanan dibatalkan di marketplace"
+                                                >
+                                                    <x-filament::icon icon="heroicon-m-x-circle" class="w-3.5 h-3.5" />
+                                                    <span>Dibatalkan</span>
+                                                </button>
+                                            @elseif (\App\Filament\Pages\PenerimaanPesananTikTok::isUnpaidStatus($order))
+                                                <button
+                                                    type="button"
+                                                    disabled
+                                                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 cursor-not-allowed border border-gray-200 dark:border-gray-700"
+                                                    title="Tidak dapat disimpan: pesanan belum dibayar di marketplace"
+                                                >
+                                                    <x-filament::icon icon="heroicon-m-lock-closed" class="w-3.5 h-3.5" />
+                                                    <span>Belum Bayar</span>
+                                                </button>
+                                            @elseif (! empty($order['has_connected_products']))
                                                 <x-filament::button
                                                     size="xs"
                                                     color="warning"
@@ -907,6 +937,7 @@
                             @if (! $selectedOrder['is_saved'])
                                 @php
                                     $isCancelledOrder = \App\Filament\Pages\PenerimaanPesananTikTok::isCancelledStatus($selectedOrder);
+                                    $isUnpaidOrder = \App\Filament\Pages\PenerimaanPesananTikTok::isUnpaidStatus($selectedOrder);
                                     $unlinkedCount = (int) ($selectedOrder['total_products_count'] ?? 0) - (int) ($selectedOrder['connected_products_count'] ?? 0);
                                 @endphp
                                 @if ($isCancelledOrder)
@@ -929,6 +960,27 @@
                                     >
                                         <x-filament::icon icon="heroicon-m-lock-closed" class="w-4 h-4" />
                                         <span>Simpan Terkunci (Pesanan Dibatalkan)</span>
+                                    </button>
+                                @elseif ($isUnpaidOrder)
+                                    <div class="rounded-lg bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 p-3 space-y-2">
+                                        <div class="flex items-start gap-2">
+                                            <x-filament::icon icon="heroicon-m-clock" class="w-5 h-5 text-gray-500 dark:text-gray-400 shrink-0 mt-0.5" />
+                                            <div class="text-xs text-gray-800 dark:text-gray-200">
+                                                <p class="font-bold">Pesanan Belum Dibayar di Marketplace</p>
+                                                <p class="mt-0.5 text-[11px] text-gray-600 dark:text-gray-400">
+                                                    Pesanan yang berstatus <strong>Belum Bayar</strong> tidak dapat disimpan ke data website sebelum pembeli menyelesaikan pembayaran.
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        disabled
+                                        class="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 cursor-not-allowed border border-gray-200 dark:border-gray-700"
+                                    >
+                                        <x-filament::icon icon="heroicon-m-lock-closed" class="w-4 h-4" />
+                                        <span>Simpan Terkunci (Belum Bayar)</span>
                                     </button>
                                 @elseif (! empty($selectedOrder['has_connected_products']))
                                     @if ($unlinkedCount > 0)
