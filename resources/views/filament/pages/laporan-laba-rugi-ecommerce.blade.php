@@ -474,75 +474,79 @@
                     </span>
                 </div>
 
+                @php
+                    $adminPctText = rtrim(rtrim(number_format(\App\Services\EcommerceProfitLossService::ECOMMERCE_ADMIN_FEE_PCT, 2, ',', ''), '0'), ',');
+                @endphp
                 <div class="rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs overflow-hidden">
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-xs divide-y divide-gray-100 dark:divide-gray-800">
-                            <thead class="bg-gray-50 dark:bg-gray-800/60 text-gray-500 uppercase font-semibold text-[11px]">
+                            <thead class="bg-gray-50 dark:bg-gray-800/60 text-gray-500 uppercase font-semibold text-[10px]">
                                 <tr>
-                                    <th class="py-3 px-4">Produk Website & Varian</th>
-                                    <th class="py-3 px-4">Nama di Marketplace</th>
-                                    <th class="py-3 px-4 text-right">Harga Web</th>
-                                    <th class="py-3 px-4 text-right">HPP Web</th>
-                                    <th class="py-3 px-4 text-right">Admin ({{ rtrim(rtrim(number_format(\App\Services\EcommerceProfitLossService::ECOMMERCE_ADMIN_FEE_PCT, 2, ',', ''), '0'), ',') }}%)</th>
-                                    <th class="py-3 px-4 text-right">Laba Bersih/Unit</th>
-                                    <th class="py-3 px-4 text-center">Terjual</th>
-                                    <th class="py-3 px-4 text-right">Total Omset</th>
-                                    <th class="py-3 px-4 text-right">Total HPP</th>
-                                    <th class="py-3 px-4 text-right">Total Admin {{ rtrim(rtrim(number_format(\App\Services\EcommerceProfitLossService::ECOMMERCE_ADMIN_FEE_PCT, 2, ',', ''), '0'), ',') }}%</th>
-                                    <th class="py-3 px-4 text-right">Laba Bersih Akhir</th>
-                                    <th class="py-3 px-4 text-center">Margin</th>
+                                    <th class="py-2.5 px-3">Produk Website & Marketplace</th>
+                                    <th class="py-2.5 px-3 text-right">Harga / HPP / Admin (Unit)</th>
+                                    <th class="py-2.5 px-3 text-right">Laba/Unit</th>
+                                    <th class="py-2.5 px-2.5 text-center">Terjual</th>
+                                    <th class="py-2.5 px-3 text-right">Total Omset & Biaya</th>
+                                    <th class="py-2.5 px-3 text-right">Laba Bersih</th>
+                                    <th class="py-2.5 px-3 text-center">Margin</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                                 @forelse ($filteredProducts as $p)
                                     <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/40 transition">
-                                        <td class="py-3 px-4 font-bold text-gray-900 dark:text-white whitespace-nowrap">
-                                            {{ $p['web_product_name'] }}
-                                            <span class="block text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                                        <td class="py-2.5 px-3 max-w-[260px] align-top">
+                                            <div class="font-bold text-gray-900 dark:text-white truncate" title="{{ $p['web_product_name'] }}">
+                                                {{ $p['web_product_name'] }}
+                                            </div>
+                                            <div class="text-[11px] font-semibold text-amber-600 dark:text-amber-400">
                                                 {{ $p['web_variant_name'] }}
-                                            </span>
+                                            </div>
+                                            <div class="text-[10px] text-gray-500 dark:text-gray-400 truncate mt-0.5" title="{{ $p['marketplace_name'] }}">
+                                                MP: {{ $p['marketplace_name'] }}
+                                            </div>
                                         </td>
-                                        <td class="py-3 px-4 text-gray-600 dark:text-gray-300 max-w-xs truncate" title="{{ $p['marketplace_name'] }}">
-                                            {{ $p['marketplace_name'] }}
+                                        <td class="py-2.5 px-3 text-right whitespace-nowrap align-top">
+                                            <div class="font-semibold text-gray-900 dark:text-white">
+                                                Rp {{ number_format($p['web_unit_price'], 0, ',', '.') }}
+                                            </div>
+                                            <div class="text-[10px] text-rose-600 dark:text-rose-400 mt-0.5">
+                                                HPP: Rp {{ number_format($p['web_unit_cost'], 0, ',', '.') }}
+                                            </div>
+                                            <div class="text-[10px] text-purple-600 dark:text-purple-400">
+                                                Adm {{ $adminPctText }}%: -Rp {{ number_format($p['unit_admin_fee'], 0, ',', '.') }}
+                                            </div>
                                         </td>
-                                        <td class="py-3 px-4 text-right whitespace-nowrap font-semibold">
-                                            Rp {{ number_format($p['web_unit_price'], 0, ',', '.') }}
-                                        </td>
-                                        <td class="py-3 px-4 text-right whitespace-nowrap font-medium text-rose-600 dark:text-rose-400">
-                                            Rp {{ number_format($p['web_unit_cost'], 0, ',', '.') }}
-                                        </td>
-                                        <td class="py-3 px-4 text-right whitespace-nowrap font-medium text-purple-600 dark:text-purple-400">
-                                            - Rp {{ number_format($p['unit_admin_fee'], 0, ',', '.') }}
-                                        </td>
-                                        <td class="py-3 px-4 text-right whitespace-nowrap font-bold text-emerald-600 dark:text-emerald-400">
+                                        <td class="py-2.5 px-3 text-right whitespace-nowrap align-top font-bold text-emerald-600 dark:text-emerald-400">
                                             Rp {{ number_format($p['unit_net_profit'], 0, ',', '.') }}
                                         </td>
-                                        <td class="py-3 px-4 text-center whitespace-nowrap">
+                                        <td class="py-2.5 px-2.5 text-center whitespace-nowrap align-top">
                                             <span class="px-2 py-0.5 rounded-md bg-gray-100 dark:bg-gray-800 font-bold">
                                                 {{ $p['units_sold'] }}x
                                             </span>
                                         </td>
-                                        <td class="py-3 px-4 text-right whitespace-nowrap font-bold text-gray-900 dark:text-white">
-                                            Rp {{ number_format($p['total_web_revenue'], 0, ',', '.') }}
+                                        <td class="py-2.5 px-3 text-right whitespace-nowrap align-top">
+                                            <div class="font-bold text-gray-900 dark:text-white">
+                                                Rp {{ number_format($p['total_web_revenue'], 0, ',', '.') }}
+                                            </div>
+                                            <div class="text-[10px] text-rose-600 dark:text-rose-400 mt-0.5">
+                                                HPP: Rp {{ number_format($p['total_web_cost'], 0, ',', '.') }}
+                                            </div>
+                                            <div class="text-[10px] text-purple-600 dark:text-purple-400">
+                                                Adm {{ $adminPctText }}%: -Rp {{ number_format($p['total_admin_fee'], 0, ',', '.') }}
+                                            </div>
                                         </td>
-                                        <td class="py-3 px-4 text-right whitespace-nowrap font-medium text-rose-600 dark:text-rose-400">
-                                            Rp {{ number_format($p['total_web_cost'], 0, ',', '.') }}
-                                        </td>
-                                        <td class="py-3 px-4 text-right whitespace-nowrap font-medium text-purple-600 dark:text-purple-400">
-                                            - Rp {{ number_format($p['total_admin_fee'], 0, ',', '.') }}
-                                        </td>
-                                        <td class="py-3 px-4 text-right whitespace-nowrap font-bold {{ $p['total_net_profit'] >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
+                                        <td class="py-2.5 px-3 text-right whitespace-nowrap align-top font-bold {{ $p['total_net_profit'] >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
                                             Rp {{ number_format($p['total_net_profit'], 0, ',', '.') }}
                                         </td>
-                                        <td class="py-3 px-4 text-center whitespace-nowrap">
-                                            <span class="px-2 py-0.5 rounded-md font-bold text-[11px] {{ $p['margin_pct'] >= 0 ? 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400' : 'bg-rose-100 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400' }}">
+                                        <td class="py-2.5 px-3 text-center whitespace-nowrap align-top">
+                                            <span class="inline-block px-2.5 py-1 rounded-md font-extrabold text-xs {{ $p['margin_pct'] >= 0 ? 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400' : 'bg-rose-100 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400' }}">
                                                 {{ $p['margin_pct'] }}%
                                             </span>
                                         </td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="12" class="py-8 text-center text-gray-400 text-xs">
+                                        <td colspan="7" class="py-8 text-center text-gray-400 text-xs">
                                             Tidak ada produk yang terjual sesuai kriteria.
                                         </td>
                                     </tr>
