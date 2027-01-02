@@ -97,7 +97,11 @@ class LaporanOmsetKeseluruhan extends Page
         $orders = Order::query()
             ->where('payment_status', 'paid')
             ->whereBetween('created_at', [$start, $end])
-            ->with('items:id,order_id,product_id,subtotal')
+            ->with([
+                'items:id,order_id,product_id,product_variant_id,quantity,subtotal',
+                'items.variant:id,price',
+                'items.product:id,min_price',
+            ])
             ->latest('created_at')
             ->get(['id', 'order_number', 'total_amount', 'payment_details', 'created_at']);
 
@@ -115,15 +119,22 @@ class LaporanOmsetKeseluruhan extends Page
             $dateKey = $order->created_at?->format('Y-m-d') ?? now()->format('Y-m-d');
 
             if ($order->is_ecommerce) {
-                $syncedItems = $order->items->filter(fn ($it) => ! empty($it->product_id));
-                if ($syncedItems->isEmpty()) {
+                $grossSynced = 0.0;
+                foreach ($order->items as $it) {
+                    if (empty($it->product_id)) {
+                        continue;
+                    }
+                    $webPrice = (float) ($it->variant?->price ?? $it->product?->min_price ?? 0);
+                    if ($webPrice <= 0) {
+                        continue;
+                    }
+                    $grossSynced += $webPrice * max(1, (int) $it->quantity);
+                }
+
+                if ($grossSynced <= 0) {
                     continue;
                 }
 
-                $itemsSubtotal = (float) $syncedItems->sum('subtotal');
-                $grossSynced = $itemsSubtotal > 0
-                    ? $itemsSubtotal
-                    : max(0.0, (float) ($order->total_amount ?? 0));
                 $amount = round($grossSynced * 0.90, 2);
 
                 $marketplaceGrossTotal += $grossSynced;

@@ -69,15 +69,18 @@ class EcommerceProfitLossService
                 $variant = $item->variant;
                 $product = $item->product;
 
-                $itemSubtotal = (float) ($item->subtotal > 0 ? $item->subtotal : ((float) $item->price * $qty));
-                $webUnitPrice = $qty > 0 ? ($itemSubtotal / $qty) : (float) $item->price;
+                $webUnitPrice = (float) ($variant?->price ?? $product?->min_price ?? 0);
+                if ($webUnitPrice <= 0) {
+                    continue;
+                }
+
                 $webUnitCost = ($item->cost_price !== null && $item->cost_price !== '')
                     ? (float) $item->cost_price
                     : (float) ($variant?->cost_price ?? 0);
 
                 $totalUnitsSold += $qty;
 
-                $itemWebSubtotal = $itemSubtotal;
+                $itemWebSubtotal = $webUnitPrice * $qty;
                 $itemWebCost = $webUnitCost * $qty;
                 $itemGrossProfit = $itemWebSubtotal - $itemWebCost;
                 $itemAdminFee = round($itemWebSubtotal * (self::ECOMMERCE_ADMIN_FEE_PCT / 100), 2);

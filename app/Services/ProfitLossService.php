@@ -43,7 +43,7 @@ class ProfitLossService
         }
 
         /** @var Collection<int, Order> $orders */
-        $orders = $ordersQuery->with(['items.variant', 'user'])->latest('created_at')->get();
+        $orders = $ordersQuery->with(['items.variant', 'items.product', 'user'])->latest('created_at')->get();
 
         $totalTransactions = $orders->count();
         $netSales = 0.0;
@@ -73,19 +73,29 @@ class ProfitLossService
 
             $orderItemsCollection = $order->items;
             if ($isEcommerce) {
-                $orderItemsCollection = $order->items->filter(fn ($it) => ! empty($it->product_id));
+                $orderItemsCollection = $order->items->filter(function ($it) {
+                    if (empty($it->product_id)) {
+                        return false;
+                    }
+                    $webPrice = (float) ($it->variant?->price ?? $it->product?->min_price ?? 0);
+
+                    return $webPrice > 0;
+                });
                 if ($orderItemsCollection->isEmpty()) {
                     $totalTransactions = max(0, $totalTransactions - 1);
                     continue;
                 }
             }
 
-            $itemsSubtotal = (float) $orderItemsCollection->sum('subtotal');
+            $itemsWebSubtotal = $isEcommerce
+                ? (float) $orderItemsCollection->sum(function ($it) {
+                    $webPrice = (float) ($it->variant?->price ?? $it->product?->min_price ?? 0);
+
+                    return $webPrice * max(1, (int) $it->quantity);
+                })
+                : 0.0;
             $orderNet = $isEcommerce
-                ? round(
-                    max(0.0, $itemsSubtotal > 0 ? $itemsSubtotal : (float) $order->total_amount) * 0.90,
-                    2,
-                )
+                ? round(max(0.0, $itemsWebSubtotal) * 0.90, 2)
                 : (float) $order->total_amount;
 
             $orderGross = 0.0;
@@ -95,7 +105,9 @@ class ProfitLossService
             foreach ($orderItemsCollection as $item) {
                 $qty = (int) $item->quantity;
                 $itemsSold += $qty;
-                $itemSubtotal = (float) $item->subtotal;
+                $itemSubtotal = $isEcommerce
+                    ? ((float) ($item->variant?->price ?? $item->product?->min_price ?? 0) * max(1, $qty))
+                    : (float) $item->subtotal;
                 $grossSales += $itemSubtotal;
                 $orderGross += $itemSubtotal;
 
