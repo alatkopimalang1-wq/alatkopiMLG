@@ -10,30 +10,30 @@ use Filament\Support\Icons\Heroicon;
 
 class LaporanLabaRugi extends Page
 {
-    protected static bool $shouldRegisterNavigation = false;
-
-    public static function shouldRegisterNavigation(): bool
-    {
-        return false;
-    }
-
     public static function canAccess(): bool
     {
         /** @var \App\Models\User|null $user */
         $user = auth()->user();
 
-        return (bool) ($user?->canViewReports());
+        return (bool) ($user?->isOwner());
+    }
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        return static::canAccess();
     }
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::PresentationChartLine;
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Katalog & Toko';
+    protected static string|\UnitEnum|null $navigationGroup = 'Laporan';
 
-    protected static ?string $navigationLabel = 'Laporan Laba Rugi';
+    protected static ?string $navigationLabel = 'Laba Rugi Keseluruhan';
 
-    protected static ?string $title = 'Laporan Laba Rugi (Konsolidasi Web & POS)';
+    protected static ?string $title = 'Laporan Laba Rugi Keseluruhan (Website, Marketplace & POS)';
 
-    protected static ?int $navigationSort = 1;
+    protected static ?string $slug = 'laporan-laba-rugi-keseluruhan';
+
+    protected static ?int $navigationSort = 2;
 
     protected string $view = 'filament.pages.laporan-laba-rugi';
 
