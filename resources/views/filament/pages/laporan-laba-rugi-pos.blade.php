@@ -5,6 +5,7 @@
         $dailySummary = $report['daily_summary'];
         $monthlySummary = $report['monthly_summary'];
         $transactions = $report['transactions'];
+        $staffBreakdown = $report['staff_breakdown'] ?? [];
         $topProducts = $report['top_products'];
         $expenses = $report['expenses'];
         $expenseBreakdown = $report['expense_breakdown'];
@@ -16,6 +17,7 @@
             $filteredTransactions = array_filter($transactions, function ($trx) use ($q) {
                 return str_contains(strtolower($trx['order_number']), $q)
                     || str_contains(strtolower($trx['customer_name']), $q)
+                    || str_contains(strtolower($trx['staff_name'] ?? ''), $q)
                     || str_contains(strtolower($trx['customer_phone'] ?? ''), $q)
                     || str_contains(strtolower($trx['payment_method_label'] ?? ''), $q);
             });
@@ -401,6 +403,69 @@
                     </div>
                 </div>
 
+                {{-- Rekap Penjualan per Staf / Kasir --}}
+                <div class="rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs overflow-hidden">
+                    <div class="p-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
+                        <div>
+                            <h3 class="text-sm font-bold text-gray-900 dark:text-white">Rekap Penjualan per Staf / Kasir</h3>
+                            <p class="text-[11px] text-gray-500 dark:text-gray-400">Kontribusi penjualan, HPP, dan laba kotor masing-masing staf kasir pada periode terpilih</p>
+                        </div>
+                        <span class="text-xs text-gray-400">{{ count($staffBreakdown) }} staf aktif</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs divide-y divide-gray-100 dark:divide-gray-800">
+                            <thead class="bg-gray-50 dark:bg-gray-800/60 text-gray-500 uppercase font-semibold text-[11px]">
+                                <tr>
+                                    <th class="py-3 px-4">Nama Staf / Kasir</th>
+                                    <th class="py-3 px-4 text-center">Struk</th>
+                                    <th class="py-3 px-4 text-center">Item Terjual</th>
+                                    <th class="py-3 px-4 text-right">Omset Bersih</th>
+                                    <th class="py-3 px-4 text-right">Total HPP</th>
+                                    <th class="py-3 px-4 text-right">Laba Kotor</th>
+                                    <th class="py-3 px-4 text-center">Margin</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                                @forelse ($staffBreakdown as $staff)
+                                    <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/40 transition">
+                                        <td class="py-3 px-4 font-bold text-gray-900 dark:text-white whitespace-nowrap">
+                                            {{ $staff['staff_name'] }}
+                                        </td>
+                                        <td class="py-3 px-4 text-center whitespace-nowrap font-semibold">
+                                            {{ $staff['orders_count'] }}
+                                        </td>
+                                        <td class="py-3 px-4 text-center whitespace-nowrap">
+                                            <span class="px-2 py-0.5 rounded-md bg-gray-100 dark:bg-gray-800 font-semibold">
+                                                {{ $staff['items_sold'] }} item
+                                            </span>
+                                        </td>
+                                        <td class="py-3 px-4 text-right whitespace-nowrap font-bold text-gray-900 dark:text-white">
+                                            Rp {{ number_format($staff['net_sales'], 0, ',', '.') }}
+                                        </td>
+                                        <td class="py-3 px-4 text-right whitespace-nowrap font-medium text-rose-600 dark:text-rose-400">
+                                            Rp {{ number_format($staff['total_cogs'], 0, ',', '.') }}
+                                        </td>
+                                        <td class="py-3 px-4 text-right whitespace-nowrap font-bold {{ $staff['gross_profit'] >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
+                                            Rp {{ number_format($staff['gross_profit'], 0, ',', '.') }}
+                                        </td>
+                                        <td class="py-3 px-4 text-center whitespace-nowrap">
+                                            <span class="px-2 py-0.5 rounded-md text-[11px] font-bold {{ $staff['margin_pct'] >= 0 ? 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400' : 'bg-rose-100 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400' }}">
+                                                {{ $staff['margin_pct'] }}%
+                                            </span>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="7" class="py-6 text-center text-gray-400 text-xs">
+                                            Belum ada data penjualan staf pada periode ini.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
                 {{-- Tabel Rekap Bulanan POS --}}
                 @if (count($monthlySummary) > 1)
                     <div class="rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs overflow-hidden">
@@ -475,7 +540,7 @@
                             <x-filament::input
                                 wire:model.live.debounce.300ms="searchTransaction"
                                 type="text"
-                                placeholder="Cari No. Struk, Pelanggan, Metode Bayar..."
+                                placeholder="Cari No. Struk, Staf, Pelanggan, Metode Bayar..."
                             />
                         </x-filament::input.wrapper>
                     </div>
@@ -490,6 +555,7 @@
                             <thead class="bg-gray-50 dark:bg-gray-800/60 text-gray-500 uppercase font-semibold text-[11px]">
                                 <tr>
                                     <th class="py-3 px-4">No. Struk & Waktu</th>
+                                    <th class="py-3 px-4">Staf / Kasir</th>
                                     <th class="py-3 px-4">Pelanggan</th>
                                     <th class="py-3 px-4">Item Dipesan</th>
                                     <th class="py-3 px-4">Metode Bayar</th>
@@ -508,6 +574,11 @@
                                             </span>
                                             <span class="text-[11px] text-gray-400 block mt-0.5">
                                                 {{ $trx['created_at_formatted'] }}
+                                            </span>
+                                        </td>
+                                        <td class="py-3 px-4 whitespace-nowrap align-top">
+                                            <span class="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-semibold text-[11px]">
+                                                {{ $trx['staff_name'] ?? 'Kasir' }}
                                             </span>
                                         </td>
                                         <td class="py-3 px-4 whitespace-nowrap align-top">
@@ -559,7 +630,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="8" class="py-8 text-center text-gray-400 text-xs">
+                                        <td colspan="9" class="py-8 text-center text-gray-400 text-xs">
                                             Belum ada transaksi kasir POS yang sesuai filter pencarian.
                                         </td>
                                     </tr>

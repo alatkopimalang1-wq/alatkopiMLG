@@ -65,6 +65,7 @@ class ProfitLossService
 
         $dailySummaryMap = [];
         $monthlySummaryMap = [];
+        $staffBreakdownMap = [];
         $transactionsList = [];
         $productBreakdowns = [];
 
@@ -232,11 +233,35 @@ class ProfitLossService
             $monthlySummaryMap[$monthKey]['total_cogs'] += $orderCogs;
             $monthlySummaryMap[$monthKey]['gross_profit'] += $orderGrossProfit;
 
+            $staffName = trim((string) ($order->payment_details['cashier_name'] ?? $order->user?->name ?? 'Kasir'));
+            $staffId = (int) ($order->payment_details['cashier_id'] ?? $order->user_id ?? 0);
+            $staffKey = $staffId > 0 ? "id:{$staffId}" : 'name:'.strtolower($staffName);
+
+            if (! isset($staffBreakdownMap[$staffKey])) {
+                $staffBreakdownMap[$staffKey] = [
+                    'staff_id' => $staffId,
+                    'staff_name' => $staffName !== '' ? $staffName : 'Kasir',
+                    'orders_count' => 0,
+                    'items_sold' => 0,
+                    'net_sales' => 0.0,
+                    'total_cogs' => 0.0,
+                    'gross_profit' => 0.0,
+                    'margin_pct' => 0.0,
+                ];
+            }
+            $staffBreakdownMap[$staffKey]['orders_count']++;
+            $staffBreakdownMap[$staffKey]['items_sold'] += (int) $orderItemsCollection->sum('quantity');
+            $staffBreakdownMap[$staffKey]['net_sales'] += $orderNet;
+            $staffBreakdownMap[$staffKey]['total_cogs'] += $orderCogs;
+            $staffBreakdownMap[$staffKey]['gross_profit'] += $orderGrossProfit;
+
             $transactionsList[] = [
                 'id' => $order->id,
                 'order_number' => $order->order_number,
                 'channel' => $isPos ? 'pos' : 'web',
                 'channel_label' => $isPos ? 'POS Kasir' : 'Website Online',
+                'staff_id' => $staffId,
+                'staff_name' => $staffName !== '' ? $staffName : 'Kasir',
                 'customer_name' => $order->customer_name ?: ($isPos ? 'Pelanggan Kasir' : 'Pelanggan Web'),
                 'customer_phone' => $order->customer_phone,
                 'payment_method' => $order->payment_method,
@@ -428,6 +453,14 @@ class ProfitLossService
         uasort($productBreakdowns, fn ($a, $b) => $b['profit'] <=> $a['profit']);
         $topProducts = array_values(array_slice($productBreakdowns, 0, 15));
 
+        foreach ($staffBreakdownMap as &$st) {
+            $st['margin_pct'] = $st['net_sales'] > 0
+                ? round(($st['gross_profit'] / $st['net_sales']) * 100, 1)
+                : 0.0;
+        }
+        unset($st);
+        usort($staffBreakdownMap, fn ($a, $b) => $b['net_sales'] <=> $a['net_sales']);
+
         return [
             'start_date' => $start->format('Y-m-d H:i:s'),
             'end_date' => $end->format('Y-m-d H:i:s'),
@@ -475,6 +508,7 @@ class ProfitLossService
             'daily_summary' => $dailySummaryList,
             'monthly_summary' => $monthlySummaryList,
             'transactions' => $transactionsList,
+            'staff_breakdown' => $staffBreakdownMap,
             'top_products' => $topProducts,
         ];
     }
