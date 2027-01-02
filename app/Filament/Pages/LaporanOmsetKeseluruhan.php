@@ -120,11 +120,10 @@ class LaporanOmsetKeseluruhan extends Page
                     continue;
                 }
 
-                $allSynced = $syncedItems->count() === $order->items->count();
-                $grossSynced = ($allSynced && (float) ($order->total_amount ?? 0) > 0)
-                    ? (float) $order->total_amount
-                    : (float) $syncedItems->sum('subtotal');
-                $grossSynced = max(0.0, $grossSynced);
+                $itemsSubtotal = (float) $syncedItems->sum('subtotal');
+                $grossSynced = $itemsSubtotal > 0
+                    ? $itemsSubtotal
+                    : max(0.0, (float) ($order->total_amount ?? 0));
                 $amount = round($grossSynced * 0.90, 2);
 
                 $marketplaceGrossTotal += $grossSynced;

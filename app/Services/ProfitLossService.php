@@ -80,12 +80,10 @@ class ProfitLossService
                 }
             }
 
-            $allSynced = $orderItemsCollection->count() === $order->items->count();
+            $itemsSubtotal = (float) $orderItemsCollection->sum('subtotal');
             $orderNet = $isEcommerce
                 ? round(
-                    max(0.0, ($allSynced && (float) $order->total_amount > 0)
-                        ? (float) $order->total_amount
-                        : (float) $orderItemsCollection->sum('subtotal')) * 0.90,
+                    max(0.0, $itemsSubtotal > 0 ? $itemsSubtotal : (float) $order->total_amount) * 0.90,
                     2,
                 )
                 : (float) $order->total_amount;

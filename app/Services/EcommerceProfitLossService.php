@@ -24,14 +24,11 @@ class EcommerceProfitLossService
      */
     public static function getReport(Carbon $start, Carbon $end): array
     {
-        // 1. Ambil pesanan ecommerce dalam rentang tanggal
+        // 1. Ambil pesanan ecommerce lunas dalam rentang tanggal (sama dengan Omset & Laba Rugi Keseluruhan)
         $ordersQuery = Order::query()
             ->ecommerceOnly()
-            ->whereBetween('created_at', [$start, $end])
-            ->where(function ($q) {
-                $q->where('payment_status', 'paid')
-                    ->orWhereIn('status', ['processing', 'ready_for_pickup', 'shipped', 'completed']);
-            });
+            ->where('payment_status', 'paid')
+            ->whereBetween('created_at', [$start, $end]);
 
         /** @var Collection<int, Order> $orders */
         $orders = $ordersQuery->with([
@@ -63,46 +60,27 @@ class EcommerceProfitLossService
             $orderItems = [];
 
             foreach ($order->items as $item) {
-                $qty = max(1, (int) $item->quantity);
+                // Hanya produk yang tersinkronisasi ke katalog website yang masuk ke hitungan
+                if (empty($item->product_id)) {
+                    continue;
+                }
 
-                // Cari data produk website (Product & ProductVariant)
+                $qty = max(1, (int) $item->quantity);
                 $variant = $item->variant;
                 $product = $item->product;
 
-                if (! $variant && ! $product) {
-                    // Cari melalui mapping marketplace
-                    $prodName = $item->product_name;
-                    $varLabel = $item->variant_label;
-                    $mapping = $activeMappings->first(function ($m) use ($prodName, $varLabel) {
-                        return ($m->marketplace_product_name === $prodName && $m->marketplace_sku_name === $varLabel)
-                            || ($m->marketplace_product_name === $prodName);
-                    });
-
-                    if ($mapping && ($mapping->variant || $mapping->product)) {
-                        $variant = $mapping->variant;
-                        $product = $mapping->product;
-                    }
-                }
-
-                // HANYA produk yang tersinkronisasi ke katalog website yang masuk ke hitungan laba rugi
-                if (! $variant && ! $product) {
-                    continue; // Lewati item yang tidak tersinkronisasi ke website
-                }
-
-                // MURNI AMBIL HARGA JUAL DAN HPP DARI PRODUK WEBSITE (BUKAN HARGA MARKETPLACE)
-                $webUnitPrice = (float) ($variant?->price ?? $product?->price ?? 0);
-                $webUnitCost = (float) ($variant?->cost_price ?? $item->cost_price ?? 0);
-
-                if ($webUnitPrice <= 0) {
-                    continue; // Jika harga produk di website tidak ada/nol, lewati
-                }
+                $itemSubtotal = (float) ($item->subtotal > 0 ? $item->subtotal : ((float) $item->price * $qty));
+                $webUnitPrice = $qty > 0 ? ($itemSubtotal / $qty) : (float) $item->price;
+                $webUnitCost = ($item->cost_price !== null && $item->cost_price !== '')
+                    ? (float) $item->cost_price
+                    : (float) ($variant?->cost_price ?? 0);
 
                 $totalUnitsSold += $qty;
 
-                $itemWebSubtotal = $webUnitPrice * $qty;
+                $itemWebSubtotal = $itemSubtotal;
                 $itemWebCost = $webUnitCost * $qty;
                 $itemGrossProfit = $itemWebSubtotal - $itemWebCost;
-                $itemAdminFee = $itemWebSubtotal * (self::ECOMMERCE_ADMIN_FEE_PCT / 100);
+                $itemAdminFee = round($itemWebSubtotal * (self::ECOMMERCE_ADMIN_FEE_PCT / 100), 2);
                 $itemNetProfit = $itemGrossProfit - $itemAdminFee;
 
                 $orderWebRevenue += $itemWebSubtotal;
@@ -161,12 +139,17 @@ class EcommerceProfitLossService
                 $productBreakdowns[$productKey]['total_net_profit'] += $itemNetProfit;
             }
 
+            if (empty($orderItems)) {
+                $totalTransactions = max(0, $totalTransactions - 1);
+                continue;
+            }
+
             $webGrossRevenue += $orderWebRevenue;
             $webTotalCost += $orderWebCost;
-            $ecomActualRevenue += (float) $order->total_amount;
+            $ecomActualRevenue += $orderWebRevenue;
 
             $orderGrossProfit = $orderWebRevenue - $orderWebCost;
-            $orderAdminFee = $orderWebRevenue * (self::ECOMMERCE_ADMIN_FEE_PCT / 100);
+            $orderAdminFee = round($orderWebRevenue * (self::ECOMMERCE_ADMIN_FEE_PCT / 100), 2);
             $orderNetProfit = $orderGrossProfit - $orderAdminFee;
             $orderNetMargin = $orderWebRevenue > 0 ? round(($orderNetProfit / $orderWebRevenue) * 100, 1) : 0.0;
 
