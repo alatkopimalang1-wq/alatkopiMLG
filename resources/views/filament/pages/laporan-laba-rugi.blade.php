@@ -183,6 +183,12 @@
                         <span>POS (Kasir):</span>
                         <span class="font-semibold text-gray-900 dark:text-gray-200">Rp {{ number_format($channels['pos']['net_sales'], 0, ',', '.') }} ({{ $channels['pos']['orders_count'] }})</span>
                     </div>
+                    @if (($summary['marketplace_admin_fee'] ?? 0) > 0)
+                        <div class="flex justify-between text-amber-700 dark:text-amber-400">
+                            <span>Admin MP (10%):</span>
+                            <span class="font-semibold">- Rp {{ number_format($summary['marketplace_admin_fee'], 0, ',', '.') }}</span>
+                        </div>
+                    @endif
                 </div>
             </div>
 

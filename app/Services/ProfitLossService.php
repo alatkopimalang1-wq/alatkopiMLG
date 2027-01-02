@@ -49,6 +49,7 @@ class ProfitLossService
         $netSales = 0.0;
         $grossSales = 0.0;
         $totalCogs = 0.0;
+        $marketplaceAdminFee = 0.0;
         $itemsSold = 0;
         $itemsWithHppCount = 0;
         $itemsWithoutHppCount = 0;
@@ -97,6 +98,9 @@ class ProfitLossService
             $orderNet = $isEcommerce
                 ? round(max(0.0, $itemsWebSubtotal) * 0.90, 2)
                 : (float) $order->total_amount;
+            if ($isEcommerce) {
+                $marketplaceAdminFee += round(max(0.0, $itemsWebSubtotal) * 0.10, 2);
+            }
 
             $orderGross = 0.0;
             $orderCogs = 0.0;
@@ -434,6 +438,7 @@ class ProfitLossService
                 'gross_sales' => $grossSales,
                 'total_discounts' => $totalDiscounts,
                 'net_sales' => $netSales,
+                'marketplace_admin_fee' => $marketplaceAdminFee,
                 'total_cogs' => $totalCogs,
                 'gross_profit' => $grossProfit,
                 'gross_margin_pct' => $grossMarginPct,
